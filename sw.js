@@ -1,10 +1,10 @@
 'use strict';
 // Bump this version, and the version in index.html, for every release.
-const CACHE = 'compchemie-pwa-0.8.1';
+const CACHE = 'compchemie-pwa-0.8.2';
 const PREFIX = 'compchemie-pwa-';
 const ROOT = self.registration.scope;
 const SHELL = new URL('index.html', ROOT).href;
-const ASSETS = ['index.html','manifest.webmanifest','icon-192.png','icon-512.png'].map(p => new URL(p, ROOT).href);
+const ASSETS = ['index.html','pyq.html','manifest.webmanifest','icon-192.png','icon-512.png'].map(p => new URL(p, ROOT).href);
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
