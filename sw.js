@@ -1,6 +1,6 @@
 'use strict';
 // Bump this version, and the version in index.html, for every release.
-const CACHE = 'compchemie-pwa-0.6.0';
+const CACHE = 'compchemie-pwa-0.7.1';
 const PREFIX = 'compchemie-pwa-';
 const ROOT = self.registration.scope;
 const SHELL = new URL('index.html', ROOT).href;
