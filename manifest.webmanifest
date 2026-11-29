@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "CompChemie Worksheet Maker",
+  "short_name": "CompChemie",
+  "description": "Bilingual chemistry worksheet maker for Classes 6\u201312",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f1f6f6",
+  "theme_color": "#123a50",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
