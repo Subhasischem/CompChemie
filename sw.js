@@ -1,6 +1,6 @@
 'use strict';
 // Bump this version, and the version in index.html, for every release.
-const CACHE = 'compchemie-pwa-0.9.1';
+const CACHE = 'compchemie-pwa-0.9.2';
 const PREFIX = 'compchemie-pwa-';
 const ROOT = self.registration.scope;
 const SHELL = new URL('index.html', ROOT).href;
@@ -32,7 +32,7 @@ self.addEventListener('fetch', event => {
   // Only handle the app entrypoint and its bundled assets, never API requests.
   if (req.mode === 'navigate' && (url.pathname === new URL(ROOT).pathname || url.pathname === new URL(SHELL).pathname)) {
     event.respondWith((async () => (await (await caches.open(CACHE)).match(SHELL)) || fetch(req))());
-  } else if (ORGANIC.includes(url.href)) {
+  } else if ((ORGANIC.includes(url.href) || (url.pathname.startsWith(new URL(ROOT).pathname) && /^(?:ncert\.html|xtract-(?:catalog|\d{2}(?:-images-\d+)?)\.js)$/.test(url.pathname.slice(new URL(ROOT).pathname.length))))) {
     // Organic assets are large; cache each on first use instead of blocking installation.
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
