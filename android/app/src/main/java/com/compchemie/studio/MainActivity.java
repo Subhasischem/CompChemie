@@ -22,7 +22,7 @@ public final class MainActivity extends Activity {
  if(Build.VERSION.SDK_INT>=35)scroll.setOnApplyWindowInsetsListener((v,i)->{android.graphics.Insets b=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(b.left,b.top,b.right,b.bottom);return i;});
  setContentView(scroll);scroll.requestApplyInsets();
  LinearLayout hero=card(col);ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.compchemie_icon);logo.setContentDescription("CompChemie");LinearLayout.LayoutParams il=new LinearLayout.LayoutParams(dp(72),dp(72));il.gravity=Gravity.START;hero.addView(logo,il);
- label(hero,"COMPCHEMIE / STUDIO",13,TEAL,true);label(hero,"Your chemistry workspace",27,INK,true);label(hero,"Study, practise and teach • Android 1.7.5",15,MUTED,false);
+ label(hero,"COMPCHEMIE / STUDIO",13,TEAL,true);label(hero,"Your chemistry workspace",27,INK,true);label(hero,"Study, practise and teach • Android 1.7.6",15,MUTED,false);
  button(hero,"Open CompChemie",()->BrowserGateway.open(this,"index.html",false),true);
  LinearLayout learn=card(col);label(learn,"Learning tools",21,INK,true);
  button(learn,"Worksheet maker / print PDF",()->BrowserGateway.open(this,"worksheet.html",true),false);

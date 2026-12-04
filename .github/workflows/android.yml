@@ -49,7 +49,7 @@ jobs:
       - name: Verify APK signature and identity
         run: |
           mkdir -p android-output
-          cp android/app/build/outputs/apk/debug/app-debug.apk android-output/CompChemie-Studio-1.7.5-debug.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk android-output/CompChemie-Studio-1.7.6-debug.apk
           SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.0"
           "$SDK/apksigner" verify --verbose --print-certs android-output/*.apk
           "$SDK/aapt" dump badging android-output/*.apk | tee android-output/apk-info.txt

@@ -1,0 +1,49 @@
+name: CompChemie signed Android release
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: compchemie-signed-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    environment: android-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK
+        run: |
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          MANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$MANAGER" ]; then MANAGER=$(find "$SDK/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort -V | tail -1); fi
+          "$MANAGER" --sdk_root="$SDK" "platforms;android-35" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      - name: Build and validate unsigned release
+        working-directory: android
+        run: gradle --no-daemon :app:assembleRelease :app:lintRelease :app:testReleaseUnitTest
+      - name: Sign and verify release
+        env:
+          CC_KEYSTORE_BASE64: ${{ secrets.CC_KEYSTORE_BASE64 }}
+          CC_STORE_PASSWORD: ${{ secrets.CC_STORE_PASSWORD }}
+          CC_KEY_ALIAS: ${{ secrets.CC_KEY_ALIAS }}
+          CC_KEY_PASSWORD: ${{ secrets.CC_KEY_PASSWORD }}
+          CC_CERT_SHA256: ${{ vars.CC_CERT_SHA256 }}
+        run: bash android/scripts/sign-release.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CompChemie-Studio-signed-release
+          path: release-output/
+          if-no-files-found: error
+          retention-days: 30
