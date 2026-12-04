@@ -105,11 +105,11 @@ revoke all on function public.cc_exam_max_guard() from public,anon,authenticated
 revoke all on function public.cc_exam_exists(uuid),public.cc_create_exam(uuid,text,text,timestamptz,timestamptz,integer,integer,numeric,jsonb),public.cc_exam_list(uuid),public.cc_exam_start(uuid),public.cc_exam_save(uuid,integer,integer),public.cc_exam_finish(uuid) from public,anon,authenticated;
 grant execute on function public.cc_exam_exists(uuid),public.cc_create_exam(uuid,text,text,timestamptz,timestamptz,integer,integer,numeric,jsonb),public.cc_exam_list(uuid),public.cc_exam_start(uuid),public.cc_exam_save(uuid,integer,integer),public.cc_exam_finish(uuid) to authenticated;
 -- Protect academic records and one-attempt restriction from membership deletion.
-create or replace function public.cc_exam_member_guard() returns trigger language plpgsql security definer set search_path='' as $
+create or replace function public.cc_exam_member_guard() returns trigger language plpgsql security definer set search_path='' as $cc_guard$
 begin
  if exists(select 1 from public.cc_exam_attempts t where t.class_id=old.class_id and t.student_id=old.student_id) and exists(select 1 from auth.users u where u.id=old.student_id) and exists(select 1 from public.cc_classrooms c where c.id=old.class_id) then raise exception 'Membership with an exam attempt cannot be removed in Classroom Studio; contact the administrator'; end if;
  return old;
-end $;
+end $cc_guard$;
 drop trigger if exists cc_exam_member_guard on public.cc_class_members;
 create trigger cc_exam_member_guard before delete on public.cc_class_members for each row execute function public.cc_exam_member_guard();
 revoke all on function public.cc_exam_member_guard() from public,anon,authenticated;
