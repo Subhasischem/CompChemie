@@ -29,9 +29,17 @@ jobs:
               assert 'com.compchemie.worksheetmaker' in z.read('app/build.gradle').decode()
               print('Legacy archive retained and package identity verified')
           PY
-      - uses: android-actions/setup-android@v3
-      - name: Install pinned Android SDK
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Verify runner Android SDK and install pinned packages
+        run: |
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          test -d "$SDK"
+          SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER=$(find "$SDK/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort -V | tail -1); fi
+          test -x "$SDKMANAGER"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          "$SDKMANAGER" --sdk_root="$SDK" "platforms;android-35" "build-tools;35.0.0"
+          test -f "$SDK/platforms/android-35/android.jar"
+          test -x "$SDK/build-tools/35.0.0/apksigner"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
