@@ -1,0 +1,1 @@
+Browser QA failed on Ubuntu 26.04 with Playwright 1.51.1 before test execution. Pin Ubuntu 24.04, add server readiness check and failure screenshot/trace/log artifacts. No runtime or database changes. Browser and PDF checks must actually pass before sign-off.
