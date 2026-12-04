@@ -14,11 +14,11 @@ public final class MainActivity extends Activity {
  private int dp(int x){return Math.round(x*getResources().getDisplayMetrics().density);}
  private GradientDrawable surface(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
  private void label(LinearLayout p,String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(null,Typeface.BOLD);t.setPadding(0,dp(4),0,dp(6));p.addView(t);}
- private LinearLayout card(LinearLayout p){LinearLayout l=new LinearLayout(this);l.setOrientation(1);l.setPadding(dp(16),dp(14),dp(16),dp(14));l.setBackground(surface(CARD,18));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(12);p.addView(l,lp);return l;}
+ private LinearLayout card(LinearLayout p){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);l.setPadding(dp(16),dp(14),dp(16),dp(14));l.setBackground(surface(CARD,18));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(12);p.addView(l,lp);return l;}
  private void button(LinearLayout p,String s,Runnable action,boolean primary){Button b=new Button(this);b.setAllCaps(false);b.setText(s);b.setTextSize(16);b.setTextColor(primary?BG:INK);b.setBackground(surface(primary?TEAL:0xff264354,12));b.setMinHeight(dp(52));b.setPadding(dp(12),dp(10),dp(12),dp(10));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(8);p.addView(b,lp);b.setOnClickListener(v->action.run());}
  @Override public void onCreate(Bundle state){super.onCreate(state);
  ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(BG);
- LinearLayout col=new LinearLayout(this);col.setOrientation(1);col.setPadding(dp(18),dp(18),dp(18),dp(20));scroll.addView(col);
+ LinearLayout col=new LinearLayout(this);col.setOrientation(LinearLayout.VERTICAL);col.setPadding(dp(18),dp(18),dp(18),dp(20));scroll.addView(col);
  if(Build.VERSION.SDK_INT>=35)scroll.setOnApplyWindowInsetsListener((v,i)->{android.graphics.Insets b=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(b.left,b.top,b.right,b.bottom);return i;});
  setContentView(scroll);scroll.requestApplyInsets();
  LinearLayout hero=card(col);ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.compchemie_icon);logo.setContentDescription("CompChemie");LinearLayout.LayoutParams il=new LinearLayout.LayoutParams(dp(72),dp(72));il.gravity=Gravity.START;hero.addView(logo,il);
