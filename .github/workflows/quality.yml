@@ -23,3 +23,9 @@ jobs:
         run: node offline-engine.test.cjs
       - name: Question bank reference integrity
         run: node --max-old-space-size=4096 tests/question-assets.cjs
+      - name: Upload question quality screening report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: question-quality-report
+          path: question-quality-report.json
