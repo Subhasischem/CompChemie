@@ -35,3 +35,6 @@ jobs:
 
       - name: Offline catalogue checks
         run: node tests/pwa-check.cjs
+
+      - name: Extended chemistry, scoring and report regression tests
+        run: node --test tests/phase17-unit.cjs
