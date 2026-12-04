@@ -1,0 +1,23 @@
+name: CompChemie quality checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check application syntax and cached asset references
+        run: node tests/release-check.cjs
+      - name: Examination scoring
+        run: node exam-engine.test.cjs
+      - name: Offline chemistry calculations
+        run: node offline-engine.test.cjs
