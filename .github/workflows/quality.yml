@@ -32,3 +32,6 @@ jobs:
 
       - name: Mobile integration checks
         run: node tests/mobile-check.cjs
+
+      - name: Offline catalogue checks
+        run: node tests/pwa-check.cjs

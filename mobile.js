@@ -1,5 +1,5 @@
 'use strict';
-(()=>{const links=[['Home','index.html'],['Practice','index.html#practice'],['Progress','index.html#progress'],['Worksheets','worksheet.html'],['Examination Centre','exam.html'],['Virtual Laboratory','lab.html'],['Offline Intelligence','offline.html'],['AI Chemistry Studio','ai.html'],['Classroom Studio','classroom.html'],['Account and backup','account.html']];
+(()=>{const links=[['Home','index.html'],['Practice','index.html#practice'],['Progress','index.html#progress'],['Worksheets','worksheet.html'],['Examination Centre','exam.html'],['Virtual Laboratory','lab.html'],['Offline Intelligence','offline.html'],['AI Chemistry Studio','ai.html'],['Classroom Studio','classroom.html'],['Account and backup','account.html'],['Offline downloads','pwa.html']];
 const paths=['m3 10 9-7 9 7v10h-6v-7H9v7H3z','M4 19V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0 0 4h14M8 7h8M8 11h8','M3 3v18h18M8 16v-5m5 5V7m5 9V4','M6 2h8l4 4v16H6zM14 2v5h5M9 11h6m-6 4h6'];
 function el(tag,txt,cls){const e=document.createElement(tag);if(txt)e.textContent=txt;if(cls)e.className=cls;return e}
 function anchor(label,url){const a=el('a',label);a.href='./'+url;return a}
