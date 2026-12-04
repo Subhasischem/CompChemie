@@ -29,3 +29,6 @@ jobs:
         with:
           name: question-quality-report
           path: question-quality-report.json
+
+      - name: Mobile integration checks
+        run: node tests/mobile-check.cjs
