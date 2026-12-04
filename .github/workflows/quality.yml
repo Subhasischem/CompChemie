@@ -21,3 +21,5 @@ jobs:
         run: node exam-engine.test.cjs
       - name: Offline chemistry calculations
         run: node offline-engine.test.cjs
+      - name: Question bank reference integrity
+        run: node --max-old-space-size=4096 tests/question-assets.cjs
