@@ -1,64 +1,45 @@
 package com.compchemie.studio;
-
 import android.app.Activity;
 import android.content.Intent;
-import android.content.ActivityNotFoundException;
 import android.graphics.Color;
-import android.net.Uri;
-import android.os.Build;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.os.Build;
 import android.view.Gravity;
 import android.view.WindowInsets;
-import android.widget.Button;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.TextView;
-import android.widget.Toast;
-import androidx.browser.customtabs.CustomTabsIntent;
-import androidx.browser.customtabs.CustomTabColorSchemeParams;
-
+import android.widget.*;
 public final class MainActivity extends Activity {
-    private static final String ROOT = "https://subhasischem.github.io/CompChemie/";
-    private static final int BG=Color.rgb(16,25,35), INK=Color.rgb(235,245,249), TEAL=Color.rgb(79,208,193);
-    private int dp(int x){ return Math.round(x*getResources().getDisplayMetrics().density); }
-    @Override public void onCreate(Bundle state){
-        super.onCreate(state);
-        ScrollView scroll=new ScrollView(this); scroll.setFillViewport(true); scroll.setBackgroundColor(BG);
-        LinearLayout column=new LinearLayout(this); column.setOrientation(LinearLayout.VERTICAL); column.setPadding(dp(20),dp(22),dp(20),dp(24)); scroll.addView(column);
-        if(Build.VERSION.SDK_INT>=35)scroll.setOnApplyWindowInsetsListener((view,insets)->{
-            android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
-            view.setPadding(bars.left,bars.top,bars.right,bars.bottom); return insets;
-        });
-        setContentView(scroll); scroll.requestApplyInsets();
-        ImageView logo=new ImageView(this); logo.setImageResource(R.drawable.compchemie_icon); logo.setContentDescription("CompChemie"); LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(84),dp(84));lp.gravity=Gravity.CENTER_HORIZONTAL;column.addView(logo,lp);
-        text(column,"CompChemie Studio",28,true);
-        text(column,"Chemistry learning • Android preview",16,false);
-        text(column,"The full platform opens in your browser. Use the same browser and profile as your existing CompChemie installation to access its saved learning records and offline downloads.",16,false);
-        button(column,"Open CompChemie", "index.html",false);
-        button(column,"Offline download manager","pwa.html",false);
-        button(column,"Open classroom","classroom.html",false);
-        button(column,"Virtual chemistry laboratory","lab.html",false);
-        button(column,"Offline intelligence studio","offline.html",false);
-        button(column,"Open full browser (printing / PDF)","index.html",true);
-        text(column,"Offline access requires an initial online visit and cached materials. Online accounts, classrooms and AI still require internet. This preview does not contain a separate offline question database.",14,false);
-        text(column,"Android preview 1.7.4 • No native access to passwords, learning records or API keys.",14,false);
-    }
-    private void text(LinearLayout parent,String value,int size,boolean bold){
-        TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(INK);if(bold)t.setTypeface(null,android.graphics.Typeface.BOLD);t.setPadding(0,dp(8),0,dp(10));parent.addView(t);
-    }
-    private void button(LinearLayout parent,String label,String path,boolean fullBrowser){
-        Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setTextSize(16);b.setMinHeight(dp(52));b.setTextColor(BG);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(TEAL));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(8);parent.addView(b,p);b.setOnClickListener(v->open(path,fullBrowser));
-    }
-    private void open(String path,boolean fullBrowser){
-        Uri url=Uri.parse(ROOT+path);
-        if(!fullBrowser){
-            try{
-                CustomTabsIntent tab=new CustomTabsIntent.Builder().setShowTitle(true).setDefaultColorSchemeParams(new CustomTabColorSchemeParams.Builder().setToolbarColor(Color.rgb(18,58,80)).build()).build();
-                tab.launchUrl(this,url);return;
-            }catch(ActivityNotFoundException ignored){}
-        }
-        try{startActivity(new Intent(Intent.ACTION_VIEW,url).addCategory(Intent.CATEGORY_BROWSABLE));}
-        catch(ActivityNotFoundException e){Toast.makeText(this,"Install or enable an HTTPS-capable browser.",Toast.LENGTH_LONG).show();}
-    }
+ private static final int BG=0xff101923, CARD=0xff182a38, INK=0xffeef5fa, MUTED=0xffb4c8d6, TEAL=0xff55d4c5;
+ private int dp(int x){return Math.round(x*getResources().getDisplayMetrics().density);}
+ private GradientDrawable surface(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
+ private void label(LinearLayout p,String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(null,Typeface.BOLD);t.setPadding(0,dp(4),0,dp(6));p.addView(t);}
+ private LinearLayout card(LinearLayout p){LinearLayout l=new LinearLayout(this);l.setOrientation(1);l.setPadding(dp(16),dp(14),dp(16),dp(14));l.setBackground(surface(CARD,18));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(12);p.addView(l,lp);return l;}
+ private void button(LinearLayout p,String s,Runnable action,boolean primary){Button b=new Button(this);b.setAllCaps(false);b.setText(s);b.setTextSize(16);b.setTextColor(primary?BG:INK);b.setBackground(surface(primary?TEAL:0xff264354,12));b.setMinHeight(dp(52));b.setPadding(dp(12),dp(10),dp(12),dp(10));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(8);p.addView(b,lp);b.setOnClickListener(v->action.run());}
+ @Override public void onCreate(Bundle state){super.onCreate(state);
+ ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(BG);
+ LinearLayout col=new LinearLayout(this);col.setOrientation(1);col.setPadding(dp(18),dp(18),dp(18),dp(20));scroll.addView(col);
+ if(Build.VERSION.SDK_INT>=35)scroll.setOnApplyWindowInsetsListener((v,i)->{android.graphics.Insets b=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(b.left,b.top,b.right,b.bottom);return i;});
+ setContentView(scroll);scroll.requestApplyInsets();
+ LinearLayout hero=card(col);ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.compchemie_icon);logo.setContentDescription("CompChemie");LinearLayout.LayoutParams il=new LinearLayout.LayoutParams(dp(72),dp(72));il.gravity=Gravity.START;hero.addView(logo,il);
+ label(hero,"COMPCHEMIE / STUDIO",13,TEAL,true);label(hero,"Your chemistry workspace",27,INK,true);label(hero,"Study, practise and teach • Android 1.7.5",15,MUTED,false);
+ button(hero,"Open CompChemie",()->BrowserGateway.open(this,"index.html",false),true);
+ LinearLayout learn=card(col);label(learn,"Learning tools",21,INK,true);
+ button(learn,"Worksheet maker / print PDF",()->BrowserGateway.open(this,"worksheet.html",true),false);
+ button(learn,"Examination centre",()->BrowserGateway.open(this,"exam.html",false),false);
+ button(learn,"Virtual chemistry laboratory",()->BrowserGateway.open(this,"lab.html",false),false);
+ button(learn,"Offline intelligence studio",()->BrowserGateway.open(this,"offline.html",false),false);
+ LinearLayout manage=card(col);label(manage,"Classroom & offline",21,INK,true);
+ button(manage,"Classroom studio",()->BrowserGateway.open(this,"classroom.html",false),false);
+ button(manage,"Offline download manager",()->BrowserGateway.open(this,"pwa.html",false),false);
+ button(manage,"Account and backup",()->BrowserGateway.open(this,"account.html",false),false);
+ label(manage,"Use the same browser and profile for cached chapters and existing learning data. Internet is needed for first-time downloads and cloud services.",14,MUTED,false);
+ LinearLayout docs=card(col);label(docs,"Documents & updates",21,INK,true);
+ button(docs,"Share a saved PDF",()->PdfShare.pick(this),false);
+ button(docs,"Open full browser",()->BrowserGateway.open(this,"index.html",true),false);
+ button(docs,"Check official releases",()->BrowserGateway.updates(this),false);
+ label(docs,"Save PDFs using the browser print menu, then select the saved document to share. Back returns from the browser to this launcher. Updates are manual; no automatic APK installation.",14,MUTED,false);
+ label(col,"Browser-hosted Android edition • No native access to passwords or learning records.",13,MUTED,false);
+ }
+ @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request==PdfShare.PICK&&result==RESULT_OK&&data!=null)PdfShare.share(this,data.getData());}
 }
