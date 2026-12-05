@@ -20,9 +20,9 @@ actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$tmp/signature.t
 [[ "$actual" == "$expected" ]] || { echo "Release certificate does not match owner-approved fingerprint"; exit 1; }
 grep -Fx 'Number of signers: 1' "$tmp/signature.txt"
 "$sdk/aapt" dump badging "$tmp/signed.apk" > "$tmp/apk-info.txt"
-grep -F "package: name='com.compchemie.studio' versionCode='177' versionName='1.7.7'" "$tmp/apk-info.txt"
+grep -F "package: name='com.compchemie.studio' versionCode='178' versionName='1.7.8'" "$tmp/apk-info.txt"
 mkdir -p release-output
-cp "$tmp/signed.apk" release-output/CompChemie-Studio-1.7.7-release.apk
+cp "$tmp/signed.apk" release-output/CompChemie-Studio-1.7.8-release.apk
 cp "$tmp/signature.txt" "$tmp/apk-info.txt" release-output/
 (cd release-output && sha256sum *.apk > SHA256SUMS.txt)
 echo "Owner-approved signing certificate verified."

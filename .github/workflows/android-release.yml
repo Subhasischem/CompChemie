@@ -1,6 +1,11 @@
 name: CompChemie signed Android release
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish verified APK as a public GitHub Release
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -9,14 +14,16 @@ concurrency:
 jobs:
   release:
     if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
     environment: android-release
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -26,7 +33,7 @@ jobs:
           MANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
           if [ ! -x "$MANAGER" ]; then MANAGER=$(find "$SDK/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort -V | tail -1); fi
           "$MANAGER" --sdk_root="$SDK" "platforms;android-35" "build-tools;35.0.0"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.9'
           cache-disabled: true
@@ -41,9 +48,18 @@ jobs:
           CC_KEY_PASSWORD: ${{ secrets.CC_KEY_PASSWORD }}
           CC_CERT_SHA256: ${{ vars.CC_CERT_SHA256 }}
         run: bash android/scripts/sign-release.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: CompChemie-Studio-signed-release
           path: release-output/
           if-no-files-found: error
           retention-days: 30
+      - name: Publish verified release
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          (cd release-output && sha256sum -c SHA256SUMS.txt)
+          gh release create android-v1.7.8 release-output/CompChemie-Studio-1.7.8-release.apk release-output/SHA256SUMS.txt release-output/signature.txt release-output/apk-info.txt --target "$GITHUB_SHA" --title "CompChemie Studio 1.7.8" --notes-file android/releases/1.7.8.md --draft
+          gh release edit android-v1.7.8 --draft=false --latest

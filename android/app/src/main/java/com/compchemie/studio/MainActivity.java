@@ -22,7 +22,7 @@ public final class MainActivity extends Activity {
  if(Build.VERSION.SDK_INT>=35)scroll.setOnApplyWindowInsetsListener((v,i)->{android.graphics.Insets b=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(b.left,b.top,b.right,b.bottom);return i;});
  setContentView(scroll);scroll.requestApplyInsets();
  LinearLayout hero=card(col);ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.compchemie_icon);logo.setContentDescription("CompChemie");LinearLayout.LayoutParams il=new LinearLayout.LayoutParams(dp(72),dp(72));il.gravity=Gravity.START;hero.addView(logo,il);
- label(hero,"COMPCHEMIE / STUDIO",13,TEAL,true);label(hero,"Your chemistry workspace",27,INK,true);label(hero,"Study, practise and teach • Android 1.7.7",15,MUTED,false);
+ label(hero,"COMPCHEMIE / STUDIO",13,TEAL,true);label(hero,"Your chemistry workspace",27,INK,true);label(hero,"Study, practise and teach • Android 1.7.8",15,MUTED,false);
  button(hero,"Open CompChemie",()->BrowserGateway.open(this,"index.html",false),true);
  LinearLayout learn=card(col);label(learn,"Learning tools",21,INK,true);
  button(learn,"Worksheet maker / print PDF",()->BrowserGateway.open(this,"worksheet.html",true),false);
@@ -37,7 +37,10 @@ public final class MainActivity extends Activity {
  LinearLayout docs=card(col);label(docs,"Documents & updates",21,INK,true);
  button(docs,"Share a saved PDF",()->PdfShare.pick(this),false);
  button(docs,"Open full browser",()->BrowserGateway.open(this,"index.html",true),false);
- button(docs,"Check official releases",()->BrowserGateway.updates(this),false);
+ TextView updateStatus=new TextView(this);updateStatus.setTextColor(MUTED);updateStatus.setText("Updates: not checked");docs.addView(updateStatus);
+ button(docs,"Check for updates",()->ReleaseChecker.check(this,updateStatus,true),false);
+ button(docs,"Official downloads and release notes",()->BrowserGateway.updates(this),false);
+ ReleaseChecker.check(this,updateStatus,false);
  label(docs,"Save PDFs using the browser print menu, then select the saved document to share. Back returns from the browser to this launcher. Updates are manual; no automatic APK installation.",14,MUTED,false);
  label(col,"Browser-hosted Android edition • No native access to passwords or learning records.",13,MUTED,false);
  }
