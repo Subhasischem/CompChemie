@@ -1,0 +1,35 @@
+name: CompChemie post-cutover verification
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/post-cutover-verify.sh'
+      - '.github/workflows/post-cutover-verification.yml'
+permissions:
+  contents: read
+concurrency:
+  group: compchemie-post-cutover
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate shell syntax before execution
+        run: |
+          bash -n scripts/post-cutover-verify.sh
+          bash -n scripts/history-owner-cutover.sh
+      - name: Verify clean history, live release bytes and private archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE_TOKEN: ${{ secrets.CC_PRIVATE_ARCHIVE_TOKEN }}
+        run: bash scripts/post-cutover-verify.sh

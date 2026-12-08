@@ -1,67 +1,11 @@
-name: CompChemie owner-confirmed history retirement
+name: CompChemie owner-confirmed history retirement (retired)
 on:
   workflow_dispatch:
-    inputs:
-      mode:
-        type: choice
-        options: [dry-run, execute]
-        default: dry-run
-      expected_main:
-        description: "Exact reviewed main SHA"
-        type: string
-      expected_candidate:
-        description: "Exact candidate SHA from latest dry run"
-        type: string
-      sandbox_run_id:
-        description: "Successful release sandbox run ID on this commit"
-        type: string
-      backups:
-        description: "Private archive, database and signing backups verified and restricted"
-        type: boolean
-        default: false
-      sandbox:
-        description: "Dummy release test reviewed; approve changed source tag association"
-        type: boolean
-        default: false
-      freeze:
-        description: "All other repository writers and release changes paused"
-        type: boolean
-        default: false
-      confirm:
-        description: "For execute type RETIRE PUBLIC HISTORY AND MOVE RELEASE TAG"
-        type: string
-permissions:
-  contents: read
-concurrency:
-  group: compchemie-history-cutover
-  cancel-in-progress: false
+permissions: {}
 jobs:
-  retirement:
-    if: github.ref == 'refs/heads/main'
+  closed:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    permissions:
-      contents: write
-      actions: read
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: bash tests/history-atomic-fixture.sh
-      - name: Guarded retirement
-        env:
-          MODE: ${{ inputs.mode }}
-          OWNER_CONFIRM: ${{ inputs.confirm }}
-          EXPECTED_MAIN: ${{ inputs.expected_main }}
-          EXPECTED_CANDIDATE: ${{ inputs.expected_candidate }}
-          SANDBOX_RUN_ID: ${{ inputs.sandbox_run_id }}
-          BACKUPS_CONFIRMED: ${{ inputs.backups }}
-          SANDBOX_CONFIRMED: ${{ inputs.sandbox }}
-          WRITES_FROZEN: ${{ inputs.freeze }}
-          PUBLIC_TOKEN: ${{ github.token }}
-          ARCHIVE_TOKEN: ${{ secrets.CC_PRIVATE_ARCHIVE_TOKEN }}
-        run: bash scripts/history-owner-cutover.sh "$MODE"
+      - run: |
+          echo 'One-time operation closed. Use post-cutover verification.'
+          exit 1

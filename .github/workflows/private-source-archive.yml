@@ -1,27 +1,11 @@
-name: CompChemie private source archive
+name: CompChemie private source archive (retired)
 on:
   workflow_dispatch:
-    inputs:
-      confirm:
-        description: "I own the private CompChemie-Private-Archive repository and authorize this backup"
-        type: boolean
-        default: false
-permissions:
-  contents: read
-concurrency:
-  group: compchemie-private-archive
-  cancel-in-progress: false
+permissions: {}
 jobs:
-  archive:
-    if: github.ref == 'refs/heads/main' && inputs.confirm
+  closed:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Verify private destination and archive source
-        env:
-          ARCHIVE_TOKEN: ${{ secrets.CC_PRIVATE_ARCHIVE_TOKEN }}
-        run: bash scripts/archive-private-source.sh
+      - run: |
+          echo 'One-time operation closed. Use post-cutover verification.'
+          exit 1
