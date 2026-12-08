@@ -1,0 +1,83 @@
+name: CompChemie quality checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check application syntax and cached asset references
+        run: node tests/release-check.cjs
+      - name: Examination scoring
+        run: node exam-engine.test.cjs
+      - name: Offline chemistry calculations
+        run: node offline-engine.test.cjs
+      - name: Detect complete source or sanitized checkout
+        id: layout
+        run: echo "mode=$(node scripts/check-bank-layout.cjs)" >> "$GITHUB_OUTPUT"
+      - name: Question bank reference integrity
+        if: steps.layout.outputs.mode == 'full'
+        run: node --max-old-space-size=4096 tests/question-assets.cjs
+      - name: Upload question quality screening report
+        if: always() && steps.layout.outputs.mode == 'full'
+        uses: actions/upload-artifact@v4
+        with:
+          name: question-quality-report
+          path: question-quality-report.json
+
+      - name: Worksheet sharing security and QR checks
+        run: node tests/sharing-security.cjs
+
+      - name: Mobile integration checks
+        run: node tests/mobile-check.cjs
+
+      - name: Offline catalogue checks
+        env:
+          CC_BANK_LAYOUT: ${{ steps.layout.outputs.mode }}
+        run: node tests/pwa-check.cjs
+
+      - name: Extended chemistry, scoring and report regression tests
+        run: node --test tests/phase17-unit.cjs
+
+      - name: Traffic analytics privacy and access checks
+        run: node tests/traffic-security.cjs
+
+      - name: Traffic event behavior checks
+        run: node tests/traffic-events.cjs
+
+      - name: Membership entry-point checks
+        run: node tests/access-gate-source.cjs
+
+      - name: Private content reader authorization checks
+        run: node tests/private-reader.cjs
+      - name: Generate verified migration inventory
+        if: steps.layout.outputs.mode == 'full'
+        run: node scripts/private-content-inventory.cjs private-content-inventory.json
+      - uses: actions/upload-artifact@v4
+        if: steps.layout.outputs.mode == 'full'
+        with:
+          name: private-content-inventory
+          path: private-content-inventory.json
+
+      - name: Bank bootstrap and migration plan
+        run: |
+          node tests/bank-bootstrap-source.cjs
+          if [ "${{ steps.layout.outputs.mode }}" = full ]; then node scripts/migrate-private-content.cjs plan; fi
+
+      - name: Mandatory private content source checks
+        run: node tests/mandatory-private-source.cjs
+
+      - name: Validate content-free public deployment preview
+        run: node scripts/build-public-shell.cjs
+
+      - name: Validate disposable sanitized source checkout
+        run: bash scripts/test-sanitized-checkout.sh

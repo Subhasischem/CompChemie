@@ -1,0 +1,11 @@
+'use strict';
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+(async()=>{const b=await chromium.launch({headless:true});try{const p=await b.newPage({serviceWorkers:'block'});
+await p.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',r=>r.fulfill({contentType:'application/javascript',body:`window.supabase={createClient(){let user='admin',fn;return {auth:{getSession:async()=>{await new Promise(r=>setTimeout(r,30));return {data:{session:user?{user:{id:user}}:null}}},onAuthStateChange(cb){fn=cb;setTimeout(()=>cb('SIGNED_IN',{user:{id:user}}),0);window.switchUser=id=>{user=id;fn(id?'SIGNED_IN':'SIGNED_OUT',id?{user:{id}}:null)};}},rpc:async()=>user==='admin'?{data:[{day:'2026-12-07',platform:'web',module:'home',event:'page_view',total:3}]}:{error:{code:'42501'}}}}};`}));
+await p.route('https://api.github.com/repos/Subhasischem/CompChemie/releases?per_page=100',r=>r.fulfill({json:[],headers:{'access-control-allow-origin':'*'}}));
+await p.goto('http://localhost:8765/analytics-access-20261207.html');await p.getByText('Online dashboard · revision 2026-12-07 B').waitFor();await p.getByText('Administrator verified · aggregate counts only').waitFor();assert.equal(await p.locator('#report').isVisible(),true);
+await p.evaluate(()=>window.switchUser('student'));await p.getByText('Administrator access required.').waitFor();assert.equal(await p.locator('#report').isVisible(),false);assert.equal(await p.locator('#metrics').innerText(),'');
+await p.evaluate(()=>window.switchUser('admin'));await p.getByText('Administrator verified · aggregate counts only').waitFor();
+await p.evaluate(()=>window.switchUser(null));await p.getByText('Sign in with your administrator account.').waitFor();assert.equal(await p.locator('#report').isVisible(),false);
+console.log('PASS: startup auth race, account changes and signed-out report clearing (mock server).');
+}finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});

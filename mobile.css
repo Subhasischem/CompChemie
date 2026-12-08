@@ -1,0 +1,58 @@
+/* Phase 17.3 — screen-only layout layer; print layouts remain unchanged. */
+@media screen {
+html{scroll-padding-bottom:calc(var(--cc-nav-space,0px) + 12px)}
+body.cc-app{max-width:100%;min-width:0}
+.cc-app main,.cc-app main>section,.cc-app .panel,.cc-app #workspace,.cc-app #classBody,.cc-app .cc-class-item,.cc-app .exam-body>*{min-width:0;max-width:100%}
+.cc-app :is(.grid,.fields,.two,.row,.actions,.exam-actions,.off-actions,.ai-actions)>*{min-width:0;max-width:100%}
+.cc-app :is(.row,.actions,.exam-actions,.off-actions,.ai-actions){flex-wrap:wrap}
+.cc-app :is(#opts,.options){grid-template-columns:repeat(auto-fit,minmax(min(44px,100%),1fr))}
+.cc-app :is(#palette,.palette) button{min-height:44px}
+.cc-app :is(.cc-tools button,#ccqHide,.cc-book-row button){min-height:44px}
+.cc-app :is(.cc-resume,.cc-install a){display:inline-flex;align-items:center;min-height:44px;max-width:100%;overflow-wrap:anywhere}
+.cc-app .cc-brand{min-width:0;overflow-wrap:anywhere}.cc-app .cc-brand span{min-width:0}
+.cc-app .cc-theme{min-height:44px}
+.cc-app :is(input,select,textarea,button,a,summary){scroll-margin-block:12px}
+.cc-app :is(input[type=checkbox],input[type=radio]){min-width:18px;min-height:18px;flex:none}
+.cc-app :is(.cc-book-row,.cc-history-row)>:first-child{min-width:0;overflow-wrap:anywhere}
+.cc-app .cc-book-row{flex-wrap:wrap}.cc-app .cc-book-row a{min-height:44px;display:flex;align-items:center}
+.cc-app .cc-bottom a{min-width:0;min-height:52px;flex:1 1 0;max-width:140px;white-space:normal;overflow-wrap:anywhere;text-align:center}
+.cc-app .cc-bottom a svg{flex:none}
+.cc-app .cc-bottom a[aria-current]{font-weight:800}
+.cc-app.cc-has-nav main{padding-bottom:calc(var(--cc-nav-space,84px) + 24px)}
+.cc-app.cc-focus main,.cc-app.cc-keyboard-open main{padding-bottom:24px}
+.cc-app.cc-keyboard-open :is(.cc-bottom,nav[aria-label="Main navigation"]){visibility:hidden;pointer-events:none}
+.cc-app .lab-scroll,.cc-app .imageframe,.cc-app .ccq-viewport{max-width:100%;min-width:0;overscroll-behavior-inline:contain}
+.cc-app .cc-table-scroll{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
+.cc-app .cc-table-scroll:focus-visible{outline:3px solid #e7b34e;outline-offset:2px}
+.cc-app #workspace a{overflow-wrap:anywhere}
+.cc-app #workspace button{max-width:100%}
+.cc-app #cc-exam-overlay,.cc-app #cc-report-preview{max-width:100%;box-sizing:border-box}
+.cc-app .cc-mobile-menu{position:fixed;inset:0;margin:auto;width:min(92vw,440px);max-height:85dvh;overflow:auto;padding:16px;border:1px solid var(--cc-line);border-radius:16px;background:var(--cc-card);color:var(--cc-ink)}
+.cc-mobile-menu::backdrop{background:#0009}.cc-mobile-menu h2{margin:12px 0}.cc-mobile-menu a{display:flex;align-items:center;min-height:46px;padding:8px;border-bottom:1px solid var(--cc-line);overflow-wrap:anywhere}.cc-mobile-menu button{width:100%}
+.cc-app .cc-header-actions{display:flex;gap:6px;flex:none;align-items:center}
+.cc-app .cc-module-menu-button{min-height:44px;background:transparent;color:white;border:1px solid #ffffff55;padding:8px 10px}
+.cc-app :is(button,a,input,select,textarea,summary):focus-visible{outline:3px solid #e7b34e;outline-offset:2px}
+@media(max-width:600px){
+.cc-app main{padding-inline:12px}
+.cc-app main>section,.cc-app .panel,.cc-app .pwa6{padding:14px}
+.cc-app .cc-header-inner{gap:8px;flex-wrap:wrap}
+.cc-app .cc-header-actions{margin-inline-start:auto}
+.cc-app .cc-brand small{letter-spacing:.4px}
+.cc-app .cc-bottom{gap:2px;padding-inline:6px}
+.cc-app .cc-bottom a{padding:5px 2px;font-size:11px}
+.cc-app .exam-grid,.cc-app .exam-body{grid-template-columns:minmax(0,1fr)}
+.cc-app #palette{grid-template-columns:repeat(auto-fit,minmax(44px,1fr))}
+.cc-app :is(.row,.actions,.exam-actions,.ai-actions,.off-actions)>button{flex:1 1 auto}
+.cc-app .cc-local-grid{grid-template-columns:repeat(auto-fit,minmax(min(90px,100%),1fr))}
+.cc-app .cc-section-title{flex-wrap:wrap}
+.cc-app .cc-hub-grid>div{min-width:0;overflow-wrap:anywhere}
+.cc-app.cc-worksheet nav[aria-label="Main navigation"]{gap:2px;padding-inline:3px}
+.cc-app.cc-worksheet nav[aria-label="Main navigation"] button{min-width:0;overflow-wrap:anywhere;min-height:52px;padding:4px 2px}
+.cc-app .cc-tools{position:static}
+.cc-app #cc-exam-overlay{padding:12px 12px calc(20px + env(safe-area-inset-bottom))}
+}
+@media(max-width:360px){.cc-app .cc-header-inner{padding-inline:10px}.cc-app .cc-brand{font-size:17px}.cc-app .cc-header-actions{gap:4px}.cc-app .cc-module-menu-button,.cc-app .cc-theme{padding-inline:7px}.cc-app .cc-hub-grid,.cc-app .cc-hero-stats{grid-template-columns:minmax(0,1fr)}.cc-app .cc-bottom a{font-size:10px}}
+@media(max-height:480px) and (orientation:landscape){.cc-app .cc-bottom a{min-height:44px;flex-direction:row}.cc-app .cc-bottom a svg{width:18px;height:18px}.cc-app .exam-top{position:static}}
+@media(prefers-reduced-motion:reduce){.cc-app *{scroll-behavior:auto!important;animation-duration:.01ms!important;transition:none!important}}
+}
+@media print{.cc-mobile-menu,.cc-module-menu-button,.cc-image-tools{display:none!important}}

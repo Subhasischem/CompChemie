@@ -1,0 +1,23 @@
+name: CompChemie release tag sandbox
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "I own the private sandbox and authorize synthetic release testing"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  sandbox:
+    if: github.ref == 'refs/heads/main' && inputs.confirm
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test dummy release tag reassignment
+        env:
+          GH_TOKEN: ${{ secrets.CC_RELEASE_SANDBOX_TOKEN }}
+        run: bash scripts/history-release-sandbox.sh

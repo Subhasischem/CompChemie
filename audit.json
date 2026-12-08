@@ -1,0 +1,718 @@
+{
+  "source": "Disha NCERT Xtract Objective Chemistry, supplied PDF",
+  "records": 5109,
+  "totals": {
+    "single": 5103,
+    "solution_individual": 4430,
+    "multi_image": 102,
+    "solution_page excerpt": 679,
+    "multiple": 2,
+    "review": 4
+  },
+  "chapters": [
+    {
+      "chapter": "Some Basic Concepts of Chemistry",
+      "questionCount": 151,
+      "sourcePages": [
+        5,
+        14
+      ],
+      "solutionPages": [
+        15,
+        22
+      ],
+      "review": [],
+      "multiple": [],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "individual": 145,
+        "page excerpt": 6
+      }
+    },
+    {
+      "chapter": "Structure of Atom",
+      "questionCount": 180,
+      "sourcePages": [
+        23,
+        34
+      ],
+      "solutionPages": [
+        35,
+        42
+      ],
+      "review": [],
+      "multiple": [],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "individual": 164,
+        "page excerpt": 16
+      }
+    },
+    {
+      "chapter": "Classification of Elements and Periodicity in Properties",
+      "questionCount": 146,
+      "sourcePages": [
+        43,
+        52
+      ],
+      "solutionPages": [
+        53,
+        56
+      ],
+      "review": [],
+      "multiple": [],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "individual": 109,
+        "page excerpt": 37
+      }
+    },
+    {
+      "chapter": "Chemical Bonding and Molecular Structure",
+      "questionCount": 205,
+      "sourcePages": [
+        57,
+        69
+      ],
+      "solutionPages": [
+        70,
+        80
+      ],
+      "review": [
+        201
+      ],
+      "multiple": [
+        129
+      ],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "individual": 200,
+        "page excerpt": 5
+      }
+    },
+    {
+      "chapter": "States of Matter",
+      "questionCount": 143,
+      "sourcePages": [
+        81,
+        92
+      ],
+      "solutionPages": [
+        93,
+        98
+      ],
+      "review": [],
+      "multiple": [],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "individual": 129,
+        "page excerpt": 14
+      }
+    },
+    {
+      "chapter": "Thermodynamics",
+      "questionCount": 136,
+      "sourcePages": [
+        99,
+        108
+      ],
+      "solutionPages": [
+        109,
+        114
+      ],
+      "review": [],
+      "multiple": [],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "individual": 121,
+        "page excerpt": 15
+      }
+    },
+    {
+      "chapter": "Equilibrium",
+      "questionCount": 179,
+      "sourcePages": [
+        115,
+        127
+      ],
+      "solutionPages": [
+        128,
+        138
+      ],
+      "review": [],
+      "multiple": [],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "page excerpt": 10,
+        "individual": 169
+      }
+    },
+    {
+      "chapter": "Redox Reactions",
+      "questionCount": 107,
+      "sourcePages": [
+        139,
+        145
+      ],
+      "solutionPages": [
+        146,
+        150
+      ],
+      "review": [],
+      "multiple": [],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "individual": 106,
+        "page excerpt": 1
+      }
+    },
+    {
+      "chapter": "Hydrogen",
+      "questionCount": 120,
+      "sourcePages": [
+        151,
+        157
+      ],
+      "solutionPages": [
+        158,
+        160
+      ],
+      "review": [],
+      "multiple": [
+        78
+      ],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "individual": 112,
+        "page excerpt": 8
+      }
+    },
+    {
+      "chapter": "The s-Block Elements",
+      "questionCount": 132,
+      "sourcePages": [
+        161,
+        168
+      ],
+      "solutionPages": [
+        169,
+        172
+      ],
+      "review": [],
+      "multiple": [],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "individual": 121,
+        "page excerpt": 11
+      }
+    },
+    {
+      "chapter": "The p-Block Elements (Groups 13 and 14)",
+      "questionCount": 152,
+      "sourcePages": [
+        173,
+        180
+      ],
+      "solutionPages": [
+        181,
+        184
+      ],
+      "review": [],
+      "multiple": [],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "individual": 135,
+        "page excerpt": 17
+      }
+    },
+    {
+      "chapter": "Organic Chemistry – Some Basic Principles and Techniques",
+      "questionCount": 204,
+      "sourcePages": [
+        185,
+        198
+      ],
+      "solutionPages": [
+        199,
+        206
+      ],
+      "review": [],
+      "multiple": [],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "individual": 158,
+        "page excerpt": 46
+      }
+    },
+    {
+      "chapter": "Hydrocarbons",
+      "questionCount": 211,
+      "sourcePages": [
+        207,
+        219
+      ],
+      "solutionPages": [
+        220,
+        230
+      ],
+      "review": [],
+      "multiple": [],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "individual": 195,
+        "page excerpt": 16
+      }
+    },
+    {
+      "chapter": "Environmental Chemistry",
+      "questionCount": 141,
+      "sourcePages": [
+        231,
+        239
+      ],
+      "solutionPages": [
+        240,
+        242
+      ],
+      "review": [],
+      "multiple": [],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "individual": 97,
+        "page excerpt": 44
+      }
+    },
+    {
+      "chapter": "The Solid State",
+      "questionCount": 171,
+      "sourcePages": [
+        243,
+        252
+      ],
+      "solutionPages": [
+        253,
+        258
+      ],
+      "review": [],
+      "multiple": [],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "individual": 125,
+        "page excerpt": 46
+      }
+    },
+    {
+      "chapter": "Solutions",
+      "questionCount": 176,
+      "sourcePages": [
+        259,
+        269
+      ],
+      "solutionPages": [
+        270,
+        278
+      ],
+      "review": [],
+      "multiple": [],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "individual": 156,
+        "page excerpt": 20
+      }
+    },
+    {
+      "chapter": "Electrochemistry",
+      "questionCount": 163,
+      "sourcePages": [
+        279,
+        290
+      ],
+      "solutionPages": [
+        291,
+        298
+      ],
+      "review": [],
+      "multiple": [],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "individual": 153,
+        "page excerpt": 10
+      }
+    },
+    {
+      "chapter": "Chemical Kinetics",
+      "questionCount": 164,
+      "sourcePages": [
+        299,
+        312
+      ],
+      "solutionPages": [
+        313,
+        320
+      ],
+      "review": [
+        139
+      ],
+      "multiple": [],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "page excerpt": 33,
+        "individual": 131
+      }
+    },
+    {
+      "chapter": "Surface Chemistry",
+      "questionCount": 175,
+      "sourcePages": [
+        321,
+        331
+      ],
+      "solutionPages": [
+        332,
+        336
+      ],
+      "review": [],
+      "multiple": [],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "individual": 148,
+        "page excerpt": 27
+      }
+    },
+    {
+      "chapter": "General Principles and Processes of Isolation of Elements",
+      "questionCount": 134,
+      "sourcePages": [
+        337,
+        344
+      ],
+      "solutionPages": [
+        345,
+        348
+      ],
+      "review": [],
+      "multiple": [],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "individual": 111,
+        "page excerpt": 23
+      }
+    },
+    {
+      "chapter": "The p-Block Elements (Groups 15–18)",
+      "questionCount": 273,
+      "sourcePages": [
+        349,
+        362
+      ],
+      "solutionPages": [
+        363,
+        370
+      ],
+      "review": [],
+      "multiple": [],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "individual": 247,
+        "page excerpt": 26
+      }
+    },
+    {
+      "chapter": "The d- and f-Block Elements",
+      "questionCount": 179,
+      "sourcePages": [
+        371,
+        380
+      ],
+      "solutionPages": [
+        381,
+        386
+      ],
+      "review": [],
+      "multiple": [],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "individual": 157,
+        "page excerpt": 22
+      }
+    },
+    {
+      "chapter": "Coordination Compounds",
+      "questionCount": 191,
+      "sourcePages": [
+        387,
+        398
+      ],
+      "solutionPages": [
+        399,
+        408
+      ],
+      "review": [],
+      "multiple": [],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "individual": 172,
+        "page excerpt": 19
+      }
+    },
+    {
+      "chapter": "Haloalkanes and Haloarenes",
+      "questionCount": 153,
+      "sourcePages": [
+        409,
+        418
+      ],
+      "solutionPages": [
+        419,
+        426
+      ],
+      "review": [],
+      "multiple": [],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "individual": 140,
+        "page excerpt": 13
+      }
+    },
+    {
+      "chapter": "Alcohols, Phenols and Ethers",
+      "questionCount": 168,
+      "sourcePages": [
+        427,
+        436
+      ],
+      "solutionPages": [
+        437,
+        444
+      ],
+      "review": [],
+      "multiple": [],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "page excerpt": 30,
+        "individual": 138
+      }
+    },
+    {
+      "chapter": "Aldehydes, Ketones and Carboxylic Acids",
+      "questionCount": 186,
+      "sourcePages": [
+        445,
+        457
+      ],
+      "solutionPages": [
+        458,
+        466
+      ],
+      "review": [],
+      "multiple": [],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "individual": 148,
+        "page excerpt": 38
+      }
+    },
+    {
+      "chapter": "Amines",
+      "questionCount": 133,
+      "sourcePages": [
+        467,
+        476
+      ],
+      "solutionPages": [
+        477,
+        482
+      ],
+      "review": [],
+      "multiple": [],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "individual": 85,
+        "page excerpt": 48
+      }
+    },
+    {
+      "chapter": "Biomolecules",
+      "questionCount": 188,
+      "sourcePages": [
+        483,
+        494
+      ],
+      "solutionPages": [
+        495,
+        502
+      ],
+      "review": [
+        67
+      ],
+      "multiple": [],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "individual": 169,
+        "page excerpt": 19
+      }
+    },
+    {
+      "chapter": "Polymers",
+      "questionCount": 122,
+      "sourcePages": [
+        503,
+        510
+      ],
+      "solutionPages": [
+        511,
+        514
+      ],
+      "review": [],
+      "multiple": [],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "individual": 98,
+        "page excerpt": 24
+      }
+    },
+    {
+      "chapter": "Chemistry in Everyday Life",
+      "questionCount": 131,
+      "sourcePages": [
+        515,
+        521
+      ],
+      "solutionPages": [
+        522,
+        524
+      ],
+      "review": [],
+      "multiple": [],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "page excerpt": 28,
+        "individual": 103
+      }
+    },
+    {
+      "chapter": "Mock Test 1",
+      "questionCount": 45,
+      "sourcePages": [
+        525,
+        527
+      ],
+      "solutionPages": [
+        528,
+        530
+      ],
+      "review": [],
+      "multiple": [],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "individual": 44,
+        "page excerpt": 1
+      }
+    },
+    {
+      "chapter": "Mock Test 2",
+      "questionCount": 45,
+      "sourcePages": [
+        531,
+        533
+      ],
+      "solutionPages": [
+        534,
+        536
+      ],
+      "review": [],
+      "multiple": [],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "individual": 44,
+        "page excerpt": 1
+      }
+    },
+    {
+      "chapter": "Mock Test 3",
+      "questionCount": 45,
+      "sourcePages": [
+        537,
+        540
+      ],
+      "solutionPages": [
+        541,
+        544
+      ],
+      "review": [
+        22
+      ],
+      "multiple": [],
+      "answerCandidatesConflicting": {
+        "22": [
+          "B",
+          "D"
+        ]
+      },
+      "solutionCrops": {
+        "individual": 42,
+        "page excerpt": 3
+      }
+    },
+    {
+      "chapter": "Mock Test 4",
+      "questionCount": 30,
+      "sourcePages": [
+        545,
+        547
+      ],
+      "solutionPages": [
+        548,
+        550
+      ],
+      "review": [],
+      "multiple": [],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "individual": 29,
+        "page excerpt": 1
+      }
+    },
+    {
+      "chapter": "Mock Test 5",
+      "questionCount": 30,
+      "sourcePages": [
+        551,
+        553
+      ],
+      "solutionPages": [
+        554,
+        555
+      ],
+      "review": [],
+      "multiple": [],
+      "answerCandidatesConflicting": {},
+      "solutionCrops": {
+        "individual": 29,
+        "page excerpt": 1
+      }
+    }
+  ],
+  "validation": {
+    "allNumberedRecords": 5109,
+    "uniqueIds": 5109,
+    "imagesDecoded": 10085,
+    "recordsWithEmbeddedAnswerOrSolution": 5109,
+    "formatCounts": {
+      "Fact / definition": 3404,
+      "Statement": 251,
+      "Matching": 207,
+      "Assertion–reason": 198,
+      "Critical thinking": 854,
+      "Mock test": 195
+    },
+    "browserSimulation": "Passed: question selection, correct/incorrect scoring, answer reveal, incorrect revision, 100-question set, mock scoring; direct local navigation blocked by environment."
+  },
+  "notes": [
+    "Mock Test 3 Q22: answer grid D; worked solution B. Review only. Both source pages embedded.",
+    "Three publisher N keys: no listed option correct. Review only.",
+    "Full visual inspection, Bengali translation, and content deduplication not performed.",
+    "Publisher solution crops may include adjacent content.",
+    "The book is a practice collection and includes older chapters; no claim of current exam syllabus alignment."
+  ]
+}

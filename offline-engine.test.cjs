@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict'),E=require('./offline-engine.js').CCOffline;
+assert.equal(E.balance('Fe + O2 -> Fe2O3').equation,'4Fe + 3O2 → 2Fe2O3');
+assert.equal(E.balance('Al + HCl -> AlCl3 + H2').equation,'2Al + 6HCl → 2AlCl3 + 3H2');
+assert.equal(E.balance('Ca(OH)2 + HCl -> CaCl2 + H2O').equation,'Ca(OH)2 + 2HCl → CaCl2 + 2H2O');
+assert.throws(()=>E.balance('H2 -> CO2'));
+assert.throws(()=>E.atoms('Xx2'));
+assert.equal(E.solve('moles',[36,18]).value,2);
+assert.equal(E.solve('ph',[.001]).value,3);
+assert.equal(E.solve('dilution',[2,10,100]).value,.2);
+assert.throws(()=>E.solve('moles',[36,0]));
+assert.equal(E.worksheet('balance',20,'en').length,20);
+assert.equal(E.worksheet('moles',10,'bn').length,10);
+console.log('Offline engine tests passed');

@@ -1,0 +1,37 @@
+name: CompChemie browser QA
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.51.1 pngjs@7.0.0 jsqr@1.4.0
+      - name: Install compatible Chromium and dependencies
+        run: npx playwright install --with-deps chromium
+      - run: |
+          mkdir -p qa-output
+          node scripts/build-public-shell.cjs
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory public-shell-preview > qa-output/http.log 2>&1 &
+          for i in $(seq 1 30); do curl --fail --silent http://localhost:8765/index.html -o /dev/null && break; sleep 1; done
+          curl --fail --silent http://localhost:8765/index.html -o /dev/null
+          node tests/phase17-browser.cjs
+          node tests/worksheet-share-browser.cjs
+          node tests/traffic-admin-browser.cjs
+          node tests/access-gate-browser.cjs
+          node tests/private-bank-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: synthetic-browser-qa
+          path: qa-output/
+          if-no-files-found: ignore

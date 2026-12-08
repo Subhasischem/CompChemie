@@ -1,0 +1,70 @@
+name: CompChemie guarded public working-tree retirement
+on:
+  workflow_dispatch:
+    inputs:
+      database_backup_verified:
+        description: "I verified a separate private Supabase database backup and restore"
+        type: boolean
+        default: false
+      keystore_backup_verified:
+        description: "I verified a separate secure signing keystore and passwords backup"
+        type: boolean
+        default: false
+      confirm:
+        description: "Remove 151 archived paths from public main only; do not rewrite history"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: compchemie-retirement
+  cancel-in-progress: false
+jobs:
+  retire:
+    if: github.ref == 'refs/heads/main' && inputs.database_backup_verified && inputs.keystore_backup_verified && inputs.confirm
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify private archive and stage exact retirement
+        env:
+          ARCHIVE_TOKEN: ${{ secrets.CC_PRIVATE_ARCHIVE_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$ARCHIVE_TOKEN"
+          export GH_TOKEN="$ARCHIVE_TOKEN"
+          test "$(gh api repos/Subhasischem/CompChemie-Private-Archive --jq .private)" = true
+          # All content and historical refs were restored at this verified baseline.
+          baseline=bb3ef231414802a6f24150970b9de9c34d01f790
+          test "$(gh api repos/Subhasischem/CompChemie-Private-Archive/branches/main --jq .commit.sha)" = "$baseline"
+          git merge-base --is-ancestor "$baseline" HEAD
+          # Require the exact archived blob for every path being removed.
+          node scripts/retire-public-working-tree.cjs
+          CC_RETIRE_APPROVED=yes node scripts/retire-public-working-tree.cjs --apply
+          while IFS= read -r -d '' p; do
+            test "$(git rev-parse "$baseline:$p")" = "$(git rev-parse "HEAD:$p")"
+          done < <(git diff --cached --name-only -z)
+          CC_EXPECT_SHELL=yes node scripts/check-bank-layout.cjs
+          CC_BANK_LAYOUT=shell node tests/pwa-check.cjs
+          node tests/release-check.cjs
+          node tests/private-reader.cjs
+          node tests/mandatory-private-source.cjs
+          node scripts/build-public-shell.cjs
+      - name: Commit and push without force
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name 'CompChemie retirement workflow'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git diff --cached --quiet && exit 1
+          git commit -m "Retire archived educational source from public working tree"
+          gh auth setup-git
+          git push origin HEAD:refs/heads/main
+          echo 'Working tree retired; old commits, branches and release tags remain public.'

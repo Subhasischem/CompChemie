@@ -1,0 +1,37 @@
+name: CompChemie guarded history cutover preflight
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: compchemie-history-cutover
+  cancel-in-progress: false
+jobs:
+  fixture:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash -n scripts/history-atomic-plan.sh scripts/history-cutover-preflight.sh tests/history-atomic-fixture.sh
+      - run: bash tests/history-atomic-fixture.sh
+  preflight:
+    needs: fixture
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify archive, release and atomic dry run only
+        env:
+          PUBLIC_TOKEN: ${{ github.token }}
+          ARCHIVE_TOKEN: ${{ secrets.CC_PRIVATE_ARCHIVE_TOKEN }}
+        run: bash scripts/history-cutover-preflight.sh

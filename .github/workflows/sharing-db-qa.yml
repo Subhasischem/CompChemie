@@ -1,0 +1,41 @@
+name: Worksheet sharing database QA
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify sharing SQL in disposable database
+        env:
+          PGPASSWORD: test-only
+        run: psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f tests/sharing-db-fixture.sql
+      - name: Verify analytics in separate disposable database
+        env:
+          PGPASSWORD: test-only
+        run: |
+          createdb -h localhost -U postgres traffic_qa
+          psql -h localhost -U postgres -d traffic_qa -v ON_ERROR_STOP=1 -f tests/traffic-db-fixture.sql
+      - name: Verify membership authorization in disposable database
+        env:
+          PGPASSWORD: test-only
+        run: |
+          createdb -h localhost -U postgres membership_qa
+          psql -h localhost -U postgres -d membership_qa -v ON_ERROR_STOP=1 -f tests/membership-db-fixture.sql
