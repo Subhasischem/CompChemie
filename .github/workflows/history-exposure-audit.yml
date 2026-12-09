@@ -1,36 +1,9 @@
-name: CompChemie historical exposure audit
+name: CompChemie historical exposure audit (retired)
 on:
   workflow_dispatch:
-    inputs:
-      mode:
-        description: "Audit only, or rehearse clean history after refreshing private archive"
-        type: choice
-        options: [audit, rehearsal]
-        default: audit
-        required: true
-permissions:
-  contents: read
-concurrency:
-  group: compchemie-history-audit
-  cancel-in-progress: false
+permissions: {}
 jobs:
-  audit:
-    if: github.ref == 'refs/heads/main'
+  closed:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Read-only historical audit
-        if: inputs.mode == 'audit'
-        run: bash scripts/history-retirement-rehearsal.sh audit
-      - name: Verify archive and rehearse parentless baseline
-        if: inputs.mode == 'rehearsal'
-        env:
-          ARCHIVE_TOKEN: ${{ secrets.CC_PRIVATE_ARCHIVE_TOKEN }}
-        run: bash scripts/history-retirement-rehearsal.sh rehearsal
+      - run: exit 1

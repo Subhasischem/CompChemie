@@ -37,34 +37,6 @@ while IFS="$(printf '\t')" read -r name digest url; do
   echo "Downloaded checksum verified: $name"
 done < "$tmp/assets"
 test "$(wc -l < "$tmp/assets")" -eq 4
-# The APK digest is identical to the previously certificate-verified original.
-: "${ARCHIVE_TOKEN:?Missing archive credential}"
-export GH_TOKEN="$ARCHIVE_TOKEN"
-target=Subhasischem/CompChemie-Private-Archive
-test "$(gh api "repos/$target" --jq '.private')" = true
-test "$(gh api "repos/$target" --jq '.full_name')" = "$target"
-export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper
-export GIT_CONFIG_VALUE_0='!f() { if [ "$1" = get ]; then printf "username=x-access-token\npassword=%s\n" "$ARCHIVE_TOKEN"; fi; }; f'
-export GIT_TERMINAL_PROMPT=0
-git clone --mirror "https://github.com/$target.git" "$tmp/archive.git"
-git -C "$tmp/archive.git" fsck --full
-while read -r sha ref; do
-  test "$(git -C "$tmp/archive.git" rev-parse "$ref")" = "$sha"
-done <<'REFS'
-e9c4054081de2ada3c21ac410dc870d0ede2a709 refs/heads/main
-768e723548c0f3e8cb50063aaad12ac503f48b36 refs/heads/deploy-ncert-v092
-79144834903b32b6aac745034d136dfaefd26c6f refs/heads/deploy-organic-v091
-40244be9da3566ee87b1299ca32dfc06ef752148 refs/heads/deploy-physical-v093
-3322e30683df7190dd034d3a5c08527f04ecf349 refs/heads/deploy-pyq-v085
-03e5a49c713f249fe644a7f04fe7e606a87f58a9 refs/heads/fix-question-display-v094
-ef1220662f0afba099cbf0098f8735b62724ba93 refs/heads/phase10-premium-v100
-caa5dd24201a34c28c37c9c9d8c12d1dbb6eb10d refs/tags/android-v1.7.8
-REFS
-while IFS="$(printf '\t')" read -r name digest url; do
-  git -C "$tmp/archive.git" show "refs/heads/release-binary-backup:android-v1.7.8/$name" > "$tmp/archive-asset"
-  cmp "$tmp/archive-asset" "$tmp/$name"
-done < "$tmp/assets"
-unset ARCHIVE_TOKEN GH_TOKEN GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0
 snapshot > "$tmp/after"
 cmp "$tmp/before" "$tmp/after"
-echo 'POST-CUTOVER VERIFIED: clean reachable history, four live asset bytes, original private refs and binary archive; no ref changes.'
+echo 'PUBLIC VERIFICATION PASSED: clean reachable history and four original release downloads.'

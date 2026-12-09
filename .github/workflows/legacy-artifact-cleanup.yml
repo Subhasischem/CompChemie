@@ -1,0 +1,53 @@
+name: CompChemie legacy artifact cleanup
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [audit, delete]
+        default: audit
+      backup:
+        description: "Original content privately archived; authorize irreversible removal of this build artifact"
+        type: boolean
+        default: false
+      confirm:
+        description: "For deletion enter DELETE VERIFIED LEGACY PAGES ARTIFACT 16144695072"
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: compchemie-legacy-artifact
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/main' && inputs.mode == 'audit'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 tests/test_legacy_artifact.py
+      - run: bash -n scripts/legacy-artifact-cleanup.sh
+      - run: bash scripts/legacy-artifact-cleanup.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+  delete:
+    if: github.ref == 'refs/heads/main' && inputs.mode == 'delete' && inputs.backup && inputs.confirm == 'DELETE VERIFIED LEGACY PAGES ARTIFACT 16144695072'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 tests/test_legacy_artifact.py
+      - run: bash scripts/legacy-artifact-cleanup.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: delete
+          CONFIRM: ${{ inputs.confirm }}
+          BACKUP_CONFIRMED: ${{ inputs.backup }}

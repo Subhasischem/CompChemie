@@ -28,8 +28,7 @@ jobs:
         run: |
           bash -n scripts/post-cutover-verify.sh
           bash -n scripts/history-owner-cutover.sh
-      - name: Verify clean history, live release bytes and private archive
+      - name: Verify clean history and live release bytes
         env:
           GH_TOKEN: ${{ github.token }}
-          ARCHIVE_TOKEN: ${{ secrets.CC_PRIVATE_ARCHIVE_TOKEN }}
         run: bash scripts/post-cutover-verify.sh

@@ -1,56 +1,9 @@
-name: CompChemie private content migration
+name: CompChemie private content migration (retired)
 on:
   workflow_dispatch:
-    inputs:
-      mode:
-        description: "Plan (no credentials), upload, verify, or backend probe"
-        type: choice
-        options: [plan, upload, verify, backend-probe]
-        default: plan
-        required: true
-      rights_confirmed:
-        description: "I confirm distribution rights for every file in this inventory"
-        type: boolean
-        default: false
-permissions:
-  contents: read
-concurrency:
-  group: compchemie-private-content-migration
-  cancel-in-progress: false
+permissions: {}
 jobs:
-  migrate:
-    if: github.ref == 'refs/heads/main'
+  closed:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Test migration utility
-        run: node tests/migration-transfer.cjs
-      - name: Plan
-        if: inputs.mode == 'plan'
-        run: node scripts/migrate-private-content.cjs plan
-      - name: Anonymous backend permission probe
-        if: inputs.mode == 'backend-probe'
-        run: node scripts/backend-access-probe.cjs
-      - name: Transfer or verify authorized content
-        if: inputs.mode == 'upload' || inputs.mode == 'verify'
-        env:
-          CC_SUPABASE_SERVICE_KEY: ${{ secrets.CC_SUPABASE_SERVICE_KEY }}
-          CC_CONTENT_RIGHTS_CONFIRMED: ${{ inputs.rights_confirmed && 'yes' || 'no' }}
-          MIGRATION_MODE: ${{ inputs.mode }}
-        run: node scripts/migrate-private-content.cjs "$MIGRATION_MODE"
-      - name: Save metadata-only report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: migration-report
-          path: |
-            private-migration-report.json
-            backend-access-report.json
-          if-no-files-found: ignore
-          retention-days: 7
+      - run: exit 1
