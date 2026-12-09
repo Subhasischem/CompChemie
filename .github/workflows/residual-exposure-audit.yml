@@ -1,0 +1,72 @@
+name: CompChemie residual exposure audit
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [artifacts, logs, delete]
+        default: artifacts
+      after:
+        description: "Batch cursor (0 to start)"
+        type: string
+        default: '0'
+      limit:
+        description: "Batch size (1–30)"
+        type: string
+        default: '20'
+      artifact_id:
+        type: string
+        default: '0'
+      digest:
+        description: "Exact reviewed artifact digest (delete only)"
+        type: string
+      backup:
+        description: "Verified private backup; authorize removal of identified artifact"
+        type: boolean
+        default: false
+      confirm:
+        description: "DELETE VERIFIED RESIDUAL ARTIFACT <id> (delete only)"
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: compchemie-residual-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/main' && inputs.mode != 'delete'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 tests/test_residual_audit.py
+      - name: Inspect without publishing content
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode }}
+          AFTER: ${{ inputs.after }}
+          LIMIT: ${{ inputs.limit }}
+        run: python3 scripts/residual_audit.py "$MODE" --after "$AFTER" --limit "$LIMIT"
+  delete:
+    if: github.ref == 'refs/heads/main' && inputs.mode == 'delete' && inputs.backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 tests/test_residual_audit.py
+      - name: Reinspect and remove only approved artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ID: ${{ inputs.artifact_id }}
+          EXPECTED_DIGEST: ${{ inputs.digest }}
+          CONFIRM: ${{ inputs.confirm }}
+          BACKUP: ${{ inputs.backup }}
+        run: python3 scripts/residual_audit.py delete --id "$ID"
