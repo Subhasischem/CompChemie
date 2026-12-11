@@ -1,4 +1,4 @@
-import argparse,collections,hashlib,io,json,os,pathlib,re,subprocess,tempfile,tarfile,zipfile,time
+import argparse,collections,hashlib,io,json,os,pathlib,re,subprocess,tempfile,tarfile,zipfile,time,selectors
 MAX=64*1024*1024
 LIMIT=512*1024*1024
 REPO="Subhasischem/CompChemie"
@@ -71,27 +71,37 @@ def classify_download(stderr):
     return DownloadError("download-failed")
 
 def download_archive(endpoint,f):
-    # Temporary files avoid pipe deadlocks and prevent diagnostics in public logs.
-    # Poll the archive size and elapsed time, with a final size check before parsing.
+    # Stream within a hard byte budget; never publish response or diagnostic bytes.
     with tempfile.TemporaryFile() as err:
-        p=subprocess.Popen(["gh","api",endpoint],stdout=f,stderr=err)
+        p=subprocess.Popen(["gh","api",endpoint],stdout=subprocess.PIPE,stderr=err)
         deadline=time.monotonic()+180
         try:
-            while p.poll() is None:
-                if os.fstat(f.fileno()).st_size>LIMIT:
-                    raise DownloadError("download-budget")
-                if time.monotonic()>=deadline:
-                    raise DownloadError("download-timeout",True)
-                time.sleep(0.1)
-            if os.fstat(f.fileno()).st_size>LIMIT:
-                raise DownloadError("download-budget")
-            if p.returncode:
+            with selectors.DefaultSelector() as selector:
+                selector.register(p.stdout,selectors.EVENT_READ)
+                n=0
+                while True:
+                    left=deadline-time.monotonic()
+                    if left<=0 or not selector.select(left):
+                        raise DownloadError("download-timeout",True)
+                    chunk=os.read(p.stdout.fileno(),min(1024*1024,LIMIT-n+1))
+                    if not chunk:
+                        break
+                    n+=len(chunk)
+                    if n>LIMIT:
+                        raise DownloadError("download-budget")
+                    f.write(chunk)
+            try:
+                status=p.wait(timeout=max(0.01,deadline-time.monotonic()))
+            except subprocess.TimeoutExpired:
+                raise DownloadError("download-timeout",True)
+            if status:
                 err.seek(0)
                 raise classify_download(err.read(65536))
         finally:
             if p.poll() is None:
                 p.kill()
                 p.wait()
+            p.stdout.close()
     f.seek(0)
 
 def download_scan(endpoint,known,retries=1):
