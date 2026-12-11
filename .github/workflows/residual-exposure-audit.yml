@@ -14,6 +14,14 @@ on:
         description: "Batch size (1–30)"
         type: string
         default: '20'
+      cutoff:
+        description: "Fixed inventory cutoff (0 for first batch; reuse reported cutoff)"
+        type: string
+        default: '0'
+      targets:
+        description: "Optional comma-separated IDs for targeted read-only retry"
+        type: string
+        default: ''
       artifact_id:
         type: string
         default: '0'
@@ -35,7 +43,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   audit:
-    if: github.ref == 'refs/heads/main' && inputs.mode != 'delete'
+    if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/security/phase-2-7-2-scanner') && inputs.mode != 'delete'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -49,7 +57,9 @@ jobs:
           MODE: ${{ inputs.mode }}
           AFTER: ${{ inputs.after }}
           LIMIT: ${{ inputs.limit }}
-        run: python3 scripts/residual_audit.py "$MODE" --after "$AFTER" --limit "$LIMIT"
+          CUTOFF: ${{ inputs.cutoff }}
+          TARGETS: ${{ inputs.targets }}
+        run: python3 scripts/residual_audit.py "$MODE" --after "$AFTER" --limit "$LIMIT" --cutoff "$CUTOFF" --targets "$TARGETS"
   delete:
     if: github.ref == 'refs/heads/main' && inputs.mode == 'delete' && inputs.backup
     runs-on: ubuntu-latest

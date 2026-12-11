@@ -17,6 +17,8 @@ jobs:
           node-version: '22'
       - name: Check application syntax and cached asset references
         run: node tests/release-check.cjs
+      - name: Residual audit scanner regression tests
+        run: python3 tests/test_residual_audit.py
       - name: Examination scoring
         run: node exam-engine.test.cjs
       - name: Offline chemistry calculations
@@ -81,3 +83,63 @@ jobs:
 
       - name: Validate disposable sanitized source checkout
         run: bash scripts/test-sanitized-checkout.sh
+
+  residual-live-verification:
+    # Only the same-repository scanner PR can execute this read-only smoke test.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'security/phase-2-7-2-scanner'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify live scanner against bounded historical targets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import os, sys
+          sys.path.insert(0, "scripts")
+          import residual_audit as audit
+          current = int(os.environ["GITHUB_RUN_ID"])
+          cutoff = 48446437785
+          targets = (46264209315, 47408075325, cutoff)
+          assert os.environ["GITHUB_REPOSITORY"] == audit.REPO
+          assert current > cutoff
+          rows = audit.inventory("logs")
+          assert any(x["id"] == current for x in rows), "current run missing from live inventory"
+          eligible, chosen, fixed, remaining = audit.select_rows(
+              rows, "logs", 0, 3, cutoff, targets, current)
+          assert fixed == cutoff and remaining == 0
+          assert tuple(x["id"] for x in chosen) == targets
+          assert all(x["id"] <= cutoff for x in eligible)
+          assert all(x["id"] != current for x in eligible)
+          _, first, first_cutoff, _ = audit.select_rows(rows, "logs", 0, 2, cutoff, current_run=current)
+          assert len(first) == 2
+          _, next_rows, next_cutoff, _ = audit.select_rows(rows, "logs", first[-1]["id"], 2, first_cutoff, current_run=current)
+          assert next_cutoff == first_cutoff == cutoff and len(next_rows) == 2
+          assert all(first[-1]["id"] < x["id"] <= cutoff for x in next_rows)
+          try:
+              audit.select_rows(rows, "logs", 0, 1, current, (current,), current)
+          except ValueError:
+              pass
+          else:
+              raise AssertionError("self-audit target was accepted")
+          print("LIVE fixed cutoff, continuation, targeted selection and current-run exclusion: PASS")
+          known = audit.names()
+          assert len(known) == 151
+          for row in chosen:
+              result = audit.inspect_log(row, known)
+              audit.emit({"id":row["id"], "kind":"live-verification", **result})
+              if row["id"] == cutoff:
+                  assert "inspection-incomplete" not in result["indicators"] and result["entries"] > 0, "completed control log not readable"
+              elif "inspection-incomplete" in result["indicators"]:
+                  assert result.get("failure_reason") in ("unavailable-http-404", "unavailable-http-410"), "unexpected historical download failure"
+                  assert result["attempts"] == 1, "unavailable log retried unnecessarily"
+              else:
+                  assert result["entries"] > 0, "empty historical log"
+          print("LIVE historical log classification and completed control: PASS")
+          PY
