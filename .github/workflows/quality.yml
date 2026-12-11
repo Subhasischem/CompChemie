@@ -17,6 +17,8 @@ jobs:
           node-version: '22'
       - name: Check application syntax and cached asset references
         run: node tests/release-check.cjs
+      - name: Residual audit scanner regression tests
+        run: python3 tests/test_residual_audit.py
       - name: Examination scoring
         run: node exam-engine.test.cjs
       - name: Offline chemistry calculations
