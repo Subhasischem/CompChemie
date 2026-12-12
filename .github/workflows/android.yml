@@ -1,6 +1,12 @@
 name: CompChemie Android APK
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+      - 'scripts/history-release-verify.cjs'
   push:
     branches: [main]
     paths:
@@ -15,20 +21,16 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-      - name: Inspect preserved legacy archive
+      - name: Verify sanitized checkout excludes legacy archive
         run: |
-          python3 - <<'PY'
-          import zipfile
-          with zipfile.ZipFile('CompChemie_Phase5_Android_Project.zip') as z:
-              assert z.testzip() is None
-              assert 'app/build.gradle' in z.namelist()
-              assert 'com.compchemie.worksheetmaker' in z.read('app/build.gradle').decode()
-              print('Legacy archive retained and package identity verified')
-          PY
+          test ! -e CompChemie_Phase5_Android_Project.zip
+          CC_EXPECT_SHELL=yes node scripts/check-bank-layout.cjs
       - name: Verify runner Android SDK and install pinned packages
         run: |
           SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
@@ -43,9 +45,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.9'
+          cache-disabled: true
       - name: Compile, lint and test debug APK
         working-directory: android
         run: gradle --no-daemon --stacktrace :app:assembleDebug :app:lintDebug :app:testDebugUnitTest
+      - name: Verify original signed release without signing secrets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash android/scripts/verify-existing-release.sh
       - name: Verify APK signature and identity
         run: |
           mkdir -p android-output
