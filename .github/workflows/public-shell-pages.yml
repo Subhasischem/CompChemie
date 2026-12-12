@@ -1,5 +1,13 @@
 name: CompChemie public shell deployment
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/public-shell-pages.yml'
+      - 'scripts/build-public-shell.cjs'
+      - 'scripts/public-shell-allowlist.json'
+      - 'scripts/verify-public-shell.cjs'
+      - 'tests/public-shell-verification.test.cjs'
   workflow_dispatch:
     inputs:
       confirm:
@@ -8,28 +16,36 @@ on:
         default: false
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
-  group: pages
+  group: ${{ github.event_name == 'pull_request' && format('pages-preview-{0}', github.event.pull_request.number) || 'pages' }}
   cancel-in-progress: false
 jobs:
   build:
-    if: github.ref == 'refs/heads/main' && inputs.confirm
+    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'security/phase-2-7-2-pages')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '22'
+          package-manager-cache: false
+      - name: Public shell security regression tests
+        run: node --test tests/public-shell-verification.test.cjs
       - run: node scripts/build-public-shell.cjs
+      - name: Independently verify exact public shell inventory and hashes
+        run: node scripts/verify-public-shell.cjs
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: public-shell-preview
   deploy:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm
+    permissions:
+      pages: write
+      id-token: write
     needs: build
     runs-on: ubuntu-latest
     environment:

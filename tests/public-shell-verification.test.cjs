@@ -1,0 +1,21 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),crypto=require('node:crypto');
+const {verify}=require('../scripts/verify-public-shell.cjs');
+function fixture(t){
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'cc-pages-test-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const out=path.join(root,'public-shell-preview');fs.mkdirSync(out);fs.mkdirSync(path.join(root,'scripts'));
+ const names=Object.fromEntries(Array.from({length:146},(_,i)=>['protected-'+i+'.js',1]));
+ fs.writeFileSync(path.join(root,'offline-files.js'),'globalThis.CC_OFFLINE_FILES='+JSON.stringify(names));
+ const put=(name,body)=>{fs.writeFileSync(path.join(root,name),body);fs.writeFileSync(path.join(out,name),body);};
+ const manifest=(names)=>{const files=names.map(name=>{const d=fs.readFileSync(path.join(out,name));return {name,bytes:d.length,sha256:crypto.createHash('sha256').update(d).digest('hex')}});fs.writeFileSync(path.join(root,'scripts/public-shell-allowlist.json'),JSON.stringify(names));fs.writeFileSync(path.join(root,'public-shell-report.json'),JSON.stringify({count:files.length,bytes:files.reduce((a,x)=>a+x.bytes,0),files}));};
+ put('index.html','safe');fs.writeFileSync(path.join(out,'.nojekyll'),'');manifest(['index.html']);
+ return {root,out,put,manifest,check:()=>verify(root)};
+}
+test('exact public shell accepted',t=>{const f=fixture(t);assert.deepEqual(f.check(),{allowlistedFiles:1,markerFiles:1,bytes:4,knownProtectedFiles:0});});
+test('extra file rejected',t=>{const f=fixture(t);fs.writeFileSync(path.join(f.out,'extra.js'),'test');assert.throws(f.check,/Unexpected or missing/);});
+test('missing file rejected',t=>{const f=fixture(t);fs.unlinkSync(path.join(f.out,'index.html'));assert.throws(f.check,/Unexpected or missing/);});
+test('protected file rejected even if allowlisted',t=>{const f=fixture(t);f.put('protected-0.js','synthetic');f.manifest(['index.html','protected-0.js']);assert.throws(f.check,/Protected or invalid/);});
+test('archive rejected even if allowlisted',t=>{const f=fixture(t);f.put('test.zip','synthetic');f.manifest(['index.html','test.zip']);assert.throws(f.check,/Unexpected public archive/);});
+test('changed file rejected',t=>{const f=fixture(t);fs.writeFileSync(path.join(f.out,'index.html'),'evil');assert.throws(f.check);});
+test('manifest regenerated on different bytes still rejected',t=>{const f=fixture(t);fs.writeFileSync(path.join(f.out,'index.html'),'evil');f.manifest(['index.html']);assert.throws(f.check,/differs from reviewed source/);});
+test('symlink rejected',t=>{const f=fixture(t);fs.unlinkSync(path.join(f.out,'index.html'));fs.symlinkSync(path.join(f.root,'index.html'),path.join(f.out,'index.html'));assert.throws(f.check,/Nonregular or linked/);});
