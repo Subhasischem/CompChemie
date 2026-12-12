@@ -1,0 +1,90 @@
+name: CompChemie encrypted update laboratory
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'android/scripts/*test-apk.sh'
+      - '.github/workflows/android-encrypted-test.yml'
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Request owner-reviewed private signing of pinned 1.7.9 candidate
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: compchemie-encrypted-update
+  cancel-in-progress: false
+jobs:
+  dummy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y age
+      - run: |
+          bash -n android/scripts/encrypt-test-apk.sh
+          bash -n android/scripts/test-encrypt-test-apk.sh
+          bash android/scripts/test-encrypt-test-apk.sh
+  sign:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm
+    needs: dummy
+    environment: android-release
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y age
+      - name: Require owner-pinned public recipient
+        run: |
+          test -f android/private-test-recipient.txt
+          grep -Ex 'age1[0-9a-z]{58}' android/private-test-recipient.txt
+          test "$(wc -l < android/private-test-recipient.txt)" -eq 1
+      - name: Fetch pinned reviewed unsigned artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/Subhasischem/CompChemie/actions/artifacts/16621251331/zip > "$RUNNER_TEMP/candidate.zip"
+          echo "5e9c48b9e5e246c691ebd712b1cc3e3fe61d33865d9102f87c896e3c62dc0414  $RUNNER_TEMP/candidate.zip" | sha256sum -c
+          python3 - <<'PY'
+          import zipfile, pathlib, os
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])
+          with zipfile.ZipFile(root/'candidate.zip') as z:
+              assert sorted(z.namelist()) == sorted(['CompChemie-Studio-1.7.9-unsigned.apk','SHA256SUMS.txt','apk-info.txt'])
+              for name in z.namelist():
+                  (root/name).write_bytes(z.read(name))
+          PY
+          cd "$RUNNER_TEMP"
+          sha256sum -c SHA256SUMS.txt
+      - name: Verify Android tools and original release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" "build-tools;35.0.0"
+          bash android/scripts/verify-existing-release.sh
+          "$SDK/build-tools/35.0.0/aapt" dump badging "$RUNNER_TEMP/CompChemie-Studio-1.7.9-unsigned.apk" | grep -F "package: name='com.compchemie.studio' versionCode='179' versionName='1.7.9'"
+      - name: Sign and encrypt in one isolated step
+        env:
+          CC_KEYSTORE_BASE64: ${{ secrets.CC_KEYSTORE_BASE64 }}
+          CC_STORE_PASSWORD: ${{ secrets.CC_STORE_PASSWORD }}
+          CC_KEY_ALIAS: ${{ secrets.CC_KEY_ALIAS }}
+          CC_KEY_PASSWORD: ${{ secrets.CC_KEY_PASSWORD }}
+          CC_CERT_SHA256: ${{ vars.CC_CERT_SHA256 }}
+        run: bash android/scripts/sign-encrypted-test.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: CompChemie-1.7.9-encrypted
+          path: encrypted-output/CompChemie-1.7.9.age
+          if-no-files-found: error
+          retention-days: 3
