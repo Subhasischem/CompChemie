@@ -114,6 +114,14 @@ jobs:
           CC_CERT_SHA256: ${{ vars.CC_CERT_SHA256 }}
           CC_TEST_AGE_RECIPIENT: ${{ vars.CC_TEST_AGE_RECIPIENT }}
         run: bash android/scripts/sign-encrypted-test.sh
+      - name: Verify encrypted delivery boundary
+        if: inputs.mode == 'sign' && inputs.confirm
+        run: |
+          set -euo pipefail
+          test "$(find encrypted-output -mindepth 1 | wc -l)" -eq 1
+          test -f encrypted-output/CompChemie-1.7.9.age
+          test ! -L encrypted-output/CompChemie-1.7.9.age
+          head -c 21 encrypted-output/CompChemie-1.7.9.age | grep -Fx 'age-encryption.org/v1'
       - uses: actions/upload-artifact@v6
         if: inputs.mode == 'sign' && inputs.confirm
         with:
