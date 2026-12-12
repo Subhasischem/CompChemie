@@ -10,20 +10,12 @@ test "$(git remote get-url origin)" = "https://github.com/$repo"
 test "$(git rev-parse --is-shallow-repository)" = false
 snapshot() { git ls-remote --refs origin 'refs/heads/*' 'refs/tags/*' 'refs/pull/*' | sort -k2; }
 snapshot > "$tmp/before"
-printf '%s\trefs/heads/main\n%s\trefs/tags/android-v1.7.8\n' "$(git rev-parse HEAD)" "$root" > "$tmp/expected"
-cmp "$tmp/expected" "$tmp/before"
-test "$(git rev-list --max-parents=0 HEAD)" = "$root"
-test "$(git rev-parse "$root^{tree}")" = 7e64df3e3f7a4665a1c999b8c54d7eb217c0fb32
-node scripts/history-exposure-audit.cjs "$tmp/before"
-# Check all known protected names throughout newly reachable history.
-node - <<'NODE'
-const fs=require('node:fs'),vm=require('node:vm'),cp=require('node:child_process'),assert=require('node:assert/strict');
-const c=vm.createContext({});vm.runInContext(fs.readFileSync('offline-files.js','utf8'),c);
-const names=new Set([...Object.keys(c.CC_OFFLINE_FILES),'CompChemie_PYQ_Library_v3.html','CompChemie_PYQ_Library_v4.html','CompChemie_PYQ_Source_Index_v3.json','CompChemie_PYQ_Source_Index_v4.json','CompChemie_Phase5_Android_Project.zip']);
-assert.equal(names.size,151);
-for(const p of cp.execFileSync('git',['log','--full-history','--format=','--name-only','HEAD'],{encoding:'utf8'}).split('\n')) assert(!names.has(p.split('/').pop()),'Protected path reachable');
-console.log('Known protected paths absent from reachable main history.');
-NODE
+# Fetch only advertised refs; never push or change remote refs.
+git fetch --no-tags origin '+refs/heads/*:refs/audit/heads/*' '+refs/tags/*:refs/audit/tags/*'
+if grep -q 'refs/pull/' "$tmp/before"; then
+  git fetch --no-tags origin '+refs/pull/*:refs/audit/pull/*'
+fi
+node scripts/post-cutover-refs.cjs "$tmp/before" "$root" "$(git rev-parse HEAD)" "7e64df3e3f7a4665a1c999b8c54d7eb217c0fb32"
 CC_EXPECT_SHELL=yes node scripts/check-bank-layout.cjs
 node scripts/build-public-shell.cjs
 gh api "repos/$repo/releases/470551739" > "$tmp/release.json"
