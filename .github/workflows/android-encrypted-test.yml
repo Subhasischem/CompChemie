@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - 'android/scripts/*test-apk.sh'
+      - 'android/scripts/sign-encrypted-test.sh'
+      - 'android/private-test-recipient.txt'
       - '.github/workflows/android-encrypted-test.yml'
   workflow_dispatch:
     inputs:
@@ -28,6 +30,8 @@ jobs:
       - run: |
           bash -n android/scripts/encrypt-test-apk.sh
           bash -n android/scripts/test-encrypt-test-apk.sh
+          bash -n android/scripts/sign-encrypted-test.sh
+          if bash android/scripts/sign-encrypted-test.sh; then exit 1; fi
           bash android/scripts/test-encrypt-test-apk.sh
   sign:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm
@@ -42,6 +46,10 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
       - run: sudo apt-get update && sudo apt-get install -y age
       - name: Require owner-pinned public recipient
         run: |
