@@ -15,7 +15,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: pages
+  group: ${{ github.event_name == 'pull_request' && format('pages-preview-{0}', github.event.pull_request.number) || 'pages' }}
   cancel-in-progress: false
 jobs:
   build:
@@ -30,6 +30,8 @@ jobs:
           node-version: '22'
           package-manager-cache: false
       - run: node scripts/build-public-shell.cjs
+      - name: Independently verify exact public shell inventory and hashes
+        run: node scripts/verify-public-shell.cjs
       - uses: actions/configure-pages@v5
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm
       - uses: actions/upload-pages-artifact@v5
