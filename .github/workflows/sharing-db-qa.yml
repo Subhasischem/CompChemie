@@ -23,6 +23,8 @@ jobs:
           --health-retries 10
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Verify sharing SQL in disposable database
         env:
           PGPASSWORD: test-only

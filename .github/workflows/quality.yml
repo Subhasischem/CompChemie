@@ -12,6 +12,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
@@ -25,6 +27,8 @@ jobs:
           python3 tests/test_legacy_artifact.py
           bash -n scripts/legacy-artifact-cleanup.sh
           bash -n scripts/post-cutover-verify.sh
+      - name: Final workflow safeguards regression
+        run: python3 tests/test_workflow_safeguards.py
       - name: Examination scoring
         run: node exam-engine.test.cjs
       - name: Offline chemistry calculations
@@ -92,7 +96,7 @@ jobs:
 
   residual-live-verification:
     # Only the same-repository scanner PR can execute this read-only smoke test.
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'security/phase-2-7-2-scanner' || github.head_ref == 'security/phase-2-7-2-actions' || github.head_ref == 'security/phase-2-7-2-audit-actions')
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'security/phase-2-7-2-scanner' || github.head_ref == 'security/phase-2-7-2-actions' || github.head_ref == 'security/phase-2-7-2-audit-actions' || github.head_ref == 'security/phase-2-7-2-final-actions')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
