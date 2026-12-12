@@ -90,11 +90,11 @@ jobs:
       - name: Verify APK signature and identity
         run: |
           mkdir -p android-output
-          cp android/app/build/outputs/apk/debug/app-debug.apk android-output/CompChemie-Studio-1.7.8-debug.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk android-output/CompChemie-Studio-1.7.9-debug.apk
           SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.0"
           "$SDK/apksigner" verify --verbose --print-certs android-output/*.apk
           "$SDK/aapt" dump badging android-output/*.apk | tee android-output/apk-info.txt
-          grep -F "package: name='com.compchemie.studio' versionCode='178' versionName='1.7.8'" android-output/apk-info.txt
+          grep -F "package: name='com.compchemie.studio' versionCode='179' versionName='1.7.9'" android-output/apk-info.txt
           (cd android-output && sha256sum *.apk > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v6
         with:
