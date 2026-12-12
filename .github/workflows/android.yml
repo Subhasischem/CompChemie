@@ -102,3 +102,19 @@ jobs:
           path: android-output/
           if-no-files-found: error
           retention-days: 30
+      - name: Verify candidate unsigned release identity
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.0"
+          mkdir -p unsigned-candidate
+          cp android/app/build/outputs/apk/release/app-release-unsigned.apk unsigned-candidate/CompChemie-Studio-1.7.9-unsigned.apk
+          "$SDK/aapt" dump badging unsigned-candidate/*.apk > unsigned-candidate/apk-info.txt
+          grep -F "package: name='com.compchemie.studio' versionCode='179' versionName='1.7.9'" unsigned-candidate/apk-info.txt
+          if "$SDK/apksigner" verify unsigned-candidate/*.apk; then echo "Unexpected signed candidate"; exit 1; fi
+          (cd unsigned-candidate && sha256sum *.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v6
+        with:
+          name: CompChemie-1.7.9-UNSIGNED-NOT-INSTALLABLE
+          path: unsigned-candidate/
+          if-no-files-found: error
+          retention-days: 7
