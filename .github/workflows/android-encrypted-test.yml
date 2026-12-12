@@ -5,6 +5,8 @@ on:
     paths:
       - 'android/scripts/*test-apk.sh'
       - 'android/scripts/sign-encrypted-test.sh'
+      - 'android/scripts/test-sign-encrypted-test.sh'
+      - 'android/scripts/validate-test-recipient.sh'
       - 'android/private-test-recipient.txt'
       - '.github/workflows/android-encrypted-test.yml'
   workflow_dispatch:
@@ -33,6 +35,9 @@ jobs:
           bash -n android/scripts/sign-encrypted-test.sh
           if bash android/scripts/sign-encrypted-test.sh; then exit 1; fi
           bash android/scripts/test-encrypt-test-apk.sh
+          bash -n android/scripts/validate-test-recipient.sh
+          bash -n android/scripts/test-sign-encrypted-test.sh
+          bash android/scripts/test-sign-encrypted-test.sh
   sign:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm
     needs: dummy
@@ -52,10 +57,11 @@ jobs:
           package-manager-cache: false
       - run: sudo apt-get update && sudo apt-get install -y age
       - name: Require owner-pinned public recipient
+        env:
+          CC_TEST_AGE_RECIPIENT: ${{ vars.CC_TEST_AGE_RECIPIENT }}
         run: |
-          test -f android/private-test-recipient.txt
-          grep -Ex 'age1[0-9a-z]{58}' android/private-test-recipient.txt
-          test "$(wc -l < android/private-test-recipient.txt)" -eq 1
+          recipient=$(bash android/scripts/validate-test-recipient.sh android/private-test-recipient.txt)
+          test "$recipient" = "${CC_TEST_AGE_RECIPIENT:?Owner environment recipient not configured}"
       - name: Fetch pinned reviewed unsigned artifact
         env:
           GH_TOKEN: ${{ github.token }}
@@ -89,6 +95,7 @@ jobs:
           CC_KEY_ALIAS: ${{ secrets.CC_KEY_ALIAS }}
           CC_KEY_PASSWORD: ${{ secrets.CC_KEY_PASSWORD }}
           CC_CERT_SHA256: ${{ vars.CC_CERT_SHA256 }}
+          CC_TEST_AGE_RECIPIENT: ${{ vars.CC_TEST_AGE_RECIPIENT }}
         run: bash android/scripts/sign-encrypted-test.sh
       - uses: actions/upload-artifact@v6
         with:
