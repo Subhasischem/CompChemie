@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'security/phase-2-7-2-pages')
+    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'security/phase-2-7-2-pages' || github.head_ref == 'security/phase-2-7-2-final-actions'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
