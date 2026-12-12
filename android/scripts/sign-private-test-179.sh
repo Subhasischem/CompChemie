@@ -10,7 +10,7 @@ test -f "$apk"; test -f "$ks"; test ! -e "$out"
 expected=6a86cfa68e7c45cbb046f09b2e65c5d8721cdaeeab0303499a4240cba2468d8a
 "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.compchemie.studio' versionCode='179' versionName='1.7.9'"
 if "$sdk/apksigner" verify "$apk" >/dev/null 2>&1; then echo "Input already signed"; exit 1; fi
-actual_hash=$(sha256sum "$apk" | cut -d\x27 \x27 -f1)
+actual_hash=$(sha256sum "$apk" | awk '{print $1}')
 read -r -p "Enter the reviewed CI artifact SHA-256 digest: " reviewed_hash
 [[ "$reviewed_hash" =~ ^[0-9a-f]{64}$ ]]
 test "$actual_hash" = "$reviewed_hash"
