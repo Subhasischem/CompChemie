@@ -20,6 +20,11 @@ jobs:
         run: node tests/release-check.cjs
       - name: Residual audit scanner regression tests
         run: python3 tests/test_residual_audit.py
+      - name: Legacy archive inspection regression tests
+        run: |
+          python3 tests/test_legacy_artifact.py
+          bash -n scripts/legacy-artifact-cleanup.sh
+          bash -n scripts/post-cutover-verify.sh
       - name: Examination scoring
         run: node exam-engine.test.cjs
       - name: Offline chemistry calculations
@@ -87,7 +92,7 @@ jobs:
 
   residual-live-verification:
     # Only the same-repository scanner PR can execute this read-only smoke test.
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'security/phase-2-7-2-scanner' || github.head_ref == 'security/phase-2-7-2-actions')
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'security/phase-2-7-2-scanner' || github.head_ref == 'security/phase-2-7-2-actions' || github.head_ref == 'security/phase-2-7-2-audit-actions')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
