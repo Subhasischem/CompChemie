@@ -6,6 +6,7 @@ on:
     paths:
       - 'android/**'
       - '.github/workflows/android.yml'
+      - '.github/workflows/android-release.yml'
       - 'scripts/history-release-verify.cjs'
   push:
     branches: [main]
@@ -64,6 +65,21 @@ jobs:
           assert all(c.find('failure') is None and c.find('error') is None and c.find('skipped') is None for c in cases)
           assert sum(c.get('classname') == 'com.compchemie.studio.UpdatePolicyTest' for c in cases) >= 12
           print(f'Native JVM tests verified: {len(cases)} executed; zero failures or skips')
+          PY
+      - name: Validate unsigned release and execute release unit tests
+        working-directory: android
+        run: gradle --no-daemon :app:assembleRelease :app:lintRelease :app:testReleaseUnitTest
+      - name: Verify actual release test reports
+        run: |
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET
+          reports = list(pathlib.Path('android/app/build/test-results/testReleaseUnitTest').glob('TEST-*.xml'))
+          assert reports, 'No release native test reports generated'
+          cases = [c for p in reports for c in ET.parse(p).getroot().iter('testcase')]
+          assert len(cases) >= 12
+          assert all(c.find('failure') is None and c.find('error') is None and c.find('skipped') is None for c in cases)
+          assert sum(c.get('classname') == 'com.compchemie.studio.UpdatePolicyTest' for c in cases) >= 12
+          print(f'Release native JVM tests verified: {len(cases)} executed; zero failures or skips')
           PY
       - name: Verify original signed release without signing secrets
         env:
