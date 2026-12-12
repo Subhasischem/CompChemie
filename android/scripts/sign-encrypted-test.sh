@@ -19,7 +19,20 @@ test ! -e encrypted-output
 "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.compchemie.studio' versionCode='179' versionName='1.7.9'"
 if "$sdk/apksigner" verify "$apk" >/dev/null 2>&1; then exit 1; fi
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+cleanup(){
+  status=$?
+  trap - EXIT
+  if ! rm -rf -- "$tmp" || test -e "$tmp"; then
+    echo 'Temporary cleanup failed; refusing artifact delivery' >&2
+    status=1
+  fi
+  if test "$status" -ne 0; then
+    rm -rf -- encrypted-output
+  fi
+  exit "$status"
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
 printf '%s' "$CC_KEYSTORE_BASE64" | base64 --decode > "$tmp/key.jks"
 unset CC_KEYSTORE_BASE64
 "$sdk/zipalign" -P 16 -f 4 "$apk" "$tmp/aligned.apk"
@@ -32,8 +45,15 @@ actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$tmp/signature.t
 test "$actual" = "$expected"
 "$sdk/aapt" dump badging "$tmp/signed.apk" | grep -F "package: name='com.compchemie.studio' versionCode='179' versionName='1.7.9'"
 bash android/scripts/encrypt-test-apk.sh "$recipient" "$tmp/signed.apk" "$tmp/CompChemie-1.7.9.age"
+signed_hash=$(sha256sum "$tmp/signed.apk" | awk '{print $1}')
+[[ "$signed_hash" =~ ^[0-9a-f]{64}$ ]]
+rm -f -- "$tmp/signed.apk" "$tmp/aligned.apk" "$tmp/key.jks"
+test ! -e "$tmp/signed.apk"
+test ! -e "$tmp/aligned.apk"
+test ! -e "$tmp/key.jks"
 mkdir -m 700 encrypted-output
 mv "$tmp/CompChemie-1.7.9.age" encrypted-output/CompChemie-1.7.9.age
 test "$(find encrypted-output -type f | wc -l)" -eq 1
+printf 'Verified signed APK SHA-256: %s\n' "$signed_hash"
 sha256sum encrypted-output/CompChemie-1.7.9.age
 echo 'Original certificate matched; encrypted-only output verified.'
