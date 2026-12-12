@@ -1,0 +1,29 @@
+name: CompChemie live production acceptance
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tests/live-production-acceptance.cjs'
+      - '.github/workflows/live-production-acceptance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: compchemie-live-production-acceptance
+  cancel-in-progress: false
+jobs:
+  anonymous:
+    if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'security/phase-2-7-2-live-acceptance') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/live-production-acceptance.cjs
