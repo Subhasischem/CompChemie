@@ -11,10 +11,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: '22'
+          package-manager-cache: false
       - name: Check application syntax and cached asset references
         run: node tests/release-check.cjs
       - name: Residual audit scanner regression tests
@@ -31,7 +32,7 @@ jobs:
         run: node --max-old-space-size=4096 tests/question-assets.cjs
       - name: Upload question quality screening report
         if: always() && steps.layout.outputs.mode == 'full'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: question-quality-report
           path: question-quality-report.json
@@ -64,7 +65,7 @@ jobs:
       - name: Generate verified migration inventory
         if: steps.layout.outputs.mode == 'full'
         run: node scripts/private-content-inventory.cjs private-content-inventory.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: steps.layout.outputs.mode == 'full'
         with:
           name: private-content-inventory
@@ -86,14 +87,14 @@ jobs:
 
   residual-live-verification:
     # Only the same-repository scanner PR can execute this read-only smoke test.
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'security/phase-2-7-2-scanner'
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'security/phase-2-7-2-scanner' || github.head_ref == 'security/phase-2-7-2-actions')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Verify live scanner against bounded historical targets
