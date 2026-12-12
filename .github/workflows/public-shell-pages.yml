@@ -6,6 +6,8 @@ on:
       - '.github/workflows/public-shell-pages.yml'
       - 'scripts/build-public-shell.cjs'
       - 'scripts/public-shell-allowlist.json'
+      - 'scripts/verify-public-shell.cjs'
+      - 'tests/public-shell-verification.test.cjs'
   workflow_dispatch:
     inputs:
       confirm:
@@ -29,6 +31,8 @@ jobs:
         with:
           node-version: '22'
           package-manager-cache: false
+      - name: Public shell security regression tests
+        run: node --test tests/public-shell-verification.test.cjs
       - run: node scripts/build-public-shell.cjs
       - name: Independently verify exact public shell inventory and hashes
         run: node scripts/verify-public-shell.cjs
