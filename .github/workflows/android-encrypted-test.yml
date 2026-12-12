@@ -11,6 +11,11 @@ on:
       - '.github/workflows/android-encrypted-test.yml'
   workflow_dispatch:
     inputs:
+      mode:
+        description: Preflight only or explicitly authorized signing
+        type: choice
+        options: [preflight, sign]
+        default: preflight
       confirm:
         description: Request owner-reviewed private signing of pinned 1.7.9 candidate
         type: boolean
@@ -39,7 +44,7 @@ jobs:
           bash -n android/scripts/test-sign-encrypted-test.sh
           bash android/scripts/test-sign-encrypted-test.sh
   sign:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.mode == 'preflight' || (inputs.mode == 'sign' && inputs.confirm))
     needs: dummy
     environment: android-release
     permissions:
@@ -79,6 +84,7 @@ jobs:
           PY
           cd "$RUNNER_TEMP"
           sha256sum -c SHA256SUMS.txt
+          echo '8e5bff287c3bf6d9f95fd49d29e400920451c865fec4266cd1f5f44fbdbde6e1  CompChemie-Studio-1.7.9-unsigned.apk' | sha256sum -c
       - name: Verify Android tools and original release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -88,7 +94,18 @@ jobs:
           "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" "build-tools;35.0.0"
           bash android/scripts/verify-existing-release.sh
           "$SDK/build-tools/35.0.0/aapt" dump badging "$RUNNER_TEMP/CompChemie-Studio-1.7.9-unsigned.apk" | grep -F "package: name='com.compchemie.studio' versionCode='179' versionName='1.7.9'"
+      - name: Credential-free protected preflight
+        env:
+          CC_CERT_SHA256: ${{ vars.CC_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          test "$(printf '%s' "$CC_CERT_SHA256" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')" = 6a86cfa68e7c45cbb046f09b2e65c5d8721cdaeeab0303499a4240cba2468d8a
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.0"
+          if "$SDK/apksigner" verify "$RUNNER_TEMP/CompChemie-Studio-1.7.9-unsigned.apk"; then exit 1; fi
+          test ! -e encrypted-output
+          echo 'Protected preflight passed; no signing credentials used.'
       - name: Sign and encrypt in one isolated step
+        if: inputs.mode == 'sign' && inputs.confirm
         env:
           CC_KEYSTORE_BASE64: ${{ secrets.CC_KEYSTORE_BASE64 }}
           CC_STORE_PASSWORD: ${{ secrets.CC_STORE_PASSWORD }}
@@ -98,6 +115,7 @@ jobs:
           CC_TEST_AGE_RECIPIENT: ${{ vars.CC_TEST_AGE_RECIPIENT }}
         run: bash android/scripts/sign-encrypted-test.sh
       - uses: actions/upload-artifact@v6
+        if: inputs.mode == 'sign' && inputs.confirm
         with:
           name: CompChemie-1.7.9-encrypted
           path: encrypted-output/CompChemie-1.7.9.age
