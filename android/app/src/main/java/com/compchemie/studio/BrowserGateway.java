@@ -16,6 +16,6 @@ final class BrowserGateway {
   }catch(ActivityNotFoundException ignored){}
   launch(a,new Intent(Intent.ACTION_VIEW,uri).addCategory(Intent.CATEGORY_BROWSABLE));
  }
- static void updates(Activity a){launch(a,new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/Subhasischem/CompChemie/releases")));}
+ static void updates(Activity a){launch(a,new Intent(Intent.ACTION_VIEW,Uri.parse(UpdatePolicy.RELEASES_URL)));}
  static void launch(Activity a,Intent i){try{a.startActivity(i);}catch(ActivityNotFoundException e){Toast.makeText(a,"No compatible application installed.",Toast.LENGTH_LONG).show();}}
 }
