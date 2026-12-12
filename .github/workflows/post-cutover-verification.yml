@@ -1,11 +1,19 @@
 name: CompChemie post-cutover verification
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/post-cutover-verify.sh'
+      - 'scripts/post-cutover-refs.cjs'
+      - 'tests/post-cutover-refs.test.cjs'
+      - '.github/workflows/post-cutover-verification.yml'
   push:
     branches: [main]
     paths:
       - 'scripts/post-cutover-verify.sh'
       - '.github/workflows/post-cutover-verification.yml'
+      - 'scripts/post-cutover-refs.cjs'
 permissions:
   contents: read
 concurrency:
@@ -13,21 +21,31 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'security/phase-2-7-2-post-cutover')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '22'
+          package-manager-cache: false
+      - name: Fetch candidate verifier only for isolated PR testing
+        if: github.event_name == 'pull_request'
+        env:
+          CANDIDATE: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git fetch --no-tags origin "$CANDIDATE"
+          git restore --source="$CANDIDATE" -- scripts/post-cutover-verify.sh scripts/post-cutover-refs.cjs tests/post-cutover-refs.test.cjs
       - name: Validate shell syntax before execution
         run: |
           bash -n scripts/post-cutover-verify.sh
           bash -n scripts/history-owner-cutover.sh
+          node --test tests/post-cutover-refs.test.cjs
       - name: Verify clean history and live release bytes
         env:
           GH_TOKEN: ${{ github.token }}
