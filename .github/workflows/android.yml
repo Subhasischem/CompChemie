@@ -85,7 +85,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          bash -n android/scripts/sign-release.sh android/scripts/verify-existing-release.sh
+          bash -n android/scripts/sign-release.sh
+          bash -n android/scripts/verify-existing-release.sh
+          bash -n android/scripts/sign-private-test-179.sh
           bash android/scripts/verify-existing-release.sh
       - name: Verify APK signature and identity
         run: |
