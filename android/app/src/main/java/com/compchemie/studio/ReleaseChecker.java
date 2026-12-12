@@ -10,13 +10,9 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 
 final class ReleaseChecker {
- private static final String API="https://api.github.com/repos/Subhasischem/CompChemie/releases/latest";
+ private static final String API=UpdatePolicy.API_URL;
  private static final int CURRENT=178;
- static int code(String tag) {
-  if(!tag.matches("android-v[0-9]{1,2}\\.[0-9]\\.[0-9]"))return -1;
-  String[] p=tag.substring(9).split("\\.");
-  return Integer.parseInt(p[0])*100+Integer.parseInt(p[1])*10+Integer.parseInt(p[2]);
- }
+ static int code(String tag) { return UpdatePolicy.code(tag); }
  static void check(Activity a,TextView status,boolean manual){
   if(!manual && System.currentTimeMillis()-a.getPreferences(0).getLong("releaseChecked",0)<86400000L){status.setText(a.getPreferences(0).getString("releaseStatus","Updates: check manually"));return;}
   status.setText("Checking official releases…");
@@ -28,10 +24,9 @@ final class ReleaseChecker {
     if(c.getResponseCode()==404){message="No public release published yet.";}
     else if(c.getResponseCode()==200){
      ByteArrayOutputStream out=new ByteArrayOutputStream();try(InputStream in=c.getInputStream()){byte[] buf=new byte[4096];int n;while((n=in.read(buf))!=-1){if(out.size()+n>262144)throw new java.io.IOException("Response too large");out.write(buf,0,n);}}
-     JSONObject j=new JSONObject(out.toString("UTF-8"));String tag=j.getString("tag_name");int v=code(tag);boolean apk=false,checksum=false,signature=false;JSONArray assets=j.getJSONArray("assets");
-     for(int i=0;i<assets.length();i++){String name=assets.getJSONObject(i).getString("name");apk|=name.equals("CompChemie-Studio-"+tag.substring(Math.min(9,tag.length()))+"-release.apk");checksum|=name.equals("SHA256SUMS.txt");signature|=name.equals("signature.txt");}
-     if(v<0||j.optBoolean("draft")||j.optBoolean("prerelease")||!apk||!checksum||!signature)throw new java.io.IOException("Unexpected release");
-     newer=v>CURRENT;message=newer?"Update available: "+tag.substring(9):"No newer official release available.";
+     JSONObject j=new JSONObject(out.toString("UTF-8"));String tag=j.getString("tag_name");java.util.Set<String> names=new java.util.HashSet<>();JSONArray assets=j.getJSONArray("assets");
+     for(int i=0;i<assets.length();i++)names.add(assets.getJSONObject(i).getString("name"));
+     newer=UpdatePolicy.newer(tag,CURRENT,j.optBoolean("draft"),j.optBoolean("prerelease"),names);message=newer?"Update available: "+tag.substring(9):"No newer official release available.";
     }
    }catch(Exception ignored){}finally{if(c!=null)c.disconnect();}
    final String result=message;final boolean available=newer;

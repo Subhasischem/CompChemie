@@ -1,6 +1,12 @@
 name: CompChemie Android APK
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+      - 'scripts/history-release-verify.cjs'
   push:
     branches: [main]
     paths:
@@ -15,20 +21,20 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-      - name: Inspect preserved legacy archive
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Verify sanitized checkout excludes legacy archive
         run: |
-          python3 - <<'PY'
-          import zipfile
-          with zipfile.ZipFile('CompChemie_Phase5_Android_Project.zip') as z:
-              assert z.testzip() is None
-              assert 'app/build.gradle' in z.namelist()
-              assert 'com.compchemie.worksheetmaker' in z.read('app/build.gradle').decode()
-              print('Legacy archive retained and package identity verified')
-          PY
+          test ! -e CompChemie_Phase5_Android_Project.zip
+          CC_EXPECT_SHELL=yes node scripts/check-bank-layout.cjs
       - name: Verify runner Android SDK and install pinned packages
         run: |
           SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
@@ -43,9 +49,28 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.9'
+          cache-disabled: true
       - name: Compile, lint and test debug APK
         working-directory: android
         run: gradle --no-daemon --stacktrace :app:assembleDebug :app:lintDebug :app:testDebugUnitTest
+      - name: Require actual native unit test execution
+        run: |
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET
+          reports = list(pathlib.Path('android/app/build/test-results/testDebugUnitTest').glob('TEST-*.xml'))
+          assert reports, 'No native test reports generated'
+          cases = [c for p in reports for c in ET.parse(p).getroot().iter('testcase')]
+          assert len(cases) >= 12, 'Native test coverage missing'
+          assert all(c.find('failure') is None and c.find('error') is None and c.find('skipped') is None for c in cases)
+          assert sum(c.get('classname') == 'com.compchemie.studio.UpdatePolicyTest' for c in cases) >= 12
+          print(f'Native JVM tests verified: {len(cases)} executed; zero failures or skips')
+          PY
+      - name: Verify original signed release without signing secrets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash -n android/scripts/sign-release.sh android/scripts/verify-existing-release.sh
+          bash android/scripts/verify-existing-release.sh
       - name: Verify APK signature and identity
         run: |
           mkdir -p android-output
@@ -53,7 +78,7 @@ jobs:
           SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.0"
           "$SDK/apksigner" verify --verbose --print-certs android-output/*.apk
           "$SDK/aapt" dump badging android-output/*.apk | tee android-output/apk-info.txt
-          grep -F "package: name='com.compchemie.studio'" android-output/apk-info.txt
+          grep -F "package: name='com.compchemie.studio' versionCode='178' versionName='1.7.8'" android-output/apk-info.txt
           (cd android-output && sha256sum *.apk > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v6
         with:
