@@ -53,6 +53,18 @@ jobs:
       - name: Compile, lint and test debug APK
         working-directory: android
         run: gradle --no-daemon --stacktrace :app:assembleDebug :app:lintDebug :app:testDebugUnitTest
+      - name: Require actual native unit test execution
+        run: |
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET
+          reports = list(pathlib.Path('android/app/build/test-results/testDebugUnitTest').glob('TEST-*.xml'))
+          assert reports, 'No native test reports generated'
+          cases = [c for p in reports for c in ET.parse(p).getroot().iter('testcase')]
+          assert len(cases) >= 12, 'Native test coverage missing'
+          assert all(c.find('failure') is None and c.find('error') is None and c.find('skipped') is None for c in cases)
+          assert sum(c.get('classname') == 'com.compchemie.studio.UpdatePolicyTest' for c in cases) >= 12
+          print(f'Native JVM tests verified: {len(cases)} executed; zero failures or skips')
+          PY
       - name: Verify original signed release without signing secrets
         env:
           GH_TOKEN: ${{ github.token }}
