@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+test "${GITHUB_REPOSITORY:-}" = Subhasischem/CompChemie
+test "${GITHUB_REF:-}" = refs/heads/main
+test "${GITHUB_EVENT_NAME:-}" = workflow_dispatch
+expected=6a86cfa68e7c45cbb046f09b2e65c5d8721cdaeeab0303499a4240cba2468d8a
+configured=$(printf '%s' "${CC_CERT_SHA256:?}" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')
+test "$configured" = "$expected"
+recipient=$(cat android/private-test-recipient.txt)
+[[ "$recipient" =~ ^age1[0-9a-z]{58}$ ]]
+for k in CC_KEYSTORE_BASE64 CC_STORE_PASSWORD CC_KEY_ALIAS CC_KEY_PASSWORD; do
+  test -n "${!k:-}"
+done
+sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.0"
+apk="$RUNNER_TEMP/CompChemie-Studio-1.7.9-unsigned.apk"
+test -f "$apk"
+test ! -e encrypted-output
+"$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.compchemie.studio' versionCode='179' versionName='1.7.9'"
+if "$sdk/apksigner" verify "$apk" >/dev/null 2>&1; then exit 1; fi
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+printf '%s' "$CC_KEYSTORE_BASE64" | base64 --decode > "$tmp/key.jks"
+unset CC_KEYSTORE_BASE64
+"$sdk/zipalign" -P 16 -f 4 "$apk" "$tmp/aligned.apk"
+"$sdk/apksigner" sign --ks "$tmp/key.jks" --ks-key-alias "$CC_KEY_ALIAS" --ks-pass env:CC_STORE_PASSWORD --key-pass env:CC_KEY_PASSWORD --out "$tmp/signed.apk" "$tmp/aligned.apk"
+rm -f "$tmp/key.jks"
+unset CC_STORE_PASSWORD CC_KEY_PASSWORD CC_KEY_ALIAS
+"$sdk/apksigner" verify --verbose --print-certs "$tmp/signed.apk" > "$tmp/signature.txt"
+grep -Fx 'Number of signers: 1' "$tmp/signature.txt"
+actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$tmp/signature.txt" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')
+test "$actual" = "$expected"
+"$sdk/aapt" dump badging "$tmp/signed.apk" | grep -F "package: name='com.compchemie.studio' versionCode='179' versionName='1.7.9'"
+mkdir -m 700 encrypted-output
+bash android/scripts/encrypt-test-apk.sh "$recipient" "$tmp/signed.apk" encrypted-output/CompChemie-1.7.9.age
+test "$(find encrypted-output -type f | wc -l)" -eq 1
+sha256sum encrypted-output/CompChemie-1.7.9.age
+echo 'Original certificate matched; encrypted-only output verified.'
