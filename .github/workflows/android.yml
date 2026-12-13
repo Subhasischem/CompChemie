@@ -85,16 +85,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          bash -n android/scripts/sign-release.sh android/scripts/verify-existing-release.sh
+          bash -n android/scripts/sign-release.sh
+          bash -n android/scripts/verify-existing-release.sh
+          bash -n android/scripts/sign-private-test-179.sh
           bash android/scripts/verify-existing-release.sh
       - name: Verify APK signature and identity
         run: |
           mkdir -p android-output
-          cp android/app/build/outputs/apk/debug/app-debug.apk android-output/CompChemie-Studio-1.7.8-debug.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk android-output/CompChemie-Studio-1.7.9-debug.apk
           SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.0"
           "$SDK/apksigner" verify --verbose --print-certs android-output/*.apk
           "$SDK/aapt" dump badging android-output/*.apk | tee android-output/apk-info.txt
-          grep -F "package: name='com.compchemie.studio' versionCode='178' versionName='1.7.8'" android-output/apk-info.txt
+          grep -F "package: name='com.compchemie.studio' versionCode='179' versionName='1.7.9'" android-output/apk-info.txt
           (cd android-output && sha256sum *.apk > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v6
         with:
@@ -102,3 +104,19 @@ jobs:
           path: android-output/
           if-no-files-found: error
           retention-days: 30
+      - name: Verify candidate unsigned release identity
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.0"
+          mkdir -p unsigned-candidate
+          cp android/app/build/outputs/apk/release/app-release-unsigned.apk unsigned-candidate/CompChemie-Studio-1.7.9-unsigned.apk
+          "$SDK/aapt" dump badging unsigned-candidate/*.apk > unsigned-candidate/apk-info.txt
+          grep -F "package: name='com.compchemie.studio' versionCode='179' versionName='1.7.9'" unsigned-candidate/apk-info.txt
+          if "$SDK/apksigner" verify unsigned-candidate/*.apk; then echo "Unexpected signed candidate"; exit 1; fi
+          (cd unsigned-candidate && sha256sum *.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v6
+        with:
+          name: CompChemie-1.7.9-UNSIGNED-NOT-INSTALLABLE
+          path: unsigned-candidate/
+          if-no-files-found: error
+          retention-days: 7

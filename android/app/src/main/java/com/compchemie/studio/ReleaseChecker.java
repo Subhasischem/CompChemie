@@ -11,7 +11,7 @@ import java.io.InputStream;
 
 final class ReleaseChecker {
  private static final String API=UpdatePolicy.API_URL;
- private static final int CURRENT=178;
+ private static final int CURRENT=179;
  static int code(String tag) { return UpdatePolicy.code(tag); }
  static void check(Activity a,TextView status,boolean manual){
   if(!manual && System.currentTimeMillis()-a.getPreferences(0).getLong("releaseChecked",0)<86400000L){status.setText(a.getPreferences(0).getString("releaseStatus","Updates: check manually"));return;}
