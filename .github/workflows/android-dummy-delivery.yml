@@ -1,0 +1,40 @@
+name: CompChemie Android dummy delivery
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'android/private-test-recipient.txt'
+      - 'android/scripts/validate-test-recipient.sh'
+      - 'android/scripts/encrypt-test-apk.sh'
+      - '.github/workflows/android-dummy-delivery.yml'
+permissions:
+  contents: read
+jobs:
+  dummy-delivery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y age
+      - name: Validate recipient and encrypt harmless challenge
+        run: |
+          set -euo pipefail
+          umask 077
+          recipient=$(bash android/scripts/validate-test-recipient.sh android/private-test-recipient.txt)
+          test "$recipient" = 'age12ak9tn5fpwvpx9hl9r9dah36ygmkyx48w8feackzw5rjxdvtrffs7sd6r4'
+          mkdir dummy-delivery
+          printf '%s\n' 'CompChemie GitHub-to-Android dummy delivery PASS' > "$RUNNER_TEMP/challenge.txt"
+          bash android/scripts/encrypt-test-apk.sh "$recipient" "$RUNNER_TEMP/challenge.txt" dummy-delivery/compchemie-dummy.age
+          (cd dummy-delivery && sha256sum compchemie-dummy.age > SHA256SUMS.txt)
+          echo 'Expected plaintext SHA256:'
+          sha256sum "$RUNNER_TEMP/challenge.txt"
+          echo 'Ciphertext SHA256:'
+          cat dummy-delivery/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v6
+        with:
+          name: CompChemie-Android-dummy-delivery
+          path: dummy-delivery/
+          if-no-files-found: error
+          retention-days: 3
