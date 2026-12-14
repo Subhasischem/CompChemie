@@ -1,0 +1,43 @@
+name: CompChemie 1.7.9 inactive signing configuration audit
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/android-179-activation-audit.yml'
+      - 'android/releases/android-179-protected-signing.yml.disabled'
+      - 'android/scripts/sign-corrected-179.sh'
+      - 'android/releases/1.7.9-preflight.json'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Validate inactive template and script guards
+        run: |
+          bash -n android/scripts/sign-corrected-179.sh
+          python3 android/scripts/test-preflight-179.py
+          python3 - <<'PY'
+          import json,pathlib
+          p=pathlib.Path('android/releases')
+          pin=json.loads((p/'1.7.9-preflight.json').read_text())
+          template=(p/'android-179-protected-signing.yml.disabled').read_text()
+          script=pathlib.Path('android/scripts/sign-corrected-179.sh').read_text()
+          assert 'false && github.event_name' in template
+          assert 'environment: android-release' in template
+          assert 'github.triggering_actor' in template
+          assert 'CC_ACTIVATION_ENABLED' in script
+          assert 'CC_OWNER_APPROVAL' in script
+          for k in ('head_sha','zip_sha256','apk_sha256','original_certificate_sha256','public_recipient'):
+              assert pin[k] in template, k
+          assert pin['apk_sha256'] in script
+          assert 'path: encrypted-output/CompChemie-1.7.9.age' in template
+          assert 'gh release create' not in template
+          assert not pathlib.Path('.github/workflows/android-179-protected-signing.yml').exists()
+          print('Inactive template and pins verified')
+          PY
+          if env -i PATH="$PATH" bash android/scripts/sign-corrected-179.sh; then exit 1; fi
+          echo 'Unapproved signing rejected before credential access'
