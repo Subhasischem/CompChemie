@@ -1,0 +1,41 @@
+name: CompChemie 1.7.9 private signing simulation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/android-179-signing-simulation.yml'
+      - 'android/releases/1.7.9-preflight.json'
+      - 'android/scripts/*179.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  simulation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install encryption test tool
+        run: sudo apt-get update && sudo apt-get install -y age
+      - name: Verify real pinned unsigned artifact again
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          tmp=$(mktemp -d)
+          trap 'rm -rf -- "$tmp"' EXIT
+          gh api repos/Subhasischem/CompChemie/actions/runs/49346145239 > "$tmp/run.json"
+          gh api repos/Subhasischem/CompChemie/actions/runs/49346145239/artifacts > "$tmp/artifacts.json"
+          gh api repos/Subhasischem/CompChemie/actions/artifacts/16787643575/zip > "$tmp/candidate.zip"
+          python3 android/scripts/preflight-179.py android/releases/1.7.9-preflight.json "$tmp/run.json" "$tmp/artifacts.json" "$tmp/candidate.zip" "$tmp"
+      - name: Run archive and simulation tests
+        run: |
+          python3 android/scripts/test-preflight-179.py
+          python3 android/scripts/test-simulate-private-179.py
+          bash android/scripts/test-encrypt-test-apk.sh
+          bash android/scripts/test-sign-encrypted-test.sh
+      - name: Verify no delivery output
+        run: test ! -e encrypted-output
