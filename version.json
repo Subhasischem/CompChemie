@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "channel": "maintenance-candidate",
+  "android": {
+    "applicationId": "com.compchemie.studio",
+    "versionName": "1.7.10",
+    "versionCode": 180,
+    "upgradeBaseline": {
+      "versionName": "1.7.9",
+      "versionCode": 179
+    }
+  },
+  "web": {
+    "version": "1.7.10",
+    "status": "planned",
+    "legacyDisplayVersion": "1.7.4"
+  },
+  "cache": {
+    "shellRevision": 15,
+    "nextShellRevision": 16,
+    "shellName": "compchemie-shell-1.7.15",
+    "dataName": "compchemie-data-v1"
+  }
+}

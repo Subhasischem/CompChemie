@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - 'android/**'
+      - 'version.json'
+      - 'scripts/version-config.cjs'
+      - 'tests/version-config.test.cjs'
       - '.github/workflows/android.yml'
       - '.github/workflows/android-release.yml'
       - 'scripts/history-release-verify.cjs'
@@ -12,6 +15,9 @@ on:
     branches: [main]
     paths:
       - 'android/**'
+      - 'version.json'
+      - 'scripts/version-config.cjs'
+      - 'tests/version-config.test.cjs'
       - '.github/workflows/android.yml'
       - 'CompChemie_Phase5_Android_Project.zip'
 permissions:
@@ -32,6 +38,11 @@ jobs:
         with:
           node-version: '22'
           package-manager-cache: false
+      - name: Load validated candidate identity
+        run: |
+          node scripts/version-config.cjs
+          node --test tests/version-config.test.cjs
+          node -e 'const a=require("./scripts/version-config.cjs").loadConfig().android; console.log("CC_ANDROID_VERSION="+a.versionName); console.log("CC_ANDROID_CODE="+a.versionCode)' >> "$GITHUB_ENV"
       - name: Verify sanitized checkout excludes legacy archive
         run: |
           test ! -e CompChemie_Phase5_Android_Project.zip
@@ -90,12 +101,18 @@ jobs:
       - name: Verify APK signature and identity
         run: |
           mkdir -p android-output
-          cp android/app/build/outputs/apk/debug/app-debug.apk android-output/CompChemie-Studio-1.7.8-debug.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk "android-output/CompChemie-Studio-${CC_ANDROID_VERSION}-debug.apk"
           SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.0"
           "$SDK/apksigner" verify --verbose --print-certs android-output/*.apk
           "$SDK/aapt" dump badging android-output/*.apk | tee android-output/apk-info.txt
-          grep -F "package: name='com.compchemie.studio' versionCode='178' versionName='1.7.8'" android-output/apk-info.txt
+          grep -F "package: name='com.compchemie.studio' versionCode='$CC_ANDROID_CODE' versionName='$CC_ANDROID_VERSION'" android-output/apk-info.txt
           (cd android-output && sha256sum *.apk > SHA256SUMS.txt)
+          RELEASE_APK=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          test -f "$RELEASE_APK"
+          if "$SDK/apksigner" verify "$RELEASE_APK"; then echo 'Unexpected signed release build'; exit 1; fi
+          "$SDK/aapt" dump badging "$RELEASE_APK" > "$RUNNER_TEMP/unsigned-apk-info.txt"
+          grep -F "package: name='com.compchemie.studio' versionCode='$CC_ANDROID_CODE' versionName='$CC_ANDROID_VERSION'" "$RUNNER_TEMP/unsigned-apk-info.txt"
+          echo 'Unsigned candidate package identity verified; no permanent signing.'
       - uses: actions/upload-artifact@v6
         with:
           name: CompChemie-Studio-debug-APK

@@ -18,6 +18,10 @@ jobs:
         with:
           node-version: '22'
           package-manager-cache: false
+      - name: Canonical version configuration and semantic ordering
+        run: |
+          node scripts/version-config.cjs
+          node --test tests/version-config.test.cjs
       - name: Check application syntax and cached asset references
         run: node tests/release-check.cjs
       - name: Residual audit scanner regression tests
