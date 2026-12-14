@@ -1,0 +1,78 @@
+name: CompChemie 1.7.9 credential-free preflight
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/android-179-preflight.yml'
+      - 'android/releases/1.7.9-preflight.json'
+      - 'android/scripts/preflight-179.py'
+      - 'android/scripts/test-preflight-179.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Validate archive rejection tests
+        run: python3 android/scripts/test-preflight-179.py
+      - name: Install verification tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y age
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" "build-tools;35.0.0"
+      - name: Verify pinned artifact provenance and bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          pin=android/releases/1.7.9-preflight.json
+          mkdir "$RUNNER_TEMP/cc179"
+          gh api repos/Subhasischem/CompChemie/actions/runs/49346145239 > "$RUNNER_TEMP/run.json"
+          gh api repos/Subhasischem/CompChemie/actions/runs/49346145239/artifacts > "$RUNNER_TEMP/artifacts.json"
+          gh api repos/Subhasischem/CompChemie/actions/artifacts/16787643575/zip > "$RUNNER_TEMP/candidate.zip"
+          python3 android/scripts/preflight-179.py "$pin" "$RUNNER_TEMP/run.json" "$RUNNER_TEMP/artifacts.json" "$RUNNER_TEMP/candidate.zip" "$RUNNER_TEMP/cc179"
+          sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.0"
+          apk="$RUNNER_TEMP/cc179/CompChemie-Studio-1.7.9-unsigned.apk"
+          "$sdk/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging"
+          grep -F "package: name='com.compchemie.studio' versionCode='179' versionName='1.7.9'" "$RUNNER_TEMP/badging"
+          if "$sdk/apksigner" verify "$apk"; then echo 'Unexpected signed candidate'; exit 1; fi
+          echo 'Unsigned candidate metadata verified'
+      - name: Verify original release and public certificate pin
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          bash android/scripts/verify-existing-release.sh
+          mkdir "$RUNNER_TEMP/original"
+          gh release download android-v1.7.8 --repo Subhasischem/CompChemie --pattern 'CompChemie-Studio-1.7.8-release.apk' --dir "$RUNNER_TEMP/original"
+          sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.0"
+          "$sdk/apksigner" verify --verbose --print-certs "$RUNNER_TEMP/original/CompChemie-Studio-1.7.8-release.apk" > "$RUNNER_TEMP/original-cert"
+          grep -Fx 'Number of signers: 1' "$RUNNER_TEMP/original-cert"
+          actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/original-cert" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')
+          test "$actual" = "$(jq -r .original_certificate_sha256 android/releases/1.7.9-preflight.json)"
+          echo 'Original public certificate pin verified; future signed candidate must match'
+      - name: Verify encrypted delivery safeguards without credentials
+        run: |
+          set -euo pipefail
+          recipient=$(bash android/scripts/validate-test-recipient.sh android/private-test-recipient.txt)
+          test "$recipient" = "$(jq -r .public_recipient android/releases/1.7.9-preflight.json)"
+          bash android/scripts/test-encrypt-test-apk.sh
+          printf 'CompChemie harmless preflight challenge\n' > "$RUNNER_TEMP/challenge"
+          bash android/scripts/encrypt-test-apk.sh "$recipient" "$RUNNER_TEMP/challenge" "$RUNNER_TEMP/challenge.age"
+          head -c 21 "$RUNNER_TEMP/challenge.age" | grep -Fx 'age-encryption.org/v1'
+          echo 'Public recipient and dummy encryption verified; no signing or delivery'
+      - name: Cleanup downloaded and temporary files
+        if: always()
+        run: |
+          rm -rf -- "$RUNNER_TEMP/cc179" "$RUNNER_TEMP/candidate.zip" "$RUNNER_TEMP/original" "$RUNNER_TEMP/original-cert" "$RUNNER_TEMP/challenge" "$RUNNER_TEMP/challenge.age"
