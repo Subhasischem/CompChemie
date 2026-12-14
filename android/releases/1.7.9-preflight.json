@@ -1,0 +1,18 @@
+{
+  "repository": "Subhasischem/CompChemie",
+  "run_id": 49346145239,
+  "attempt": 2,
+  "artifact_id": 16787643575,
+  "artifact_name": "CompChemie-1.7.9-UNSIGNED-NOT-INSTALLABLE",
+  "head_sha": "0137264e1a579f8efb2551c06af611c73b7270ad",
+  "head_branch": "maintenance/android-179-release-readiness-step2",
+  "zip_sha256": "587c48ff2a4c88c028f3d830e0a5f7d0c000908ff17119c16cd7651cf8fbb451",
+  "apk_sha256": "32368758cba02bc5ac39598e6ea6c28fb055a3aa92533872e805caa2e84dfa6c",
+  "apk": "CompChemie-Studio-1.7.9-unsigned.apk",
+  "package": "com.compchemie.studio",
+  "version_name": "1.7.9",
+  "version_code": 179,
+  "original_release_id": 470551739,
+  "original_certificate_sha256": "6a86cfa68e7c45cbb046f09b2e65c5d8721cdaeeab0303499a4240cba2468d8a",
+  "public_recipient": "age12ak9tn5fpwvpx9hl9r9dah36ygmkyx48w8feackzw5rjxdvtrffs7sd6r4"
+}
