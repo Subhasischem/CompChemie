@@ -1,0 +1,101 @@
+name: CompChemie corrected 1.7.9 private signing
+on:
+  workflow_dispatch:
+    inputs:
+      approval:
+        description: Exact candidate approval token (see reviewed plan)
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: compchemie-encrypted-update
+  cancel-in-progress: false
+jobs:
+  sign:
+    # Deliberately disabled until separate owner-reviewed activation.
+    if: ${{ false && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'Subhasischem' && github.triggering_actor == 'Subhasischem' }}
+    environment: android-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Verify explicit owner approval and activation
+        env:
+          CC_OWNER_APPROVAL: ${{ inputs.approval }}
+          CC_ACTIVATION_ENABLED: ${{ vars.CC_ACTIVATION_ENABLED }}
+        run: |
+          set -euo pipefail
+          test "$CC_ACTIVATION_ENABLED" = enabled
+          test "$CC_OWNER_APPROVAL" = 'SIGN-179:16787643575:32368758cba02bc5ac39598e6ea6c28fb055a3aa92533872e805caa2e84dfa6c'
+      - name: Install verification tools
+        run: |
+          sudo apt-get update && sudo apt-get install -y age
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" "build-tools;35.0.0"
+      - name: Verify artifact provenance and original release before accessing signing secrets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CC_CERT_SHA256: ${{ vars.CC_CERT_SHA256 }}
+          CC_TEST_AGE_RECIPIENT: ${{ vars.CC_TEST_AGE_RECIPIENT }}
+        run: |
+          set -euo pipefail
+          umask 077
+          pin=android/releases/1.7.9-preflight.json
+          gh api repos/Subhasischem/CompChemie/actions/runs/49346145239 > "$RUNNER_TEMP/run.json"
+          gh api repos/Subhasischem/CompChemie/actions/runs/49346145239/artifacts > "$RUNNER_TEMP/artifacts.json"
+          gh api repos/Subhasischem/CompChemie/actions/artifacts/16787643575/zip > "$RUNNER_TEMP/candidate.zip"
+          python3 android/scripts/preflight-179.py "$pin" "$RUNNER_TEMP/run.json" "$RUNNER_TEMP/artifacts.json" "$RUNNER_TEMP/candidate.zip" "$RUNNER_TEMP"
+          test "$(jq -r .head_sha "$pin")" = '0137264e1a579f8efb2551c06af611c73b7270ad'
+          test "$(jq -r .zip_sha256 "$pin")" = '587c48ff2a4c88c028f3d830e0a5f7d0c000908ff17119c16cd7651cf8fbb451'
+          test "$(jq -r .apk_sha256 "$pin")" = '32368758cba02bc5ac39598e6ea6c28fb055a3aa92533872e805caa2e84dfa6c'
+          bash android/scripts/verify-existing-release.sh
+          test "$(printf '%s' "$CC_CERT_SHA256" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')" = '6a86cfa68e7c45cbb046f09b2e65c5d8721cdaeeab0303499a4240cba2468d8a'
+          recipient=$(bash android/scripts/validate-test-recipient.sh android/private-test-recipient.txt)
+          test "$recipient" = "$CC_TEST_AGE_RECIPIENT"
+          test "$recipient" = 'age12ak9tn5fpwvpx9hl9r9dah36ygmkyx48w8feackzw5rjxdvtrffs7sd6r4'
+      - name: Sign and encrypt exact approved candidate
+        env:
+          CC_OWNER_APPROVAL: ${{ inputs.approval }}
+          CC_ACTIVATION_ENABLED: ${{ vars.CC_ACTIVATION_ENABLED }}
+          CC_KEYSTORE_BASE64: ${{ secrets.CC_KEYSTORE_BASE64 }}
+          CC_STORE_PASSWORD: ${{ secrets.CC_STORE_PASSWORD }}
+          CC_KEY_ALIAS: ${{ secrets.CC_KEY_ALIAS }}
+          CC_KEY_PASSWORD: ${{ secrets.CC_KEY_PASSWORD }}
+          CC_CERT_SHA256: ${{ vars.CC_CERT_SHA256 }}
+          CC_TEST_AGE_RECIPIENT: ${{ vars.CC_TEST_AGE_RECIPIENT }}
+        run: bash android/scripts/sign-corrected-179.sh
+      - name: Remove unsigned inputs and verify ciphertext-only output
+        run: |
+          set -euo pipefail
+          for f in candidate.zip run.json artifacts.json CompChemie-Studio-1.7.9-unsigned.apk; do
+            rm -f -- "$RUNNER_TEMP/$f"
+            test ! -e "$RUNNER_TEMP/$f"
+          done
+          test "$(find encrypted-output -mindepth 1 | wc -l)" -eq 1
+          test -f encrypted-output/CompChemie-1.7.9.age
+          test ! -L encrypted-output/CompChemie-1.7.9.age
+          head -c 21 encrypted-output/CompChemie-1.7.9.age | grep -Fx 'age-encryption.org/v1'
+      - uses: actions/upload-artifact@v6
+        with:
+          name: CompChemie-1.7.9-corrected-encrypted
+          path: encrypted-output/CompChemie-1.7.9.age
+          if-no-files-found: error
+          retention-days: 3
+      - name: Cleanup on every outcome
+        if: always()
+        run: |
+          set -euo pipefail
+          rm -rf -- encrypted-output
+          test ! -e encrypted-output
+          for f in candidate.zip run.json artifacts.json CompChemie-Studio-1.7.9-unsigned.apk; do
+            rm -f -- "$RUNNER_TEMP/$f"
+            test ! -e "$RUNNER_TEMP/$f"
+          done
