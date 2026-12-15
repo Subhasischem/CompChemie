@@ -15,7 +15,7 @@ concurrency:
 jobs:
   sign:
     # Deliberately disabled until separate owner-reviewed activation.
-    if: ${{ false && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'Subhasischem' && github.triggering_actor == 'Subhasischem' }}
+    if: ${{ false && github.event_name == 'workflow_dispatch' && github.repository == 'Subhasischem/CompChemie' && github.ref == 'refs/heads/main' && github.actor == 'Subhasischem' && github.triggering_actor == 'Subhasischem' }}
     environment: android-release
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -35,6 +35,7 @@ jobs:
           test "$CC_WORKFLOW_SHA" = "$CC_APPROVED_EXECUTION_SHA"
           test "$(git rev-parse HEAD)" = "$CC_APPROVED_EXECUTION_SHA"
           test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_RUN_ATTEMPT" = 1
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: '22'
