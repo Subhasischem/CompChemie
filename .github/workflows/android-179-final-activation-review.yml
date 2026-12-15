@@ -7,6 +7,8 @@ on:
       - 'android/scripts/test-execution-sha-179.py'
       - 'android/scripts/protected-preflight-179.sh'
       - 'android/releases/android-179-protected-preflight.yml.disabled'
+      - '.github/workflows/android-179-protected-preflight.yml'
+      - 'android/scripts/test-protected-preflight-workflow.py'
 permissions:
   contents: read
   actions: read
@@ -20,6 +22,7 @@ jobs:
           persist-credentials: false
       - name: Exercise exact execution guard without signing credentials
         run: |
+          python3 android/scripts/test-protected-preflight-workflow.py
           python3 android/scripts/test-execution-sha-179.py
           python3 android/scripts/test-preflight-179.py
           bash -n android/scripts/protected-preflight-179.sh
