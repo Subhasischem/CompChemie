@@ -1,0 +1,53 @@
+name: CompChemie 1.7.9 final activation review
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/android-179-final-activation-review.yml'
+      - 'android/scripts/test-execution-sha-179.py'
+      - 'android/scripts/protected-preflight-179.sh'
+      - 'android/releases/android-179-protected-preflight.yml.disabled'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Exercise exact execution guard without signing credentials
+        run: |
+          python3 android/scripts/test-execution-sha-179.py
+          python3 android/scripts/test-preflight-179.py
+          bash -n android/scripts/protected-preflight-179.sh
+          if env CC_KEYSTORE_BASE64=dummy bash android/scripts/protected-preflight-179.sh; then exit 1; fi
+      - name: Review present signing routes
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          root=pathlib.Path('.github/workflows')
+          routes=[]
+          for p in root.glob('*.yml'):
+              t=p.read_text()
+              if 'secrets.CC_KEYSTORE_BASE64' in t:
+                  routes.append(p.name)
+          assert sorted(routes)==['android-encrypted-test.yml','android-release.yml'],routes
+          assert 'false && github.event_name' in (root/'android-encrypted-test.yml').read_text()
+          assert 'false && github.ref' in (root/'android-release.yml').read_text()
+          assert not (root/'android-179-protected-signing.yml').exists()
+          print('PASS: current workflow secret-reference inventory and legacy disabled gates')
+          PY
+      - name: Install verification tools
+        run: |
+          sudo apt-get update && sudo apt-get install -y age
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" "build-tools;35.0.0"
+      - name: Rehearse credential-free preflight with known public pins
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CC_CERT_SHA256: 6a86cfa68e7c45cbb046f09b2e65c5d8721cdaeeab0303499a4240cba2468d8a
+          CC_TEST_AGE_RECIPIENT: age12ak9tn5fpwvpx9hl9r9dah36ygmkyx48w8feackzw5rjxdvtrffs7sd6r4
+        run: bash android/scripts/protected-preflight-179.sh
