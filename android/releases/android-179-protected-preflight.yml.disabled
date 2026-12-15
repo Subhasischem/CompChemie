@@ -1,0 +1,39 @@
+name: CompChemie corrected 1.7.9 protected preflight
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preflight:
+    if: ${{ false && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'Subhasischem' && github.triggering_actor == 'Subhasischem' }}
+    environment: android-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Verify approved execution commit
+        env:
+          CC_APPROVED_EXECUTION_SHA: ${{ vars.CC_APPROVED_EXECUTION_SHA }}
+          CC_WORKFLOW_SHA: ${{ github.workflow_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$CC_APPROVED_EXECUTION_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$GITHUB_SHA" = "$CC_APPROVED_EXECUTION_SHA"
+          test "$CC_WORKFLOW_SHA" = "$CC_APPROVED_EXECUTION_SHA"
+          test "$(git rev-parse HEAD)" = "$CC_APPROVED_EXECUTION_SHA"
+          test "$GITHUB_REF" = refs/heads/main
+      - name: Install verification tools
+        run: |
+          sudo apt-get update && sudo apt-get install -y age
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" "build-tools;35.0.0"
+      - name: Verify candidate without signing credentials
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CC_CERT_SHA256: ${{ vars.CC_CERT_SHA256 }}
+          CC_TEST_AGE_RECIPIENT: ${{ vars.CC_TEST_AGE_RECIPIENT }}
+        run: bash android/scripts/protected-preflight-179.sh
