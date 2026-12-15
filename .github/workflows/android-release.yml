@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   release:
-    if: github.ref == 'refs/heads/main'
+    if: ${{ false && github.ref == 'refs/heads/main' }} # Hold legacy public release signing during corrected 1.7.9 preparation.
     permissions:
       contents: write
     environment: android-release
