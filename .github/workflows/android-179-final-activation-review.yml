@@ -27,12 +27,16 @@ jobs:
       - name: Review present signing routes
         run: |
           python3 - <<'PY'
-          import pathlib
+          import pathlib,re
           root=pathlib.Path('.github/workflows')
           routes=[]
-          for p in root.glob('*.yml'):
+          pattern=re.compile(r'\$\{\{[^}]*\bsecrets\s*(?:\.\s*CC_(?:KEYSTORE_BASE64|STORE_PASSWORD|KEY_ALIAS|KEY_PASSWORD)\b|\[\s*[\x27\x22]CC_(?:KEYSTORE_BASE64|STORE_PASSWORD|KEY_ALIAS|KEY_PASSWORD)[\x27\x22]\s*\])',re.I)
+          assert pattern.search('$'+'{{ secrets.CC_KEYSTORE_BASE64 }}')
+          assert pattern.search('$'+'{{ secrets["CC_KEY_PASSWORD"] }}')
+          assert not pattern.search('secrets.CC_KEYSTORE_BASE64')
+          for p in sorted([*root.glob('*.yml'),*root.glob('*.yaml')]):
               t=p.read_text()
-              if 'secrets.CC_KEYSTORE_BASE64' in t:
+              if pattern.search(t):
                   routes.append(p.name)
           assert sorted(routes)==['android-encrypted-test.yml','android-release.yml'],routes
           assert 'false && github.event_name' in (root/'android-encrypted-test.yml').read_text()
