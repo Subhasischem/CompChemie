@@ -44,7 +44,7 @@ jobs:
           bash -n android/scripts/test-sign-encrypted-test.sh
           bash android/scripts/test-sign-encrypted-test.sh
   sign:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.mode == 'preflight' || (inputs.mode == 'sign' && inputs.confirm))
+    if: ${{ false && github.event_name == 'workflow_dispatch' }} # Retired legacy candidate; dummy tests remain available.
     needs: dummy
     environment: android-release
     permissions:

@@ -20,10 +20,22 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v6
+          ref: ${{ github.sha }}
+      - name: Require exact independently approved execution commit
+        env:
+          CC_APPROVED_EXECUTION_SHA: ${{ vars.CC_APPROVED_EXECUTION_SHA }}
+          CC_WORKFLOW_SHA: ${{ github.workflow_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$CC_APPROVED_EXECUTION_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$GITHUB_SHA" = "$CC_APPROVED_EXECUTION_SHA"
+          test "$CC_WORKFLOW_SHA" = "$CC_APPROVED_EXECUTION_SHA"
+          test "$(git rev-parse HEAD)" = "$CC_APPROVED_EXECUTION_SHA"
+          test "$GITHUB_REF" = refs/heads/main
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: '22'
           package-manager-cache: false
@@ -83,7 +95,7 @@ jobs:
           test -f encrypted-output/CompChemie-1.7.9.age
           test ! -L encrypted-output/CompChemie-1.7.9.age
           head -c 21 encrypted-output/CompChemie-1.7.9.age | grep -Fx 'age-encryption.org/v1'
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: CompChemie-1.7.9-corrected-encrypted
           path: encrypted-output/CompChemie-1.7.9.age
