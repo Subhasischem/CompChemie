@@ -26,8 +26,18 @@ jobs:
           assert not pathlib.Path('.github/workflows/android-179-protected-signing.yml').exists()
           actions=re.findall(r'uses: ([^\s]+)',t)
           assert len(actions)==3
-          assert all(re.fullmatch(r'[^@]+@[0-9a-f]{40}',a) for a in actions)
-          assert 'ref: ${{ github.sha }}' in t
+          assert set(actions)=={'actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803','actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38','actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f'}
+          assert 'ref: 
+          for s in ['test "$GITHUB_SHA" = "$CC_APPROVED_EXECUTION_SHA"','test "$CC_WORKFLOW_SHA" = "$CC_APPROVED_EXECUTION_SHA"','test "$(git rev-parse HEAD)" = "$CC_APPROVED_EXECUTION_SHA"']:
+              assert s in t
+              assert t.index(s)<t.index('secrets.CC_KEYSTORE_BASE64')
+          assert 'false && github.event_name' in pathlib.Path('.github/workflows/android-encrypted-test.yml').read_text()
+          assert "false && github.ref" in pathlib.Path('.github/workflows/android-release.yml').read_text()
+          print('PASS: disabled template, three pinned actions, execution SHA gates, both legacy signing jobs disabled in draft')
+          PY
+          bash -n android/scripts/sign-corrected-179.sh
+          python3 android/scripts/test-preflight-179.py
+ + '{{ github.sha }}' in t
           for s in ['test "$GITHUB_SHA" = "$CC_APPROVED_EXECUTION_SHA"','test "$CC_WORKFLOW_SHA" = "$CC_APPROVED_EXECUTION_SHA"','test "$(git rev-parse HEAD)" = "$CC_APPROVED_EXECUTION_SHA"']:
               assert s in t
               assert t.index(s)<t.index('secrets.CC_KEYSTORE_BASE64')

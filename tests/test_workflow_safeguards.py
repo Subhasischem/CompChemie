@@ -1,7 +1,7 @@
 import pathlib,re,unittest
 ROOT=pathlib.Path(__file__).resolve().parents[1]/'.github/workflows'
 RETIRED={'history-cutover-preflight.yml','history-exposure-audit.yml','history-owner-retirement.yml','history-release-sandbox.yml','private-content-migration.yml','private-source-archive.yml','public-working-tree-retirement.yml'}
-ALLOWED={'actions/checkout@v6','actions/setup-node@v6','actions/setup-java@v5','gradle/actions/setup-gradle@v6','actions/upload-artifact@v6','actions/configure-pages@v5','actions/upload-pages-artifact@v5','actions/deploy-pages@v4'}
+ALLOWED={'actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803','actions/checkout@v6','actions/setup-node@v6','actions/setup-java@v5','gradle/actions/setup-gradle@v6','actions/upload-artifact@v6','actions/configure-pages@v5','actions/upload-pages-artifact@v5','actions/deploy-pages@v4'}
 class Safeguards(unittest.TestCase):
  def read(self,name): return (ROOT/name).read_text()
  def test_runtime_inventory(self):
@@ -10,7 +10,7 @@ class Safeguards(unittest.TestCase):
     self.assertIn(action,ALLOWED,p.name)
  def test_checkout_credentials(self):
   for p in ROOT.glob('*.yml'):
-   for block in re.split(r'(?m)^\s*- uses: actions/checkout@v6\s*$',p.read_text())[1:]:
+   for block in re.split(r'(?m)^\s*- uses: actions/checkout@(?:v6|d23441a48e516b6c34aea4fa41551a30e30af803)\s*$',p.read_text())[1:]:
     self.assertIn('persist-credentials: false',re.split(r'(?m)^\s*- ',block,maxsplit=1)[0],p.name)
  def test_retired(self):
   for name in RETIRED:
@@ -23,10 +23,15 @@ class Safeguards(unittest.TestCase):
   self.assertNotIn('id-token: write',s.split('  deploy:')[0])
  def test_signing(self):
   s=self.read('android-release.yml')
-  self.assertIn("if: github.ref == 'refs/heads/main'",s);self.assertIn('environment: android-release',s)
+  self.assertIn("if: ${{ false && github.ref == 'refs/heads/main' }}",s);self.assertIn('environment: android-release',s)
   self.assertNotIn('pull_request:',s)
   self.assertLess(s.index('Require actual release unit test execution'),s.index('CC_KEYSTORE_BASE64:'))
   self.assertIn('if: inputs.publish',s)
+ def test_legacy_encrypted_disabled(self):
+  s=self.read('android-encrypted-test.yml')
+  self.assertIn('  sign:\n    if: ${{ false && github.event_name == \'workflow_dispatch\' }}',s)
+  self.assertIn('environment: android-release',s)
+  self.assertIn('test-sign-encrypted-test.sh',s.split('  sign:')[0])
  def test_deletion_guards(self):
   for name in ('legacy-artifact-cleanup.yml','residual-exposure-audit.yml'):
    s=self.read(name);d=s.split('  delete:')[1]
