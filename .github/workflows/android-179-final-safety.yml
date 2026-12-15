@@ -1,0 +1,41 @@
+name: CompChemie 1.7.9 exact script safety rehearsal
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/android-179-final-safety.yml'
+      - 'android/scripts/test-corrected-179.sh'
+      - 'android/scripts/sign-corrected-179.sh'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  rehearsal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install real encryption tool
+        run: sudo apt-get update && sudo apt-get install -y age
+      - name: Verify unchanged script and real candidate then rehearse with mock tools
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          tmp=$(mktemp -d)
+          trap 'rm -rf -- "$tmp"' EXIT
+          gh api 'repos/Subhasischem/CompChemie/contents/android/scripts/sign-corrected-179.sh?ref=6ddb7347a21627ffbaf0ac5c50ca3bdda98aaac9' --jq .content | base64 -d > "$tmp/original.sh"
+          cmp "$tmp/original.sh" android/scripts/sign-corrected-179.sh
+          echo 'Exact PR #15 script bytes matched'
+          gh api repos/Subhasischem/CompChemie/actions/runs/49346145239 > "$tmp/run.json"
+          gh api repos/Subhasischem/CompChemie/actions/runs/49346145239/artifacts > "$tmp/artifacts.json"
+          gh api repos/Subhasischem/CompChemie/actions/artifacts/16787643575/zip > "$tmp/candidate.zip"
+          python3 android/scripts/preflight-179.py android/releases/1.7.9-preflight.json "$tmp/run.json" "$tmp/artifacts.json" "$tmp/candidate.zip" "$tmp"
+          unset GH_TOKEN
+          bash android/scripts/test-corrected-179.sh "$tmp/CompChemie-Studio-1.7.9-unsigned.apk"
+          python3 android/scripts/test-preflight-179.py
+      - name: No delivery
+        run: test ! -e encrypted-output
