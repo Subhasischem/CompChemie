@@ -15,7 +15,7 @@ concurrency:
 jobs:
   sign:
     # Deliberately disabled until separate owner-reviewed activation.
-    if: ${{ false && github.event_name == 'workflow_dispatch' && github.repository == 'Subhasischem/CompChemie' && github.ref == 'refs/heads/main' && github.actor == 'Subhasischem' && github.triggering_actor == 'Subhasischem' }}
+    if: ${{ false && github.event_name == 'workflow_dispatch' && github.repository == 'Subhasischem/CompChemie' && github.ref == 'refs/heads/main' && github.actor == 'Subhasischem' && github.triggering_actor == 'Subhasischem' && github.run_attempt == 1 }}
     environment: android-release
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -27,6 +27,8 @@ jobs:
       - name: Require exact independently approved execution commit
         env:
           CC_APPROVED_EXECUTION_SHA: ${{ vars.CC_APPROVED_EXECUTION_SHA }}
+          CC_APPROVED_RUN_ID: ${{ vars.CC_APPROVED_RUN_ID }}
+          CC_WORKFLOW_REF: ${{ github.workflow_ref }}
           CC_WORKFLOW_SHA: ${{ github.workflow_sha }}
         run: |
           set -euo pipefail
@@ -36,6 +38,9 @@ jobs:
           test "$(git rev-parse HEAD)" = "$CC_APPROVED_EXECUTION_SHA"
           test "$GITHUB_REF" = refs/heads/main
           test "$GITHUB_RUN_ATTEMPT" = 1
+          [[ "$CC_APPROVED_RUN_ID" =~ ^[1-9][0-9]*$ ]]
+          test "$GITHUB_RUN_ID" = "$CC_APPROVED_RUN_ID"
+          test "$CC_WORKFLOW_REF" = "Subhasischem/CompChemie/.github/workflows/android-179-protected-signing.yml@refs/heads/main"
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: '22'
