@@ -6,28 +6,41 @@ permissions:
   actions: read
 jobs:
   preflight:
-    if: ${{ github.repository == 'Subhasischem/CompChemie' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'Subhasischem' && github.triggering_actor == 'Subhasischem' }}
+    if: ${{ github.repository == 'Subhasischem/CompChemie' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'Subhasischem' && github.triggering_actor == 'Subhasischem' && github.run_attempt == 1 && github.workflow_ref == 'Subhasischem/CompChemie/.github/workflows/android-179-protected-preflight.yml@refs/heads/main' }}
     environment: android-release
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
+      - name: Require exact preflight approval
+        env:
+          CC_PREFLIGHT_RUN_ID: ${{ vars.CC_PREFLIGHT_RUN_ID }}
+          CC_PREFLIGHT_SHA: ${{ vars.CC_PREFLIGHT_SHA }}
+          CC_ACTIVATION_ENABLED: ${{ vars.CC_ACTIVATION_ENABLED }}
+          CC_TRIGGER: ${{ github.triggering_actor }}
+          CC_WORKFLOW_REF: ${{ github.workflow_ref }}
+          CC_WORKFLOW_SHA: ${{ github.workflow_sha }}
+        run: |
+          set -euo pipefail
+          test -z "$CC_ACTIVATION_ENABLED" || test "$CC_ACTIVATION_ENABLED" = disabled
+          test "$GITHUB_REPOSITORY" = Subhasischem/CompChemie
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_ACTOR" = Subhasischem
+          test "$CC_TRIGGER" = Subhasischem
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$CC_WORKFLOW_REF" = 'Subhasischem/CompChemie/.github/workflows/android-179-protected-preflight.yml@refs/heads/main'
+          [[ "$CC_PREFLIGHT_RUN_ID" =~ ^[1-9][0-9]*$ ]]
+          test "$GITHUB_RUN_ID" = "$CC_PREFLIGHT_RUN_ID"
+          [[ "$CC_PREFLIGHT_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$GITHUB_SHA" = "$CC_PREFLIGHT_SHA"
+          test "$CC_WORKFLOW_SHA" = "$CC_PREFLIGHT_SHA"
+          echo "Verified preflight run $GITHUB_RUN_ID at $GITHUB_SHA"
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
           ref: ${{ github.sha }}
-      - name: Verify approved execution commit
-        env:
-          CC_APPROVED_EXECUTION_SHA: ${{ vars.CC_APPROVED_EXECUTION_SHA }}
-          CC_ACTIVATION_ENABLED: ${{ vars.CC_ACTIVATION_ENABLED }}
-          CC_WORKFLOW_SHA: ${{ github.workflow_sha }}
-        run: |
-          set -euo pipefail
-          test "${CC_ACTIVATION_ENABLED:-}" != enabled
-          [[ "$CC_APPROVED_EXECUTION_SHA" =~ ^[0-9a-f]{40}$ ]]
-          test "$GITHUB_SHA" = "$CC_APPROVED_EXECUTION_SHA"
-          test "$CC_WORKFLOW_SHA" = "$CC_APPROVED_EXECUTION_SHA"
-          test "$(git rev-parse HEAD)" = "$CC_APPROVED_EXECUTION_SHA"
-          test "$GITHUB_REF" = refs/heads/main
+      - name: Verify checkout
+        run: test "$(git rev-parse --verify HEAD)" = "$GITHUB_SHA"
       - name: Install verification tools
         run: |
           sudo apt-get update && sudo apt-get install -y age
