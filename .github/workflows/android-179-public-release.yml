@@ -1,0 +1,100 @@
+name: CompChemie corrected 1.7.9 public release
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type PUBLISH-179-16787643575 to sign and publish the verified APK'
+        required: true
+        type: string
+concurrency:
+  group: compchemie-signed-release
+  cancel-in-progress: false
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    if: ${{ github.repository == 'Subhasischem/CompChemie' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'Subhasischem' && github.triggering_actor == 'Subhasischem' && github.run_attempt == 1 && inputs.confirm == 'PUBLISH-179-16787643575' && github.workflow_ref == 'Subhasischem/CompChemie/.github/workflows/android-179-public-release.yml@refs/heads/main' }}
+    environment: android-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Require exact release approval
+        env:
+          CC_APPROVED_RUN_ID: ${{ vars.CC_APPROVED_RUN_ID }}
+          CC_APPROVED_EXECUTION_SHA: ${{ vars.CC_APPROVED_EXECUTION_SHA }}
+          CC_ACTIVATION_ENABLED: ${{ vars.CC_ACTIVATION_ENABLED }}
+          CC_CONFIRM: ${{ inputs.confirm }}
+          CC_TRIGGER: ${{ github.triggering_actor }}
+          CC_WORKFLOW_REF: ${{ github.workflow_ref }}
+          CC_WORKFLOW_SHA: ${{ github.workflow_sha }}
+        run: |
+          set -euo pipefail
+          test "$CC_ACTIVATION_ENABLED" = enabled
+          test "$CC_CONFIRM" = PUBLISH-179-16787643575
+          test "$GITHUB_REPOSITORY" = Subhasischem/CompChemie
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_ACTOR" = Subhasischem
+          test "$CC_TRIGGER" = Subhasischem
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$CC_WORKFLOW_REF" = 'Subhasischem/CompChemie/.github/workflows/android-179-public-release.yml@refs/heads/main'
+          [[ "$CC_APPROVED_RUN_ID" =~ ^[1-9][0-9]*$ ]]
+          test "$GITHUB_RUN_ID" = "$CC_APPROVED_RUN_ID"
+          [[ "$CC_APPROVED_EXECUTION_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$GITHUB_SHA" = "$CC_APPROVED_EXECUTION_SHA"
+          test "$CC_WORKFLOW_SHA" = "$CC_APPROVED_EXECUTION_SHA"
+          echo "Verified release run $GITHUB_RUN_ID at $GITHUB_SHA"
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Verify checkout
+        run: test "$(git rev-parse --verify HEAD)" = "$GITHUB_SHA"
+      - name: Install verification tools
+        run: |
+          sudo apt-get update && sudo apt-get install -y age
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" "build-tools;35.0.0"
+      - name: Verify artifact provenance and original release before accessing signing secrets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CC_CERT_SHA256: ${{ vars.CC_CERT_SHA256 }}
+          CC_TEST_AGE_RECIPIENT: ${{ vars.CC_TEST_AGE_RECIPIENT }}
+        run: |
+          set -euo pipefail
+          umask 077
+          pin=android/releases/1.7.9-preflight.json
+          gh api repos/Subhasischem/CompChemie/actions/runs/49346145239 > "$RUNNER_TEMP/run.json"
+          gh api repos/Subhasischem/CompChemie/actions/runs/49346145239/artifacts > "$RUNNER_TEMP/artifacts.json"
+          gh api repos/Subhasischem/CompChemie/actions/artifacts/16787643575/zip > "$RUNNER_TEMP/candidate.zip"
+          python3 android/scripts/preflight-179.py "$pin" "$RUNNER_TEMP/run.json" "$RUNNER_TEMP/artifacts.json" "$RUNNER_TEMP/candidate.zip" "$RUNNER_TEMP"
+          test "$(jq -r .head_sha "$pin")" = '0137264e1a579f8efb2551c06af611c73b7270ad'
+          test "$(jq -r .zip_sha256 "$pin")" = '587c48ff2a4c88c028f3d830e0a5f7d0c000908ff17119c16cd7651cf8fbb451'
+          test "$(jq -r .apk_sha256 "$pin")" = '32368758cba02bc5ac39598e6ea6c28fb055a3aa92533872e805caa2e84dfa6c'
+          bash android/scripts/verify-existing-release.sh
+          test "$(printf '%s' "$CC_CERT_SHA256" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')" = '6a86cfa68e7c45cbb046f09b2e65c5d8721cdaeeab0303499a4240cba2468d8a'
+          recipient=$(bash android/scripts/validate-test-recipient.sh android/private-test-recipient.txt)
+          test "$recipient" = "$CC_TEST_AGE_RECIPIENT"
+          test "$recipient" = 'age12ak9tn5fpwvpx9hl9r9dah36ygmkyx48w8feackzw5rjxdvtrffs7sd6r4'
+          python3 android/scripts/publish-179.py check
+      - name: Sign only the pinned unsigned APK and verify the original certificate
+        env:
+          CC_SIGN_TRIGGER: ${{ github.triggering_actor }}
+          CC_KEYSTORE_BASE64: ${{ secrets.CC_KEYSTORE_BASE64 }}
+          CC_STORE_PASSWORD: ${{ secrets.CC_STORE_PASSWORD }}
+          CC_KEY_ALIAS: ${{ secrets.CC_KEY_ALIAS }}
+          CC_KEY_PASSWORD: ${{ secrets.CC_KEY_PASSWORD }}
+          CC_CERT_SHA256: ${{ vars.CC_CERT_SHA256 }}
+        run: bash android/scripts/sign-public-179.sh
+      - name: Verify all four draft assets before publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 android/scripts/publish-179.py publish
+      - name: Remove temporary files
+        if: always()
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          rm -rf -- release-179 candidate.zip run.json artifacts.json CompChemie-Studio-1.7.9-unsigned.apk
+          test ! -e release-179

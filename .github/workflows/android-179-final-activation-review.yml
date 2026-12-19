@@ -3,6 +3,10 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - '.github/workflows/android-179-public-release.yml'
+      - 'android/scripts/publish-179.py'
+      - 'android/scripts/sign-public-179.sh'
+      - 'android/scripts/test-public-179.py'
       - '.github/workflows/android-179-final-activation-review.yml'
       - 'android/scripts/preflight-179.py'
       - 'android/releases/1.7.9-preflight.json'
@@ -24,6 +28,7 @@ jobs:
           persist-credentials: false
       - name: Exercise exact execution guard without signing credentials
         run: |
+          python3 android/scripts/test-public-179.py
           python3 android/scripts/test-protected-preflight-workflow.py
           python3 android/scripts/test-execution-sha-179.py
           python3 android/scripts/test-preflight-179.py
@@ -43,7 +48,7 @@ jobs:
               t=p.read_text()
               if pattern.search(t):
                   routes.append(p.name)
-          assert sorted(routes)==['android-encrypted-test.yml','android-release.yml'],routes
+          assert sorted(routes)==['android-179-public-release.yml','android-encrypted-test.yml','android-release.yml'],routes
           assert 'false && github.event_name' in (root/'android-encrypted-test.yml').read_text()
           assert 'false && github.ref' in (root/'android-release.yml').read_text()
           assert not (root/'android-179-protected-signing.yml').exists()
