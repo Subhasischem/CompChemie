@@ -6,7 +6,7 @@ await p.route('https://api.github.com/repos/Subhasischem/CompChemie/releases?per
 await p.goto('http://localhost:8765/analytics-access-20261207.html');await p.getByText('Online dashboard · revision 2026-12-07 B').waitFor();await p.getByText('Administrator verified · aggregate counts only').waitFor();assert.equal(await p.locator('#report').isVisible(),true);
 await p.getByText('WhatsApp · 2').waitFor();
 assert.equal(await p.locator('#reach strong').first().innerText(),'3');
-assert.equal(await p.locator('#reach strong').last().innerText(),'50%');
+assert.equal(await p.locator('#reach strong').last().innerText(),'50.0%');
 await p.evaluate(()=>window.switchUser('student'));await p.getByText('Administrator access required.').waitFor();assert.equal(await p.locator('#report').isVisible(),false);assert.equal(await p.locator('#metrics').innerText(),'');assert.equal(await p.locator('#reach').innerText(),'');
 await p.evaluate(()=>window.switchUser('admin'));await p.getByText('Administrator verified · aggregate counts only').waitFor();
 await p.evaluate(()=>window.switchUser(null));await p.getByText('Sign in with your administrator account.').waitFor();assert.equal(await p.locator('#report').isVisible(),false);
