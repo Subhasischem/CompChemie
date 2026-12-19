@@ -11,4 +11,34 @@ await p.evaluate(()=>window.switchUser('student'));await p.getByText('Administra
 await p.evaluate(()=>window.switchUser('admin'));await p.getByText('Administrator verified · aggregate counts only').waitFor();
 await p.evaluate(()=>window.switchUser(null));await p.getByText('Sign in with your administrator account.').waitFor();assert.equal(await p.locator('#report').isVisible(),false);
 console.log('PASS: startup auth race, account changes and signed-out report clearing (mock server).');
+// Run against local fixtures on a simulated production origin. Block all real network calls.
+const visitor=await b.newPage({serviceWorkers:'block',viewport:{width:390,height:844}});
+const calls=[];
+await visitor.route('**/*',async r=>{
+ const u=new URL(r.request().url());
+ if(u.hostname==='cdn.jsdelivr.net')return r.fulfill({contentType:'application/javascript',body:
+  'window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange(){}}})}'});
+ if(u.hostname==='xocwzadyaiqqoavdfwtr.supabase.co'){
+   if(r.request().method()==='POST')calls.push(r.request().postDataJSON());
+   return r.fulfill({body:'true',contentType:'application/json',headers:{'access-control-allow-origin':'*','access-control-allow-headers':'apikey,content-type','access-control-allow-methods':'POST,OPTIONS'}});
+ }
+ const file=u.pathname.split('/').pop();
+ if(u.hostname!=='subhasischem.github.io')return r.abort();
+ if(file==='index.html')return r.fulfill({contentType:'text/html',body:'<script defer src="./access-gate.js"></script><body></body>'});
+ if(['access-gate.js','membership.html','membership.js','traffic.js','traffic.css','membership.css'].includes(file))
+   return r.fulfill({path:'public-shell-preview/'+file});
+ return r.abort();
+});
+await visitor.goto('https://subhasischem.github.io/CompChemie/index.html?utm_source=whatsapp&private=hidden');
+await visitor.waitForURL('**/membership.html?next=index.html#cc-source=whatsapp');
+const allow=visitor.getByRole('button',{name:'Allow optional analytics'});
+await allow.waitFor();assert.equal(calls.length,0);
+await allow.click();
+await visitor.waitForFunction(()=>localStorage.getItem('cc-reach-v2')?.includes('day'));
+assert.deepEqual(calls,[{p_metric:'first_month',p_source:'whatsapp'}]);
+await visitor.reload();
+await visitor.getByRole('button',{name:'Decline / turn off'}).click();
+assert.equal(await visitor.evaluate(()=>localStorage.getItem('cc-reach-v2')),null);
+assert.equal(calls.length,1);
+console.log('PASS: opt-in membership redirect, tagged referral, deduplication and withdrawal');
 }finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});
