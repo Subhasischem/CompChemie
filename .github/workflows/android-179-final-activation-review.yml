@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/android-179-final-activation-review.yml'
+      - 'android/scripts/preflight-179.py'
+      - 'android/releases/1.7.9-preflight.json'
       - 'android/scripts/test-execution-sha-179.py'
       - 'android/scripts/protected-preflight-179.sh'
       - 'android/releases/android-179-protected-preflight.yml.disabled'
