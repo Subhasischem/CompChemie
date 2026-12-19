@@ -1,6 +1,6 @@
 'use strict';
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
-(async()=>{const b=await chromium.launch({headless:true});try{const p=await b.newPage({serviceWorkers:'block'});
+(async()=>{const b=await chromium.launch({headless:true});try{const p=await b.newPage({serviceWorkers:'block'});p.setDefaultTimeout(12000);p.on('pageerror',e=>console.error(e.message));
 await p.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',r=>r.fulfill({contentType:'application/javascript',body:`window.supabase={createClient(){let user='admin',fn;return {auth:{getSession:async()=>{await new Promise(r=>setTimeout(r,30));return {data:{session:user?{user:{id:user}}:null}}},onAuthStateChange(cb){fn=cb;setTimeout(()=>cb('SIGNED_IN',{user:{id:user}}),0);window.switchUser=id=>{user=id;fn(id?'SIGNED_IN':'SIGNED_OUT',id?{user:{id}}:null)};}},rpc:async name=>user==='admin'?{data:name==='cc_reach_report'?['first_month','return_day','pending','converted'].map(metric=>({day:new Date().toISOString().slice(0,10),metric,source:metric==='first_month'?'whatsapp':'none',total:metric==='first_month'||metric==='pending'?2:1})):[{day:'2026-12-07',platform:'web',module:'home',event:'page_view',total:3}]}:{error:{code:'42501'}}}}};`}));
 await p.route('https://api.github.com/repos/Subhasischem/CompChemie/releases?per_page=100',r=>r.fulfill({json:[],headers:{'access-control-allow-origin':'*'}}));
 await p.goto('http://localhost:8765/analytics-access-20261207.html');await p.getByText('Online dashboard · revision 2026-12-07 B').waitFor();await p.getByText('Administrator verified · aggregate counts only').waitFor();assert.equal(await p.locator('#report').isVisible(),true);
@@ -13,7 +13,7 @@ await p.evaluate(()=>window.switchUser(null));await p.getByText('Sign in with yo
 console.log('PASS: startup auth race, account changes and signed-out report clearing (mock server).');
 // Run against local fixtures on a simulated production origin. Block all real network calls.
 const visitor=await b.newPage({serviceWorkers:'block',viewport:{width:390,height:844}});
-const calls=[];
+visitor.setDefaultTimeout(12000);const calls=[];
 await visitor.route('**/*',async r=>{
  const u=new URL(r.request().url());
  if(u.hostname==='cdn.jsdelivr.net')return r.fulfill({contentType:'application/javascript',body:

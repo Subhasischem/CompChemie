@@ -1,6 +1,6 @@
 'use strict';
 globalThis.CCOfflineCore=(()=>{
-const DATA='compchemie-data-v1',SHELL='compchemie-shell-1.7.15';
+const DATA='compchemie-data-v1',SHELL='compchemie-shell-1.7.16';
 const valid=p=>typeof p==='string'&&Object.prototype.hasOwnProperty.call(globalThis.CC_OFFLINE_FILES,p);
 function groups(nx,phys){const all=Object.keys(globalThis.CC_OFFLINE_FILES);return [
 {id:'worksheet',title:'School worksheets',page:'worksheet.html',files:['worksheet-engine.html']},
