@@ -1,2 +1,86 @@
 'use strict';
-(()=>{const $=id=>document.getElementById(id),status=$('member-status');if(!window.supabase){status.textContent='Account service unavailable. Retry online.';return}const c=window.supabase.createClient('https://xocwzadyaiqqoavdfwtr.supabase.co','sb_publishable_PHdWh-OsGkPZtietctKbBA_SGaXJmbi');const pages=new Set(['index.html','worksheet.html','pyq.html','organic.html','ncert.html','physical.html','exam.html','lab.html','offline.html','ai.html','classroom.html','pwa.html','shared-worksheets.html','share.html']);let rev=0;const next=new URLSearchParams(location.search).get('next');if(pages.has(next)){$('enter').href='./'+next;if(next==='share.html'){try{const h=sessionStorage.getItem('cc-member-share-hash');if(/^#[0-9a-f-]{36}$/i.test(h||''))$('enter').hash=h}catch{}}}const clear=()=>{$('member-links').hidden=true;$('manage').hidden=true};async function load(){const n=++rev;clear();status.textContent='Checking membership…';try{const {data:s,error:e}=await c.auth.getSession();if(n!==rev)return;if(e||!s.session){status.textContent='Sign in with your verified account to request access.';return}const {data,error}=await c.rpc('cc_membership_status');if(n!==rev)return;if(error)throw error;const messages={admin:'Administrator access confirmed.',active:'Membership active.',pending:'Your account is awaiting administrator approval.',unverified:'Verify your email before requesting access.',revoked:'Your membership has been suspended.',expired:'Your membership has expired.'};status.textContent=messages[data]||'Access unavailable.';if(data==='admin'||data==='active'){$('member-links').hidden=false;$('manage').hidden=data!=='admin'}}catch(e){if(n===rev)status.textContent=e.code==='PGRST202'?'Membership database setup required.':'Cannot verify access. Retry online.'}}$('member-retry').onclick=load;c.auth.onAuthStateChange(()=>{rev++;clear();setTimeout(load,0)});load()})();
+// Public examples are self-contained and do not read learning records or question banks.
+(()=>{
+  const $=id=>document.getElementById(id);
+  const samples=[
+    ['Which gas forms when zinc reacts with dilute hydrochloric acid?',
+      ['Oxygen','Hydrogen','Carbon dioxide','Nitrogen'],1,
+      'Zinc displaces hydrogen from the acid. The reaction is Zn + 2HCl → ZnCl₂ + H₂.'],
+    ['A solution contains 0.25 mol of NaCl in 500 mL of solution. What is its molarity?',
+      ['0.125 M','0.25 M','0.50 M','2.00 M'],2,
+      'Divide moles of solute by litres of solution. 500 mL is 0.500 L, so 0.25 ÷ 0.500 = 0.50 M.'],
+    ['Which molecule is linear even though its central atom has three lone pairs?',
+      ['XeF₂','H₂O','NH₃','BF₃'],0,
+      'In XeF₂ the three lone pairs occupy equatorial positions. The two Xe–F bonds point in opposite directions, 180° apart.']
+  ];
+  const levels=document.querySelectorAll('.levels button');
+  function showSample(n){
+    const [prompt,options,answer,reason]=samples[n];
+    levels.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===n)));
+    $('prompt').textContent=prompt;
+    $('explain').textContent='';
+    $('options').replaceChildren();
+    options.forEach((label,i)=>{
+      const choice=document.createElement('button');
+      choice.textContent=label;
+      choice.onclick=()=>{
+        for(const b of $('options').children)b.className='';
+        choice.className=i===answer?'correct':'wrong';
+        $('explain').textContent=i===answer?'Correct! '+reason:'Try again. '+label+' is not the answer.';
+      };
+      $('options').append(choice);
+    });
+  }
+  levels.forEach((button,i)=>button.onclick=()=>showSample(i));
+  showSample(0);
+
+  // Orthographic ball-and-stick illustrations. The last field is the bonded parent.
+  const models=[
+    ['Ethanol','C₂H₅OH',[
+      ['carbon',167,195,55],['carbon',292,134,57,0],['oxygen',400,212,49,1],
+      ['hydrogen',86,115,30,0],['hydrogen',70,249,27,0],['hydrogen',195,303,33,0],
+      ['hydrogen',279,43,27,1],['hydrogen',310,231,31,1],['hydrogen',472,153,27,2]]],
+    ['Water','H₂O',[['oxygen',260,140,83],['hydrogen',119,249,50,0],['hydrogen',401,249,50,0]]],
+    ['Carbon dioxide','CO₂',[['carbon',260,181,69],['oxygen',101,181,62,0],['oxygen',419,181,62,0]]]
+  ];
+  let current=0;
+  function draw(n){
+    current=(n+models.length)%models.length;
+    const [name,formula,atoms]=models[current],layer=$('atoms');
+    layer.replaceChildren();
+    function add(type,attrs){
+      const el=document.createElementNS('http://www.w3.org/2000/svg',type);
+      for(const [key,v] of Object.entries(attrs))el.setAttribute(key,v);
+      layer.append(el);
+    }
+    atoms.forEach(([,x,y,,parent])=>{
+      if(parent===undefined)return;
+      const [,x1,y1]=atoms[parent];
+      for(const dy of current===2?[-13,13]:[0]){
+        for(const [width,color,offset] of [[17,'#59898c',0],[13,'#93bec0',-1],[6,'#dffcf6',-3]]){
+          add('line',{x1,y1:y1+dy+offset,x2:x,y2:y+dy+offset,stroke:color,'stroke-width':width});
+        }
+      }
+    });
+    atoms.forEach(([element,cx,cy,r])=>{
+      add('circle',{cx,cy,r,fill:'url(#'+element+')'});
+      add('ellipse',{cx:cx-r*.32,cy:cy-r*.49,rx:r*.18,ry:r*.095,fill:'white',opacity:'.58',
+        transform:'rotate(-30 '+(cx-r*.32)+' '+(cy-r*.49)+')'});
+    });
+    $('molecule').setAttribute('aria-label','Ball-and-stick model of '+name);
+    $('formula').textContent=formula;
+    $('compound').textContent=name;
+  }
+  $('earlier').onclick=()=>draw(current-1);
+  $('later').onclick=()=>draw(current+1);
+  draw(0);
+})();
+(()=>{const $=id=>document.getElementById(id),status=$('member-status');const guestNote='Verify your email and get administrator approval for full access.';
+function display(signedIn,approved){
+  $('guest-actions').hidden=signedIn;
+  $('member-links').hidden=!approved;
+  $('member-retry').hidden=!signedIn||approved;
+  $('join').hidden=signedIn;
+  $('account-link').textContent=signedIn?'My account':'Sign in ↗';
+}
+if(!window.supabase){status.textContent='Account service unavailable. Retry online.';return}const c=window.supabase.createClient('https://xocwzadyaiqqoavdfwtr.supabase.co','sb_publishable_PHdWh-OsGkPZtietctKbBA_SGaXJmbi');const pages=new Set(['index.html','worksheet.html','pyq.html','organic.html','ncert.html','physical.html','exam.html','lab.html','offline.html','ai.html','classroom.html','pwa.html','shared-worksheets.html','share.html']);let rev=0;const next=new URLSearchParams(location.search).get('next');if(pages.has(next)){$('enter').href='./'+next;if(next==='share.html'){try{const h=sessionStorage.getItem('cc-member-share-hash');if(/^#[0-9a-f-]{36}$/i.test(h||''))$('enter').hash=h}catch{}}}const clear=()=>{$('member-links').hidden=true;$('manage').hidden=true;$('guest-actions').hidden=true;$('join').hidden=true};async function load(){const n=++rev;clear();status.textContent='Checking membership…';try{const {data:s,error:e}=await c.auth.getSession();if(n!==rev)return;if(e||!s.session){display(false,false);status.textContent=guestNote;return}display(true,false);const {data,error}=await c.rpc('cc_membership_status');if(n!==rev)return;if(error)throw error;const messages={admin:'Administrator access confirmed.',active:'Membership active.',pending:'Your account is awaiting administrator approval.',unverified:'Verify your email before requesting access.',revoked:'Your membership has been suspended.',expired:'Your membership has expired.'};status.textContent=messages[data]||'Access unavailable.';if(data==='admin'||data==='active'){display(true,true);$('member-links').hidden=false;$('manage').hidden=data!=='admin'}}catch(e){if(n!==rev)return;display(false,false);$('member-retry').hidden=false;status.textContent=e.code==='PGRST202'?'Membership database setup required.':'Cannot verify access. Retry online.'}}$('member-retry').onclick=load;c.auth.onAuthStateChange(()=>{rev++;clear();setTimeout(load,0)});load()})();
