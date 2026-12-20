@@ -1,1 +1,87 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self'; connect-src https://xocwzadyaiqqoavdfwtr.supabase.co; base-uri 'none'; form-action 'none'"><title>CompChemie · Secure membership</title><link rel="stylesheet" href="./membership.css"><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="./membership.js"></script></head><body><header><img src="./icon-192.png" alt=""><div><strong>CompChemie</strong><small>Exclusive chemistry learning</small></div></header><main><section class="member-card member-hero"><small>MEMBERSHIP REQUIRED</small><h1>Your chemistry learning workspace</h1><p>Classes 6–12 · WBBSE, CBSE, ICSE · Competitive exam practice</p><p>Verified accounts and administrator approval are required.</p></section><section class="member-card"><h2>Membership access</h2><p id="member-status" role="status" aria-live="polite">Checking your account…</p><div id="member-links" hidden><a class="member-button" id="enter" href="./index.html">Enter learning workspace</a><a class="member-button" id="manage" href="./membership-admin.html" hidden>Manage memberships</a></div><a class="member-button" href="./account.html">Sign in / Register / Reset password</a><button id="member-retry" class="secondary">Check access again</button></section><footer>Registration does not activate learning access. Contact the administrator for membership approval. No automatic payment is taken.</footer></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self'; connect-src https://xocwzadyaiqqoavdfwtr.supabase.co; base-uri 'none'; form-action 'none'">
+<title>CompChemie Studio | Chemistry for Classes 6–12 and entrance exams</title>
+<meta name="description" content="Try a chemistry question, explore molecules and discover worksheets, mock tests and virtual experiments for Classes 6–12, NEET, JEE and WBJEE.">
+<meta name="theme-color" content="#08272b">
+<link rel="icon" href="./icon-192.png">
+<link rel="stylesheet" href="./membership.css">
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="./membership.js"></script>
+</head>
+<body class="landing">
+<header><div class="bound top">
+<a class="brand" href="./membership.html" aria-label="CompChemie home">
+<svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+<ellipse cx="20" cy="20" rx="19" ry="7.4" transform="rotate(-35 20 20)"/>
+<ellipse cx="20" cy="20" rx="19" ry="7.4" transform="rotate(35 20 20)"/>
+<ellipse cx="20" cy="20" rx="7.4" ry="19"/><circle cx="20" cy="20" r="3" fill="currentColor"/></svg>
+CompChemie</a>
+<nav aria-label="Explore"><a href="#preview">Sample questions</a><a href="#tools">Tools</a><a href="#membership">Membership</a></nav>
+<a id="account-link" class="signin" href="./account.html">Sign in <span aria-hidden="true">↗</span></a>
+</div></header>
+<main>
+<section class="hero"><div class="bound hero-grid">
+<div class="intro">
+<p class="kicker"><span></span> Chemistry studio · Classes 6–12</p>
+<h1>Chemistry you<br>can <em>explore.</em></h1>
+<p class="lead">Build a worksheet, practise for entrance exams or run a virtual experiment. One workspace for students and teachers.</p>
+<div class="actions" id="guest-actions">
+<a class="primary" href="./account.html?mode=register">Create account <span aria-hidden="true">→</span></a>
+<a class="secondary-link" href="#preview">Try a sample ↓</a>
+</div>
+<div id="member-links" hidden>
+<a class="primary" id="enter" href="./index.html">Enter workspace →</a>
+<a class="secondary-link" id="manage" href="./membership-admin.html" hidden>Manage memberships</a>
+</div>
+<p class="note" id="member-status" role="status" aria-live="polite">Checking membership…</p>
+<button id="member-retry" type="button" hidden>Check access again</button>
+</div>
+<figure class="model" aria-label="Explore molecular structures">
+<svg id="molecule" viewBox="0 0 520 370" role="img" aria-label="Ball-and-stick model of ethanol">
+<defs>
+<radialGradient id="carbon" cx=".29" cy=".22" r=".86"><stop stop-color="#efffff"/><stop offset=".2" stop-color="#8ff7dc"/><stop offset=".57" stop-color="#29bea7"/><stop offset=".9" stop-color="#00635e"/><stop offset="1" stop-color="#50cbb3"/></radialGradient>
+<radialGradient id="oxygen" cx=".29" cy=".22" r=".86"><stop stop-color="#fff6dd"/><stop offset=".2" stop-color="#ffae90"/><stop offset=".56" stop-color="#ff7753"/><stop offset=".9" stop-color="#a42e27"/><stop offset="1" stop-color="#ff9676"/></radialGradient>
+<radialGradient id="hydrogen" cx=".29" cy=".22" r=".86"><stop stop-color="white"/><stop offset=".28" stop-color="#f3fffd"/><stop offset=".65" stop-color="#b4d9db"/><stop offset=".94" stop-color="#537e88"/><stop offset="1" stop-color="#b0d5d2"/></radialGradient>
+</defs>
+<g stroke="#95ebde" fill="none" stroke-width="1" opacity=".32">
+<ellipse cx="260" cy="192" rx="249" ry="101" transform="rotate(-22 260 192)" stroke-dasharray="4 6"/>
+<circle cx="260" cy="186" r="163"/><circle cx="260" cy="186" r="138" stroke-dasharray="1 7"/>
+<path d="M27 95h14m-7-7v14m417-24h14m-7-7v14M88 325h12m-6-6v12m355-53h14m-7-7v14"/></g>
+<g fill="#87f1ce"><circle cx="180" cy="44" r="4"/><circle cx="405" cy="260" r="4"/><circle cx="36" cy="226" r="3"/></g>
+<g id="atoms"></g>
+</svg>
+<figcaption><button id="earlier" aria-label="Previous molecule">←</button>
+<span aria-live="polite"><strong id="formula">C₂H₅OH</strong> <span id="compound">Ethanol</span></span>
+<button id="later" aria-label="Next molecule">→</button></figcaption>
+</figure>
+</div>
+<div class="bound boards"><span>School boards</span> WBBSE · CBSE · ICSE <i></i> <span>Entrance exams</span> NEET · JEE · WBJEE</div>
+</section>
+<section id="preview" class="bound split">
+<div><p class="kicker">Practice preview</p><h2>Try a question.</h2><p>Choose an answer to see the reasoning. These samples work without an account.</p>
+<div class="levels" aria-label="Choose a level" role="group"><button aria-pressed="true">School</button><button aria-pressed="false">Class 12</button><button aria-pressed="false">Entrance</button></div></div>
+<div class="question"><h3 id="prompt"></h3><div id="options"></div><p role="status" id="explain"></p></div>
+</section>
+<section id="tools" class="bound"><p class="kicker">Inside the workspace</p><h2>Tools for study and teaching</h2>
+<div class="tools">
+<article><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 3h12l6 6v20H7zM19 3v7h6M11 15h10M11 20h10M11 25h6"/></svg><h3>Worksheet maker</h3><p>Choose a chapter, set the marks and print a PDF for your class.</p></article>
+<article><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="18" r="11"/><path d="M16 7V3m-4 0h8M16 12v6l5 3M24 10l3-3"/></svg><h3>Mock exams</h3><p>Practise under a time limit and review your results to plan your next session.</p></article>
+<article><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 3h12M13 3v10L4 26q-1 3 3 3h18q4 0 3-3l-9-13V3M9 19h14"/><circle cx="16" cy="23" r="1"/></svg><h3>Virtual lab</h3><p>Explore a titration and see how the indicator changes as you add the solution.</p></article>
+</div></section>
+<section id="membership" class="bound split">
+<div><p class="kicker">Membership</p><h2>How to get access</h2>
+<p>Registration does not take payment or unlock the full workspace. Ask your administrator about fees and approval.</p>
+<a class="primary" id="join" href="./account.html?mode=register">Create account →</a></div>
+<ol><li><strong>Register with your email</strong><br>Choose a password of at least eight characters.</li>
+<li><strong>Confirm your email</strong><br>Open the confirmation link, then sign in.</li>
+<li><strong>Get administrator approval</strong><br>Contact your administrator and return here to check your membership.</li></ol>
+</section>
+</main>
+<footer><div class="bound"><div><strong>CompChemie Studio</strong><br>Android 1.7.9 · Membership required</div>
+<a class="download" href="https://github.com/Subhasischem/CompChemie/releases/download/android-v1.7.9/CompChemie-Studio-1.7.9-release.apk">↓ Download Android APK</a></div></footer>
+</body></html>

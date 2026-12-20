@@ -1,5 +1,16 @@
 'use strict';
 (()=>{const $=id=>document.getElementById(id),say=t=>{$('status').textContent=t};
+const registering=new URLSearchParams(location.search).get('mode')==='register';
+$('login').onsubmit=e=>e.preventDefault();
+if(registering){
+  $('auth-heading').textContent='Create your account';
+  $('submit-account').textContent='Register';
+  $('signup-help').hidden=false;
+  $('password').autocomplete='new-password';
+  $('reset').hidden=true;
+  $('switch-account').href='./account.html';
+  $('switch-account').textContent='Already registered? Sign in';
+}
 if(!window.supabase){say('Account service unavailable. Retry online.');return}
 const client=window.supabase.createClient('https://xocwzadyaiqqoavdfwtr.supabase.co','sb_publishable_PHdWh-OsGkPZtietctKbBA_SGaXJmbi');
 const redirect=new URL('./account.html',location.href).href.split('#')[0].split('?')[0];
@@ -8,9 +19,30 @@ const check=r=>{if(r.error)throw r.error;return r.data};
 const run=async fn=>{if(busy)return;busy=true;try{await fn()}catch(e){say(e.message||'Request failed. Try online again.')}finally{busy=false}};
 function view(){ $('auth').hidden=!!user||recovery;$('profile').hidden=!user||recovery;$('backup').hidden=!user||recovery;$('recovery').hidden=!recovery;$('identity').textContent=user?.email||''; }
 async function load(){if(!user||recovery)return;const id=user.id;const p=check(await client.from('cc_profiles').select('*').eq('user_id',id).maybeSingle());if(user?.id!==id)return;for(const [f,k] of [['name','display_name'],['class','school_class'],['board','board'],['exam','target_exam']])$(f).value=p?.[k]||'';const b=check(await client.from('cc_learning_backup').select('updated_at').eq('user_id',id).maybeSingle());if(user?.id!==id||recovery)return;$('stamp').textContent=b?'Cloud snapshot: '+new Date(b.updated_at).toLocaleString():'No cloud snapshot yet';say('Signed in. Cloud records are private to your account.')}
-client.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(event==='PASSWORD_RECOVERY')recovery=true;if(event==='SIGNED_OUT')recovery=false;view();if(event==='SIGNED_IN'||event==='INITIAL_SESSION')setTimeout(()=>{if(user&&!recovery)run(load);else if(!recovery)say('Sign in or register to request membership.')},0)});
-$('login').onsubmit=e=>{e.preventDefault();run(async()=>{check(await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value}));$('password').value='';await load()})};
-$('register').onclick=()=>{if(!$('login').reportValidity())return;run(async()=>{const d=check(await client.auth.signUp({email:$('email').value.trim(),password:$('password').value,options:{emailRedirectTo:redirect}}));$('password').value='';if(d.session)await load();else say('Check your email to confirm registration.')})};
+client.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(event==='PASSWORD_RECOVERY')recovery=true;if(event==='SIGNED_OUT')recovery=false;view();if(event==='SIGNED_IN'||event==='INITIAL_SESSION')setTimeout(()=>{if(user&&!recovery)run(load);else if(!recovery)say(registering?'Enter your email and choose a password.':'Sign in to check your membership.')},0)});
+$('login').onsubmit=e=>{
+  e.preventDefault();
+  if(busy||recovery||user||!$('login').reportValidity())return;
+  run(async()=>{
+    $('submit-account').disabled=true;
+    say(registering?'Creating account…':'Signing in…');
+    try{
+      const email=$('email').value.trim(), password=$('password').value;
+      if(registering){
+        const d=check(await client.auth.signUp({email,password,options:{emailRedirectTo:redirect}}));
+        $('password').value='';
+        if(d.session){user=d.session.user;view();await load()}
+        else say('Check your inbox and spam folder for the confirmation link. If you already have an account, sign in.');
+      }else{
+        const d=check(await client.auth.signInWithPassword({email,password}));
+        $('password').value='';
+        user=d.user||d.session?.user||null;
+        view();await load();
+      }
+    }finally{$('submit-account').disabled=false}
+  });
+};
+$('submit-account').disabled=false;
 $('reset').onclick=()=>{if(!$('email').reportValidity()||!$('email').value)return;run(async()=>{check(await client.auth.resetPasswordForEmail($('email').value.trim(),{redirectTo:redirect}));say('If the account exists, check your email for the reset link.')})};
 $('newpass').onsubmit=e=>{e.preventDefault();run(async()=>{check(await client.auth.updateUser({password:$('newpassword').value}));$('newpassword').value='';recovery=false;view();await load()})};
 $('logout').onclick=()=>run(async()=>{check(await client.auth.signOut());say('Signed out. Local records remain on this browser.')});
