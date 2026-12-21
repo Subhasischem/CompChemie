@@ -77,3 +77,53 @@ async function landing(){
  }finally{await browser.close()}
 }
 landing().catch(e=>{console.error(e);process.exitCode=1});
+
+async function booster(){
+ const b=await chromium.launch({headless:true});
+ try{
+ const p=await b.newPage({serviceWorkers:'block',viewport:{width:360,height:780}});
+ p.setDefaultTimeout(6000);
+ let state='guest';
+ const errors=[];p.on('pageerror',e=>errors.push(e.message));
+ await p.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',r=>r.fulfill({contentType:'application/javascript',body:`
+ window.supabase={createClient:()=>({
+ auth:{getSession:async()=>({data:{session:${state==='guest'?'null':'{}'}}}),onAuthStateChange(){}},
+ rpc:async()=>({data:'${state}'}),
+ from:()=>({select:()=>({eq:(k,id)=>({maybeSingle:async()=>{
+   window.reads=(window.reads||0)+1;
+   return {data:{items:Array.from({length:10},()=>[id,'Synthetic answer'])}};
+ }})})})
+ })};`}));
+ const base='http://localhost:8765/';
+ await p.goto(base+'membership.html');
+ await p.locator('.booster-link').click();
+ await p.waitForURL('**/booster.html?track=cb10&paper=1');
+ for(const board of ['cb','ic','wb'])for(const grade of ['10','12']){
+  await p.selectOption('#board',board);await p.selectOption('#grade',grade);
+  assert.equal(await p.locator('#questions li').count(),10);
+  assert.equal(await p.locator('#questions p').count(),0);
+  assert((await p.locator('#wa').getAttribute('href')).includes(board+grade));
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ }
+ await p.locator('#key').click();await p.locator('#login').waitFor();
+ assert.equal(await p.locator('#questions li').count(),0);
+ for(state of ['guest','pending','expired','revoked','active','admin']){
+  await p.goto(base+'booster.html?track=wb12&paper=4');
+  if(!['active','admin'].includes(state)){
+   await p.locator('#login').waitFor();
+   assert.equal(await p.evaluate(()=>window.reads||0),0);
+   assert.equal(await p.locator('#questions li').count(),0);
+  }else{
+   await p.locator('#sheet').waitFor();
+   assert.equal(await p.locator('#questions li').first().innerText(),'wb12-4');
+   await p.locator('#key').click();await p.locator('#questions p').first().waitFor();
+   assert.equal(await p.locator('#questions p').count(),10);
+   await p.locator('#paper').click();await p.locator('#sheet').waitFor();
+   assert.equal(await p.locator('#questions p').count(),0);
+  }
+ }
+ assert.deepEqual(errors,[]);
+ console.log('PASS: Booster six public tracks, member papers and key separation, denied states, mobile links');
+ }finally{await b.close()}
+}
+booster().catch(e=>{console.error(e);process.exitCode=1});

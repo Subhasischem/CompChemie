@@ -102,3 +102,7 @@
 .landing .levels button{font-size:14px;padding:6px 12px}
 .landing .tools{gap:12px}
 }
+
+.landing .booster-link{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 20px;text-align:center;padding:12px 14px;background:#ffe2a3;color:#12394a;font-size:16px;text-decoration:none;line-height:1.45}
+.landing .booster-link span{font-size:14px;font-weight:600}
+.landing .booster-link:hover{background:#ffd479;text-decoration:underline}

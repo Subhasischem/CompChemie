@@ -9,3 +9,7 @@ Choose Create account and confirm that the keyboard submits registration. Use Si
 Keep a signed-out Chrome profile that opened the previous membership page. After deployment, open the ordinary homepage in that profile without clearing site data. Check that the School question offers four choices. Choose Oxygen, then Hydrogen, and confirm the feedback changes. Switch to Class 12 and Entrance and check that the old feedback clears.
 
 Use Next to move from ethanol to water to carbon dioxide and back to ethanol. Use Previous to return to carbon dioxide. Verify that the drawing, name and formula change together. Open Create account and verify that the form says Register before entering any details. Repeat in an incognito tab to compare with a fresh visit.
+
+## Final Exam Booster 2027
+
+On a signed-out Android phone open the gold banner. Check every board and class, then print Paper 1 using Save as PDF. Confirm there are ten complete questions without answers. Share the link into a fresh tab and check its board and paper number. Check that Solutions and Paper 2 require approval. With an approved test account verify Paper 2, its key, and that returning to Questions removes the key from print preview. Switch away and back after sign-out and verify the protected sheet stays hidden.
