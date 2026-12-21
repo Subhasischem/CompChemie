@@ -9,3 +9,4 @@ await p.evaluate(()=>window.switchUser('admin'));await p.getByText('Administrato
 await p.evaluate(()=>window.switchUser(null));await p.getByText('Sign in with your administrator account.').waitFor();assert.equal(await p.locator('#report').isVisible(),false);
 console.log('PASS: startup auth race, account changes and signed-out report clearing (mock server).');
 }finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});
+require('./registration-browser.cjs');
