@@ -8,6 +8,7 @@ grant execute on function auth.uid() to anon,authenticated;
 insert into auth.users(id,email,email_confirmed_at) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','admin@example.invalid',now()),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','student@example.invalid',now()),('cccccccc-cccc-4ccc-8ccc-cccccccccccc','unverified@example.invalid',null);
 \ir ../supabase/traffic-analytics.sql
 \ir ../supabase/secure-access-phase1.sql
+\ir ../supabase/registration-analytics.sql
 begin;
 insert into public.cc_traffic_admins values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
 set local role anon;
@@ -24,6 +25,25 @@ select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 do $fn$ begin if public.cc_membership_status()<>'admin' then raise exception 'admin denied';end if;perform public.cc_membership_set('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',true,30);end $fn$;
 select set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',true);
 do $fn$ begin if public.cc_membership_status()<>'active' then raise exception 'active denied';end if;end $fn$;
+reset role;
+set local role anon;
+do $fn$ begin
+ if has_function_privilege(current_user,'public.cc_signup_report(integer)','EXECUTE')
+    or has_table_privilege(current_user,'public.cc_signup_daily','SELECT') then raise exception 'anonymous read'; end if;
+ if public.cc_signup_record('11111111-1111-4111-8111-111111111111','invalid') then raise exception 'invalid event'; end if;
+ perform public.cc_signup_record('11111111-1111-4111-8111-111111111111','landing');
+ perform public.cc_signup_record('11111111-1111-4111-8111-111111111111','landing');
+ perform public.cc_signup_record('11111111-1111-4111-8111-111111111111','success');
+end $fn$;
+reset role;
+set local role authenticated;
+do $fn$ begin
+ begin perform public.cc_signup_report(1);raise exception 'student report';exception when insufficient_privilege then null;end;
+end $fn$;
+select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',true);
+do $fn$ begin
+ if not (public.cc_signup_report(1) @> '{"visitors":1,"landing":1,"converted":1,"registered":2,"verified":1,"approved":1}'::jsonb) then raise exception 'incorrect report';end if;
+end $fn$;
 reset role;
 update public.cc_memberships set expires_at=now()-interval '1 day' where user_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 set local role authenticated;

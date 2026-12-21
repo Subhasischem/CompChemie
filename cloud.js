@@ -29,7 +29,15 @@ $('login').onsubmit=e=>{
     try{
       const email=$('email').value.trim(), password=$('password').value;
       if(registering){
-        const d=check(await client.auth.signUp({email,password,options:{emailRedirectTo:redirect}}));
+        window.CCTraffic?.signup?.('attempt');
+        let d;
+        try{
+          d=check(await client.auth.signUp({email,password,options:{emailRedirectTo:redirect}}));
+        }catch(error){
+          window.CCTraffic?.signup?.('error');
+          throw error;
+        }
+        if(d.user?.identities?.length)window.CCTraffic?.signup?.('success');
         $('password').value='';
         if(d.session){user=d.session.user;view();await load()}
         else say('Check your inbox and spam folder for the confirmation link. If you already have an account, sign in.');
