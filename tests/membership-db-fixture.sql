@@ -44,6 +44,7 @@ select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 do $fn$ begin
  if not (public.cc_signup_report(1) @> '{"visitors":1,"landing":1,"converted":1,"registered":2,"verified":1,"approved":1}'::jsonb) then raise exception 'incorrect report';end if;
 end $fn$;
+select set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',true);
 reset role;
 update public.cc_memberships set expires_at=now()-interval '1 day' where user_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 set local role authenticated;
