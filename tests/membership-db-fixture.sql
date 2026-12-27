@@ -56,7 +56,7 @@ begin;
 insert into public.cc_reviewed_courses(track) values ('cb10'),('ic12');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',true);
-do $ begin
+do $$ begin
  assert public.cc_open_courses()=array['cb10'];
  assert public.cc_membership_status()='unassigned';
  assert not exists(select from storage.objects);
