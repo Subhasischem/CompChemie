@@ -26,7 +26,7 @@ async function landing(){
     signUp:async()=>{calls.push('signup');return window.signupResult||{data:{user:{identities:[{}]},session:null}}},
     signInWithPassword:async()=>{calls.push('login');return {error:{message:'Synthetic login'}}},
     resetPasswordForEmail:async()=>{calls.push('reset');return {data:{}}}
-   },rpc:async name=>({data:name==="cc_open_courses"?(window.courses||["cb10"]):access})})}`
+   },rpc:async name=>({data:name==="cc_open_courses"?(window.courses||["10"]):access})})}`
   }));
   await p.goto(base+'membership.html?next=lab.html');
   await p.getByText(/Verify your email and get administrator approval/).waitFor();
@@ -63,7 +63,7 @@ async function landing(){
   assert.match(await p.locator('#payment').innerText(),/₹99 per month/);
   await p.locator('#payment-course').waitFor();
   assert.equal(await p.locator('#upi-qr').isVisible(),false);
-  await p.selectOption('#payment-course','cb10');
+  await p.selectOption('#payment-course','10');
   await p.locator('#upi-qr').waitFor();
   const uri=new URL(await p.locator('#upi-link').getAttribute('href'));
   assert.equal(uri.searchParams.get('am'),'99.00');
@@ -116,7 +116,7 @@ async function booster(){
  await p.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',r=>r.fulfill({contentType:'application/javascript',body:`
  window.supabase={createClient:()=>({
  auth:{getSession:async()=>({data:{session:${state==='guest'?'null':'{}'}}}),onAuthStateChange(){}},
- rpc:async fn=>({data:fn==='cc_paid_track'?'wb12':'${state}'}),
+ rpc:async fn=>({data:fn==='cc_paid_track'?'12':'${state}'}),
  from:()=>({select:()=>({eq:(k,id)=>({maybeSingle:async()=>{
    window.reads=(window.reads||0)+1;
    return {data:{items:Array.from({length:10},()=>[id,'Synthetic answer'])}};
@@ -151,7 +151,12 @@ async function booster(){
   }
  }
  state='active';
- for(const other of ['wb10','ic12']){
+ for(const same of ['cb12','ic12','wb12']){
+  await p.goto(base+'booster.html?track='+same+'&paper=2');
+  await p.locator('#sheet').waitFor();
+  assert.equal(await p.locator('#questions li').first().innerText(),same+'-2');
+ }
+ for(const other of ['wb10','ic10','cb10']){
   await p.goto(base+'booster.html?track='+other+'&paper=2');
   await p.locator('#login').waitFor();
   assert.equal(await p.evaluate(()=>window.reads||0),0);

@@ -102,7 +102,7 @@ async function privatePaper(id){
  if(!['active','admin'].includes(status)){return null}
  if(status==='active'){
   const {data:course,error:courseError}=await client.rpc('cc_paid_track');
-  if(courseError||!course||course!==id.split('-')[0])return null;
+  if(courseError||!course||course!==id.split('-')[0].slice(2))return null;
  }
  const {data,error}=await client.from('cc_booster_2027').select('items').eq('paper_id',id).maybeSingle();
  if(error||!Array.isArray(data?.items)||data.items.length!==10||
@@ -147,7 +147,7 @@ async function render(){
    $('message').textContent='Checking membership…';
    rows=await privatePaper(id);
    if(now!==sequence)return;
-   if(!rows){$('message').textContent='Sign in with paid access for this board and class to open '+(key?'solutions.':'this paper.')+' Paper 1 questions are free.';$('login').hidden=false;return}
+   if(!rows){$('message').textContent='Sign in with paid access for this class to open '+(key?'solutions.':'this paper.')+' Paper 1 questions are free.';$('login').hidden=false;return}
   }
   $('message').textContent='';
   $('instructions').textContent=key?'20 marks · Allow one mark per correct step or point. Accept equivalent reasoning.':'30 minutes · 20 marks · Attempt all 10 questions. Each carries 2 marks. Show your working.';
