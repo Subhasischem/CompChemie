@@ -4,19 +4,50 @@ const registering=new URLSearchParams(location.search).get('mode')==='register';
 $('login').onsubmit=e=>e.preventDefault();
 // Payment destination from the owner’s PhonePe QR. No student details in the URI.
 const paymentId="9635614109@ibl", payeeName="SUBHASIS DEY";
+let requestNo=0;
 function hidePayment(){
+  requestNo++;
+  $('course-choice').hidden=true;
+  $('payment-course').replaceChildren();
   $('payment').hidden=true;
   $('login-fields').hidden=false;
   $('upi-details').hidden=true;
   $('upi-link').removeAttribute('href');
   $('upi-qr').removeAttribute('src');
 }
-function showPayment(){
+async function showPayment(){
+  const current=++requestNo;
   $('payment').hidden=false;
   $('login-fields').hidden=true;
   $('status').scrollIntoView({block:'start'});
+  const help=$('payment-help'),select=$('payment-course');
+  help.textContent='Checking available courses…';
+  let courses=[];
+  try{courses=check(await client.rpc('cc_open_courses'))}catch{}
+  if(current!==requestNo)return;
+  if(!Array.isArray(courses)||!courses.length){
+    help.textContent='Registration received. Payments are paused until course materials are ready. Please do not pay yet.';
+    return;
+  }
+  select.replaceChildren(new Option('Choose a course',''));
+  for(const track of courses){
+    if(!/^(cb|ic|wb)([6-9]|1[012])$/.test(track))continue;
+    const board=({cb:'CBSE',wb:'West Bengal',ic:'ICSE / ISC'})[track.slice(0,2)];
+    select.add(new Option(board+' · Class '+track.slice(2),track));
+  }
+  $('course-choice').hidden=false;
+  help.textContent='Select your course to see the ₹99 payment QR. If your course is missing, please do not pay.';
+  select.onchange=()=>{
+    $('upi-details').hidden=true;
+    $('upi-link').removeAttribute('href');
+    $('upi-qr').removeAttribute('src');
+    if(!select.value||current!==requestNo)return;
+    renderPayment(select.value);
+  };
+}
+function renderPayment(track){
   if(!paymentId || !payeeName || typeof window.qrcode!=='function')return;
-  const uri='upi://pay?pa='+encodeURIComponent(paymentId)+'&pn='+encodeURIComponent(payeeName)+'&am=99.00&cu=INR&tn=CompChemie%20membership';
+  const uri='upi://pay?pa='+encodeURIComponent(paymentId)+'&pn='+encodeURIComponent(payeeName)+'&am=99.00&cu=INR&tn=CompChemie%20'+encodeURIComponent(track);
   try{
     const qr=window.qrcode(0,'M');
     qr.addData(uri);

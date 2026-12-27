@@ -26,7 +26,7 @@ async function landing(){
     signUp:async()=>{calls.push('signup');return window.signupResult||{data:{user:{identities:[{}]},session:null}}},
     signInWithPassword:async()=>{calls.push('login');return {error:{message:'Synthetic login'}}},
     resetPasswordForEmail:async()=>{calls.push('reset');return {data:{}}}
-   },rpc:async()=>({data:access})})}`
+   },rpc:async name=>({data:name==="cc_open_courses"?(window.courses||["cb10"]):access})})}`
   }));
   await p.goto(base+'membership.html?next=lab.html');
   await p.getByText(/Verify your email and get administrator approval/).waitFor();
@@ -61,6 +61,9 @@ async function landing(){
   assert.equal(await p.locator('#password').inputValue(),'');
   await p.locator('#payment').waitFor();
   assert.match(await p.locator('#payment').innerText(),/₹99 per month/);
+  await p.locator('#payment-course').waitFor();
+  assert.equal(await p.locator('#upi-qr').isVisible(),false);
+  await p.selectOption('#payment-course','cb10');
   await p.locator('#upi-qr').waitFor();
   const uri=new URL(await p.locator('#upi-link').getAttribute('href'));
   assert.equal(uri.searchParams.get('am'),'99.00');
@@ -77,6 +80,11 @@ async function landing(){
   await p.locator('#password').press('Enter');
   await p.getByText(/Check your inbox/).waitFor();
   assert.equal(await p.locator('#payment').isVisible(),false);
+  await p.evaluate(()=>{window.courses=[];window.signupResult=null});
+  await p.locator('#password').fill('ExampleOnly');
+  await p.locator('#password').press('Enter');
+  await p.getByText(/Payments are paused/).waitFor();
+  assert.equal(await p.locator('#upi-link').getAttribute('href'),null);
   await p.locator('#switch-account').click();
   await p.waitForURL('**/account.html');
   await p.locator('#email').fill('synthetic@example.invalid');

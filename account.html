@@ -1,7 +1,8 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CompChemie | Account</title><link rel="stylesheet" href="./premium.css"><link rel="icon" href="./icon-192.png"><script src="./premium.js"></script><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="./worksheet-qr.js"></script><script defer src="./cloud.js?v=scope1"></script><link rel="stylesheet" href="./mobile.css"><script defer src="./mobile.js"></script></head><body class="cc-app" data-module="account"><header class="cc-header"><div class="cc-header-inner"><a class="cc-brand" href="./index.html"><img src="./icon-192.png" width="42" height="42" alt="">CompChemie</a><button class="cc-theme" type="button"><span>Theme</span></button></div></header><main><a href="./membership.html">← Membership home</a><h1>Your learning account</h1><p><a href="./membership.html">Check membership / Enter workspace</a></p><p id="status" role="status" aria-live="polite">Connecting securely…</p><section id="payment" hidden aria-labelledby="payment-heading" style="max-width:32rem;margin:1rem auto;padding:1rem;border:1px solid var(--cc-line);border-radius:18px;text-align:center;overflow-wrap:anywhere">
 <h2 id="payment-heading">CompChemie membership</h2>
 <p><strong>₹99 per month</strong> · One payment covers one month. No automatic renewal.</p>
-<p id="payment-help">Contact your administrator for payment instructions.</p>
+<p id="payment-help" role="status">Checking available courses…</p>
+<label id="course-choice" hidden>Choose your board and class<select id="payment-course"></select></label>
 <div id="upi-details" hidden>
 <img id="upi-qr" alt="Scan to pay ₹99 for one month of CompChemie" style="width:260px;max-width:100%;height:auto;background:white">
 <p>Payee <strong id="payee"></strong><br><span id="upi-id"></span></p>

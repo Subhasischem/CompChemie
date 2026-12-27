@@ -53,9 +53,11 @@ insert into public.cc_traffic_admins values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa
 insert into public.cc_memberships(user_id,approved,expires_at) values ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',true,now()+interval '3 days');
 \ir ../supabase/paid-access.sql
 begin;
+insert into public.cc_reviewed_courses(track) values ('cb10'),('ic12');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',true);
-do $$ begin
+do $ begin
+ assert public.cc_open_courses()=array['cb10'];
  assert public.cc_membership_status()='unassigned';
  assert not exists(select from storage.objects);
  begin perform public.cc_confirm_payment(auth.uid(),'cb10',false);raise exception 'self assignment';exception when insufficient_privilege then null;end;
@@ -73,6 +75,9 @@ do $$ begin
  assert (select name from storage.objects)='tracks/cb10/worksheet-engine.html';
 end $$;
 select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',true);
+reset role;
+insert into storage.objects values ('cc-protected-content','tracks/ic12/worksheet-engine.html');
+set local role authenticated;
 select public.cc_confirm_payment('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','ic12',false);
 do $$ begin
  assert (select expires_at from public.cc_paid_list(0) where paid_track='ic12')>now()+interval '28 days';
