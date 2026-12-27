@@ -2,6 +2,32 @@
 (()=>{const $=id=>document.getElementById(id),say=t=>{$('status').textContent=t};
 const registering=new URLSearchParams(location.search).get('mode')==='register';
 $('login').onsubmit=e=>e.preventDefault();
+// Leave both values empty until the receiving account is confirmed.
+const paymentId="", payeeName="";
+function hidePayment(){
+  $('payment').hidden=true;
+  $('upi-details').hidden=true;
+  $('upi-link').removeAttribute('href');
+  $('upi-qr').removeAttribute('src');
+}
+function showPayment(){
+  $('payment').hidden=false;
+  $('status').scrollIntoView({block:'start'});
+  if(!paymentId || !payeeName || typeof window.qrcode!=='function')return;
+  const uri='upi://pay?pa='+encodeURIComponent(paymentId)+'&pn='+encodeURIComponent(payeeName)+'&am=99.00&cu=INR&tn=CompChemie%20membership';
+  try{
+    const qr=window.qrcode(0,'M');
+    qr.addData(uri);
+    qr.make();
+    $('upi-qr').src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(qr.createSvgTag(8,32));
+  }catch{return}
+  $('payee').textContent=payeeName;
+  $('upi-id').textContent=paymentId;
+  $('upi-link').href=uri;
+  $('payment-help').textContent='Scan with another phone or open your UPI app below. Check the payee and ₹99 amount before paying.';
+  $('upi-details').hidden=false;
+}
+$('login').addEventListener('input',hidePayment);
 if(registering){
   $('auth-heading').textContent='Create your account';
   $('submit-account').textContent='Register';
@@ -17,13 +43,14 @@ const redirect=new URL('./account.html',location.href).href.split('#')[0].split(
 const keys=['cc-premium-history-v1','cc-premium-bookmarks-v1','cc-pro-goal-v1','cc-saved'];let user=null,busy=false,recovery=false;
 const check=r=>{if(r.error)throw r.error;return r.data};
 const run=async fn=>{if(busy)return;busy=true;try{await fn()}catch(e){say(e.message||'Request failed. Try online again.')}finally{busy=false}};
-function view(){ $('auth').hidden=!!user||recovery;$('profile').hidden=!user||recovery;$('backup').hidden=!user||recovery;$('recovery').hidden=!recovery;$('identity').textContent=user?.email||''; }
+function view(){hidePayment(); $('auth').hidden=!!user||recovery;$('profile').hidden=!user||recovery;$('backup').hidden=!user||recovery;$('recovery').hidden=!recovery;$('identity').textContent=user?.email||''; }
 async function load(){if(!user||recovery)return;const id=user.id;const p=check(await client.from('cc_profiles').select('*').eq('user_id',id).maybeSingle());if(user?.id!==id)return;for(const [f,k] of [['name','display_name'],['class','school_class'],['board','board'],['exam','target_exam']])$(f).value=p?.[k]||'';const b=check(await client.from('cc_learning_backup').select('updated_at').eq('user_id',id).maybeSingle());if(user?.id!==id||recovery)return;$('stamp').textContent=b?'Cloud snapshot: '+new Date(b.updated_at).toLocaleString():'No cloud snapshot yet';say('Signed in. Cloud records are private to your account.')}
 client.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(event==='PASSWORD_RECOVERY')recovery=true;if(event==='SIGNED_OUT')recovery=false;view();if(event==='SIGNED_IN'||event==='INITIAL_SESSION')setTimeout(()=>{if(user&&!recovery)run(load);else if(!recovery)say(registering?'Enter your email and choose a password.':'Sign in to check your membership.')},0)});
 $('login').onsubmit=e=>{
   e.preventDefault();
   if(busy||recovery||user||!$('login').reportValidity())return;
   run(async()=>{
+    hidePayment();
     $('submit-account').disabled=true;
     say(registering?'Creating account…':'Signing in…');
     try{
@@ -31,8 +58,9 @@ $('login').onsubmit=e=>{
       if(registering){
         const d=check(await client.auth.signUp({email,password,options:{emailRedirectTo:redirect}}));
         $('password').value='';
-        if(d.session){user=d.session.user;view();await load()}
+        if(d.session){user=d.session.user;view();showPayment();await load()}
         else say('Check your inbox and spam folder for the confirmation link. If you already have an account, sign in.');
+        if(!d.session && d.user?.identities?.length && !user && !recovery)showPayment();
       }else{
         const d=check(await client.auth.signInWithPassword({email,password}));
         $('password').value='';

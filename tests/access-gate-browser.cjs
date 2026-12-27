@@ -23,7 +23,7 @@ async function landing(){
    window.supabase={createClient:()=>({auth:{
     getSession:async()=>({data:{session:access==='guest'?null:{user:{id:'qa'}}}}),
     onAuthStateChange(){},
-    signUp:async()=>{calls.push('signup');return {data:{session:null}}},
+    signUp:async()=>{calls.push('signup');return window.signupResult||{data:{user:{identities:[{}]},session:null}}},
     signInWithPassword:async()=>{calls.push('login');return {error:{message:'Synthetic login'}}},
     resetPasswordForEmail:async()=>{calls.push('reset');return {data:{}}}
    },rpc:async()=>({data:access})})}`
@@ -51,12 +51,26 @@ async function landing(){
   assert.match(await p.locator('.download').getAttribute('href'),/android-v1\.7\.9\/CompChemie-Studio-1\.7\.9-release\.apk$/);
   await p.locator('#guest-actions .primary').click();
   await p.waitForURL('**/account.html?mode=register');
+  assert.equal(await p.locator('#payment').isVisible(),false);
+  assert.match(await p.locator('#signup-help').innerText(),/₹99 per month/);
   await p.locator('#email').fill('synthetic@example.invalid');
   await p.locator('#password').fill('ExampleOnly');
   await p.locator('#password').press('Enter');
   await p.getByText(/Check your inbox/).waitFor();
   assert.deepEqual(await p.evaluate(()=>window.calls),['signup']);
   assert.equal(await p.locator('#password').inputValue(),'');
+  await p.locator('#payment').waitFor();
+  assert.match(await p.locator('#payment').innerText(),/₹99 per month/);
+  assert.equal(await p.locator('#upi-link').getAttribute('href'),null);
+  await p.evaluate(()=>window.signupResult={error:{message:'Synthetic failure'}});
+  await p.locator('#password').fill('ExampleOnly');
+  await p.locator('#password').press('Enter');
+  await p.getByText('Synthetic failure').waitFor();
+  assert.equal(await p.locator('#payment').isVisible(),false);
+  await p.evaluate(()=>window.signupResult={data:{session:null,user:{identities:[]}}});
+  await p.locator('#password').press('Enter');
+  await p.getByText(/Check your inbox/).waitFor();
+  assert.equal(await p.locator('#payment').isVisible(),false);
   await p.locator('#switch-account').click();
   await p.waitForURL('**/account.html');
   await p.locator('#email').fill('synthetic@example.invalid');
