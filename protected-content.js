@@ -9,5 +9,12 @@ window.CCPrivateContent=Object.freeze({enabled:ccPrivateMode,async read(path){
  const c=ccPrivateClient ||= window.supabase.createClient('https://xocwzadyaiqqoavdfwtr.supabase.co','sb_publishable_PHdWh-OsGkPZtietctKbBA_SGaXJmbi');
  const {data:s,error:e}=await c.auth.getSession();if(e||!s?.session?.access_token)throw Error('Sign in required');
  const {data:m,error:me}=await c.rpc('cc_membership_status');if(me||!['admin','active'].includes(m))throw Error('Active membership required');
- const r=await fetch('https://xocwzadyaiqqoavdfwtr.supabase.co/storage/v1/object/authenticated/cc-protected-content/'+encodeURIComponent(path),{headers:{Authorization:'Bearer '+s.session.access_token,apikey:'sb_publishable_PHdWh-OsGkPZtietctKbBA_SGaXJmbi'},credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});if(!r.ok)throw Error('Private content unavailable');return r;
+ let course=null;
+ if(m==='active'){
+  const {data,error}=await c.rpc('cc_paid_track');
+  if(error||!/^(wb|cb|ic)([6-9]|1[012])$/.test(data))throw Error('Board and class assignment required');
+  course=data;
+ }
+ const prefix=course?'tracks/'+course+'/':'';
+ const r=await fetch('https://xocwzadyaiqqoavdfwtr.supabase.co/storage/v1/object/authenticated/cc-protected-content/'+prefix+encodeURIComponent(path),{headers:{Authorization:'Bearer '+s.session.access_token,apikey:'sb_publishable_PHdWh-OsGkPZtietctKbBA_SGaXJmbi'},credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});if(!r.ok)throw Error('Private content unavailable');r.ccPaidTrack=course;return r;
 },async script(path){const r=await this.read(path);const url=URL.createObjectURL(new Blob([await r.arrayBuffer()],{type:'text/javascript'}));try{await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=url;s.onload=()=>{s.remove();resolve()};s.onerror=()=>{s.remove();reject(Error('Private script unavailable'))};document.head.append(s)})}finally{URL.revokeObjectURL(url)}}});

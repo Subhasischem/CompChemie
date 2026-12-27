@@ -108,7 +108,7 @@ async function booster(){
  await p.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',r=>r.fulfill({contentType:'application/javascript',body:`
  window.supabase={createClient:()=>({
  auth:{getSession:async()=>({data:{session:${state==='guest'?'null':'{}'}}}),onAuthStateChange(){}},
- rpc:async()=>({data:'${state}'}),
+ rpc:async fn=>({data:fn==='cc_paid_track'?'wb12':'${state}'}),
  from:()=>({select:()=>({eq:(k,id)=>({maybeSingle:async()=>{
    window.reads=(window.reads||0)+1;
    return {data:{items:Array.from({length:10},()=>[id,'Synthetic answer'])}};
@@ -141,6 +141,12 @@ async function booster(){
    await p.locator('#paper').click();await p.locator('#sheet').waitFor();
    assert.equal(await p.locator('#questions p').count(),0);
   }
+ }
+ state='active';
+ for(const other of ['wb10','ic12']){
+  await p.goto(base+'booster.html?track='+other+'&paper=2');
+  await p.locator('#login').waitFor();
+  assert.equal(await p.evaluate(()=>window.reads||0),0);
  }
  assert.deepEqual(errors,[]);
  console.log('PASS: Booster six public tracks, member papers and key separation, denied states, mobile links');

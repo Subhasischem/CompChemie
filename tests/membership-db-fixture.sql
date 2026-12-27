@@ -36,3 +36,52 @@ select set_config('request.jwt.claim.sub','cccccccc-cccc-4ccc-8ccc-cccccccccccc'
 do $fn$ begin if public.cc_membership_status()<>'unverified' then raise exception 'unverified accepted';end if;end $fn$;
 reset role;
 rollback;
+
+-- Simulate broad pre-existing read policies to prove the extra restriction applies.
+create schema storage;
+create table storage.objects(bucket_id text,name text);
+alter table storage.objects enable row level security;
+grant usage on schema storage to authenticated;
+grant select on storage.objects to authenticated;
+create policy legacy on storage.objects for select to authenticated using(true);
+create table public.cc_booster_2027(paper_id text);
+grant select on public.cc_booster_2027 to authenticated;
+create policy legacy on public.cc_booster_2027 for select to authenticated using(true);
+insert into storage.objects select 'cc-protected-content',p from unnest(array['worksheet-engine.html','tracks/cb10/worksheet-engine.html','tracks/cb12/worksheet-engine.html','tracks/ic10/worksheet-engine.html']) p;
+insert into public.cc_booster_2027 values ('cb10-1'),('cb10-2'),('wb10-2'),('cb12-2');
+insert into public.cc_traffic_admins values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+insert into public.cc_memberships(user_id,approved,expires_at) values ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',true,now()+interval '3 days');
+\ir ../supabase/paid-access.sql
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',true);
+do $$ begin
+ assert public.cc_membership_status()='unassigned';
+ assert not exists(select from storage.objects);
+ begin perform public.cc_confirm_payment(auth.uid(),'cb10',false);raise exception 'self assignment';exception when insufficient_privilege then null;end;
+end $$;
+select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',true);
+select public.cc_confirm_payment('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','cb10',true);
+do $$ begin
+ assert (select count(*) from storage.objects)=4;
+ assert (select expires_at from public.cc_paid_list(0) where paid_track='cb10') between now()+interval '2 days' and now()+interval '4 days';
+end $$;
+select set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',true);
+do $$ begin
+ assert public.cc_paid_track()='cb10';
+ assert (select count(*) from public.cc_booster_2027)=2;
+ assert (select name from storage.objects)='tracks/cb10/worksheet-engine.html';
+end $$;
+select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',true);
+select public.cc_confirm_payment('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','ic12',false);
+do $$ begin
+ assert (select expires_at from public.cc_paid_list(0) where paid_track='ic12')>now()+interval '28 days';
+end $$;
+select public.cc_revoke_paid('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
+select set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',true);
+do $$ begin
+ assert public.cc_paid_track() is null;
+ assert not exists(select from public.cc_booster_2027);
+ assert not exists(select from storage.objects);
+end $$;
+rollback;
