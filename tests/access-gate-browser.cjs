@@ -61,7 +61,13 @@ async function landing(){
   assert.equal(await p.locator('#password').inputValue(),'');
   await p.locator('#payment').waitFor();
   assert.match(await p.locator('#payment').innerText(),/₹99 per month/);
-  assert.equal(await p.locator('#upi-link').getAttribute('href'),null);
+  await p.locator('#upi-qr').waitFor();
+  const uri=new URL(await p.locator('#upi-link').getAttribute('href'));
+  assert.equal(uri.searchParams.get('am'),'99.00');
+  assert.equal(uri.searchParams.get('cu'),'INR');
+  assert.equal(uri.searchParams.get('pa'),"9635614109@ibl");
+  await p.reload();
+  await p.locator('#email').fill('synthetic@example.invalid');
   await p.evaluate(()=>window.signupResult={error:{message:'Synthetic failure'}});
   await p.locator('#password').fill('ExampleOnly');
   await p.locator('#password').press('Enter');

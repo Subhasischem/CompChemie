@@ -2,16 +2,18 @@
 (()=>{const $=id=>document.getElementById(id),say=t=>{$('status').textContent=t};
 const registering=new URLSearchParams(location.search).get('mode')==='register';
 $('login').onsubmit=e=>e.preventDefault();
-// Leave both values empty until the receiving account is confirmed.
-const paymentId="", payeeName="";
+// Payment destination from the owner’s PhonePe QR. No student details in the URI.
+const paymentId="9635614109@ibl", payeeName="SUBHASIS DEY";
 function hidePayment(){
   $('payment').hidden=true;
+  $('login-fields').hidden=false;
   $('upi-details').hidden=true;
   $('upi-link').removeAttribute('href');
   $('upi-qr').removeAttribute('src');
 }
 function showPayment(){
   $('payment').hidden=false;
+  $('login-fields').hidden=true;
   $('status').scrollIntoView({block:'start'});
   if(!paymentId || !payeeName || typeof window.qrcode!=='function')return;
   const uri='upi://pay?pa='+encodeURIComponent(paymentId)+'&pn='+encodeURIComponent(payeeName)+'&am=99.00&cu=INR&tn=CompChemie%20membership';
