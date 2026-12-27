@@ -18,4 +18,4 @@ On a signed-out Android phone open the gold banner. Check every board and class,
 
 Check the ₹99 monthly price before registration. Verify that failed registration, ordinary login and recovery never show payment. After a successful test signup, check the inbox reminder and scan the code on another phone. Compare the UPI recipient and ₹99 amount with the same-device link, then cancel before paying. Confirm that the account still needs approval.
 
-Verify one paid board and class on Android. Check course changes, expiry, sign-out and account switching. Test a different class and a different board by direct link. Neither may return protected material. Public Paper 1 remains free.\n
+Verify a Class 10 membership can switch between CBSE, West Bengal and ICSE on Android. Try Class 12 by direct link. Protected questions and solutions must stay hidden. Verify expiry, account switching and sign-out. Paper 1 questions remain public.

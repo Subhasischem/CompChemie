@@ -1,9 +1,13 @@
-# Paid access rollout
+# Class membership
 
-This is a staged change. Do not run the migration until the private content has been classified and staged and all existing paid students can be matched. Unassigned ordinary accounts lose protected access until reviewed. No profile or browser value is proof of payment.
+One ₹99 monthly membership covers one class (6–12) across all boards. Board selection is a study preference. Only a verified administrator can confirm a payment. There is no recurring debit.
 
-1. Test against a private copy of the deployment. Inventory the current bucket policies, existing approvals, expiries and the six learning banks. Back up the database and private assets before cutover.
-2. For each curriculum, prepare reviewed, course-only versions of the original files under cc-protected-content/tracks/<course>/<filename>. Use wb, cb or ic followed by 6 through 12. For example, tracks/cb10/worksheet-engine.html must contain only CBSE Class 10 material. Include all required script and image dependencies. Never copy a mixed original into a course folder. Leave unclassified content unavailable. Administrators use the original paths.
-3. Run supabase/paid-access.sql once in staging. Deploy the matching website. Confirm that unauthenticated users cannot read the bucket, that active students cannot download unscoped originals or another course, and that administrators retain access. Test real offline caches and prior Android clients separately. Existing copies on a device cannot be withdrawn by database policies.
-4. After reviewing every file in a complete course, record the course code in public.cc_reviewed_courses using the database owner account. The payment selector and admin confirmation both require the reviewed entry and matching file inventory. Never approve a course with mixed source banks. In Membership management, check the registered email against your payment records. Select board and class. For an approved paid student choose Assign only to keep expiry. For a new verified payment choose Confirm ₹99 once. This adds one calendar month from the later of current expiry or now. Reassigning replaces the previous course. Revoke removes access. Review the expiry after any network interruption before retrying.
-5. Test all six modules using two student accounts before production rollout. Public Booster Paper 1 questions remain free. Only paid papers and solutions are restricted. Shared links and generic tools are not course banks.
+Apply supabase/class-access.sql after supabase/paid-access.sql. The stored paid_track now contains just the class number. Prior board grants retain their class and expiry. A nonempty board review list blocks the migration until manually reconciled.
+
+Prepare private files in cc-protected-content/classes/<class>/ with the original filenames. For example, classes/10/worksheet-engine.html must contain only Class 10 material for the supported boards. Never copy a mixed bank into a class folder. Review images and scripts as well as question text. Verify all six modules and direct file requests with separate classes. Administrators retain access to originals.
+
+After content review, record the class number as text in public.cc_reviewed_courses.track. The inventory check requires all the top-level JavaScript and HTML filenames. It cannot determine if their contents are suitable. Until review and staging are complete, that class stays unavailable for purchase.
+
+In Membership management choose the student's paid class. Assign only preserves a current approval's expiry. Confirm ₹99 adds a calendar month from today or the later existing expiry. Check the resulting expiry before retrying. Assigning another class replaces the previous class. Revocation blocks private reads. Previously downloaded files cannot be recalled.
+
+Final Exam Booster Paper 1 questions remain free across classes. Protected papers and solutions require the matching class.

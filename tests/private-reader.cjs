@@ -1,8 +1,8 @@
 'use strict';const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');(async()=>{for(const reader of ['protected-content.js','protected-content-v2.js']){
 let track=null;let member='pending',session=null,calls=[];const ctx={window:{supabase:{createClient:()=>({auth:{getSession:async()=>({data:{session}})},rpc:async name=>({data:name==='cc_paid_track'?track:member})})}},location:{search:'?content=public'},URLSearchParams,AbortSignal,document:{readyState:'complete'},fetch:async(u,o)=>{calls.push([u,o]);return {ok:true}}};vm.runInNewContext(fs.readFileSync(reader,'utf8'),ctx);const p=ctx.window.CCPrivateContent;assert.equal(p.enabled,true);await assert.rejects(p.read('../secret'));await assert.rejects(p.read('worksheet-engine.html'));session={access_token:'test-token'};await assert.rejects(p.read('worksheet-engine.html'));assert.equal(calls.length,0);member='active';
-for(track of [null,'bad','cb13','cb10/../wb10'])await assert.rejects(p.read('worksheet-engine.html'));
+for(track of [null,'cb10','5','13','bad','cb13','cb10/../wb10'])await assert.rejects(p.read('worksheet-engine.html'));
 assert.equal(calls.length,0);
-track='cb10';await p.read('worksheet-engine.html');assert.equal(calls.length,1);assert.match(calls[0][0],/storage\/v1\/object\/authenticated\/cc-protected-content\/tracks\/cb10\/worksheet-engine\.html$/);assert.equal(calls[0][1].headers.Authorization,'Bearer test-token');assert.equal(calls[0][1].cache,'no-store');member='revoked';await assert.rejects(p.read('worksheet-engine.html'));assert.equal(calls.length,1);member='admin';
+track='10';await p.read('worksheet-engine.html');assert.equal(calls.length,1);assert.match(calls[0][0],/storage\/v1\/object\/authenticated\/cc-protected-content\/classes\/10\/worksheet-engine\.html$/);assert.equal(calls[0][1].headers.Authorization,'Bearer test-token');assert.equal(calls[0][1].cache,'no-store');member='revoked';await assert.rejects(p.read('worksheet-engine.html'));assert.equal(calls.length,1);member='admin';
 await p.read('worksheet-engine.html');
 assert(calls[1][0].endsWith('/cc-protected-content/worksheet-engine.html'));
 }

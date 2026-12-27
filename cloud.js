@@ -29,14 +29,13 @@ async function showPayment(){
     help.textContent='Registration received. Payments are paused until course materials are ready. Please do not pay yet.';
     return;
   }
-  select.replaceChildren(new Option('Choose a course',''));
+  select.replaceChildren(new Option('Choose a class',''));
   for(const track of courses){
-    if(!/^(cb|ic|wb)([6-9]|1[012])$/.test(track))continue;
-    const board=({cb:'CBSE',wb:'West Bengal',ic:'ICSE / ISC'})[track.slice(0,2)];
-    select.add(new Option(board+' · Class '+track.slice(2),track));
+    if(!/^([6-9]|1[012])$/.test(track))continue;
+    select.add(new Option('Class '+track+' · All boards',track));
   }
   $('course-choice').hidden=false;
-  help.textContent='Select your course to see the ₹99 payment QR. If your course is missing, please do not pay.';
+  help.textContent='Select your class to see the ₹99 payment QR. If your class is missing, please do not pay.';
   select.onchange=()=>{
     $('upi-details').hidden=true;
     $('upi-link').removeAttribute('href');
@@ -47,7 +46,7 @@ async function showPayment(){
 }
 function renderPayment(track){
   if(!paymentId || !payeeName || typeof window.qrcode!=='function')return;
-  const uri='upi://pay?pa='+encodeURIComponent(paymentId)+'&pn='+encodeURIComponent(payeeName)+'&am=99.00&cu=INR&tn=CompChemie%20'+encodeURIComponent(track);
+  const uri='upi://pay?pa='+encodeURIComponent(paymentId)+'&pn='+encodeURIComponent(payeeName)+'&am=99.00&cu=INR&tn=CompChemie%20Class%20'+encodeURIComponent(track);
   try{
     const qr=window.qrcode(0,'M');
     qr.addData(uri);
@@ -80,11 +79,10 @@ function view(){hidePayment(); $('auth').hidden=!!user||recovery;$('profile').hi
 async function load(){if(!user||recovery)return;const id=user.id;const p=check(await client.from('cc_profiles').select('*').eq('user_id',id).maybeSingle());if(user?.id!==id)return;for(const [f,k] of [['name','display_name'],['class','school_class'],['board','board'],['exam','target_exam']])$(f).value=p?.[k]||'';const track=check(await client.rpc('cc_paid_track'));
 if(user?.id!==id||recovery)return;
 $('paid-course').textContent='';
-$('class').disabled=$('board').disabled=!!track;
+$('class').disabled=!!track;
 if(track){
- $('class').value=track.slice(2);
- $('board').value=({wb:'WBBSE',cb:'CBSE',ic:'ICSE/ISC'})[track.slice(0,2)];
- $('paid-course').textContent='Paid access · '+({wb:'West Bengal',cb:'CBSE',ic:'ICSE / ISC'})[track.slice(0,2)]+' · Class '+track.slice(2);
+ $('class').value=track;
+ $('paid-course').textContent='Paid access · Class '+track+' · All boards';
 }
 const b=check(await client.from('cc_learning_backup').select('updated_at').eq('user_id',id).maybeSingle());if(user?.id!==id||recovery)return;$('stamp').textContent=b?'Cloud snapshot: '+new Date(b.updated_at).toLocaleString():'No cloud snapshot yet';say('Signed in. Cloud records are private to your account.')}
 client.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(event==='PASSWORD_RECOVERY')recovery=true;if(event==='SIGNED_OUT')recovery=false;view();if(event==='SIGNED_IN'||event==='INITIAL_SESSION')setTimeout(()=>{if(user&&!recovery)run(load);else if(!recovery)say(registering?'Enter your email and choose a password.':'Sign in to check your membership.')},0)});

@@ -47,40 +47,42 @@ create policy legacy on storage.objects for select to authenticated using(true);
 create table public.cc_booster_2027(paper_id text);
 grant select on public.cc_booster_2027 to authenticated;
 create policy legacy on public.cc_booster_2027 for select to authenticated using(true);
-insert into storage.objects select 'cc-protected-content',p from unnest(array['worksheet-engine.html','tracks/cb10/worksheet-engine.html','tracks/cb12/worksheet-engine.html','tracks/ic10/worksheet-engine.html']) p;
-insert into public.cc_booster_2027 values ('cb10-1'),('cb10-2'),('wb10-2'),('cb12-2');
+insert into storage.objects select 'cc-protected-content',p from unnest(array['worksheet-engine.html','classes/10/worksheet-engine.html','classes/11/worksheet-engine.html','tracks/ic10/worksheet-engine.html']) p;
+insert into public.cc_booster_2027 values ('cb10-1'),('cb10-2'),('wb10-2'),('ic10-3'),('cb12-2');
 insert into public.cc_traffic_admins values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
 insert into public.cc_memberships(user_id,approved,expires_at) values ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',true,now()+interval '3 days');
 \ir ../supabase/paid-access.sql
+\ir ../supabase/class-access.sql
 begin;
-insert into public.cc_reviewed_courses(track) values ('cb10'),('ic12');
+insert into public.cc_reviewed_courses(track) values ('10'),('12');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',true);
 do $$ begin
- assert public.cc_open_courses()=array['cb10'];
+ assert public.cc_open_courses()=array['10'];
  assert public.cc_membership_status()='unassigned';
  assert not exists(select from storage.objects);
- begin perform public.cc_confirm_payment(auth.uid(),'cb10',false);raise exception 'self assignment';exception when insufficient_privilege then null;end;
+ begin perform public.cc_confirm_payment(auth.uid(),'10',false);raise exception 'self assignment';exception when insufficient_privilege then null;end;
 end $$;
 select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',true);
-select public.cc_confirm_payment('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','cb10',true);
+select public.cc_confirm_payment('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','10',true);
 do $$ begin
  assert (select count(*) from storage.objects)=4;
- assert (select expires_at from public.cc_paid_list(0) where paid_track='cb10') between now()+interval '2 days' and now()+interval '4 days';
+ assert (select expires_at from public.cc_paid_list(0) where paid_track='10') between now()+interval '2 days' and now()+interval '4 days';
 end $$;
 select set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',true);
 do $$ begin
- assert public.cc_paid_track()='cb10';
- assert (select count(*) from public.cc_booster_2027)=2;
- assert (select name from storage.objects)='tracks/cb10/worksheet-engine.html';
+ assert public.cc_paid_track()='10';
+ assert (select count(*) from public.cc_booster_2027)=4;
+ assert not exists(select from public.cc_booster_2027 where paper_id like '%12-%');
+ assert (select name from storage.objects)='classes/10/worksheet-engine.html';
 end $$;
 select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',true);
 reset role;
-insert into storage.objects values ('cc-protected-content','tracks/ic12/worksheet-engine.html');
+insert into storage.objects values ('cc-protected-content','classes/12/worksheet-engine.html');
 set local role authenticated;
-select public.cc_confirm_payment('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','ic12',false);
+select public.cc_confirm_payment('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','12',false);
 do $$ begin
- assert (select expires_at from public.cc_paid_list(0) where paid_track='ic12')>now()+interval '28 days';
+ assert (select expires_at from public.cc_paid_list(0) where paid_track='12')>now()+interval '28 days';
 end $$;
 select public.cc_revoke_paid('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
 select set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',true);
