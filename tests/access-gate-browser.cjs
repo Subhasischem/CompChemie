@@ -23,10 +23,10 @@ async function landing(){
    window.supabase={createClient:()=>({auth:{
     getSession:async()=>({data:{session:access==='guest'?null:{user:{id:'qa'}}}}),
     onAuthStateChange(){},
-    signUp:async()=>{calls.push('signup');return {data:{session:null}}},
+    signUp:async()=>{calls.push('signup');return window.signupResult||{data:{user:{identities:[{}]},session:null}}},
     signInWithPassword:async()=>{calls.push('login');return {error:{message:'Synthetic login'}}},
     resetPasswordForEmail:async()=>{calls.push('reset');return {data:{}}}
-   },rpc:async()=>({data:access})})}`
+   },rpc:async name=>({data:name==="cc_open_courses"?(window.courses||["cb10"]):access})})}`
   }));
   await p.goto(base+'membership.html?next=lab.html');
   await p.getByText(/Verify your email and get administrator approval/).waitFor();
@@ -51,12 +51,40 @@ async function landing(){
   assert.match(await p.locator('.download').getAttribute('href'),/android-v1\.7\.9\/CompChemie-Studio-1\.7\.9-release\.apk$/);
   await p.locator('#guest-actions .primary').click();
   await p.waitForURL('**/account.html?mode=register');
+  assert.equal(await p.locator('#payment').isVisible(),false);
+  assert.match(await p.locator('#signup-help').innerText(),/₹99 per month/);
   await p.locator('#email').fill('synthetic@example.invalid');
   await p.locator('#password').fill('ExampleOnly');
   await p.locator('#password').press('Enter');
   await p.getByText(/Check your inbox/).waitFor();
   assert.deepEqual(await p.evaluate(()=>window.calls),['signup']);
   assert.equal(await p.locator('#password').inputValue(),'');
+  await p.locator('#payment').waitFor();
+  assert.match(await p.locator('#payment').innerText(),/₹99 per month/);
+  await p.locator('#payment-course').waitFor();
+  assert.equal(await p.locator('#upi-qr').isVisible(),false);
+  await p.selectOption('#payment-course','cb10');
+  await p.locator('#upi-qr').waitFor();
+  const uri=new URL(await p.locator('#upi-link').getAttribute('href'));
+  assert.equal(uri.searchParams.get('am'),'99.00');
+  assert.equal(uri.searchParams.get('cu'),'INR');
+  assert.equal(uri.searchParams.get('pa'),"9635614109@ibl");
+  await p.reload();
+  await p.locator('#email').fill('synthetic@example.invalid');
+  await p.evaluate(()=>window.signupResult={error:{message:'Synthetic failure'}});
+  await p.locator('#password').fill('ExampleOnly');
+  await p.locator('#password').press('Enter');
+  await p.getByText('Synthetic failure').waitFor();
+  assert.equal(await p.locator('#payment').isVisible(),false);
+  await p.evaluate(()=>window.signupResult={data:{session:null,user:{identities:[]}}});
+  await p.locator('#password').press('Enter');
+  await p.getByText(/Check your inbox/).waitFor();
+  assert.equal(await p.locator('#payment').isVisible(),false);
+  await p.evaluate(()=>{window.courses=[];window.signupResult=null});
+  await p.locator('#password').fill('ExampleOnly');
+  await p.locator('#password').press('Enter');
+  await p.getByText(/Payments are paused/).waitFor();
+  assert.equal(await p.locator('#upi-link').getAttribute('href'),null);
   await p.locator('#switch-account').click();
   await p.waitForURL('**/account.html');
   await p.locator('#email').fill('synthetic@example.invalid');
@@ -88,7 +116,7 @@ async function booster(){
  await p.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',r=>r.fulfill({contentType:'application/javascript',body:`
  window.supabase={createClient:()=>({
  auth:{getSession:async()=>({data:{session:${state==='guest'?'null':'{}'}}}),onAuthStateChange(){}},
- rpc:async()=>({data:'${state}'}),
+ rpc:async fn=>({data:fn==='cc_paid_track'?'wb12':'${state}'}),
  from:()=>({select:()=>({eq:(k,id)=>({maybeSingle:async()=>{
    window.reads=(window.reads||0)+1;
    return {data:{items:Array.from({length:10},()=>[id,'Synthetic answer'])}};
@@ -121,6 +149,12 @@ async function booster(){
    await p.locator('#paper').click();await p.locator('#sheet').waitFor();
    assert.equal(await p.locator('#questions p').count(),0);
   }
+ }
+ state='active';
+ for(const other of ['wb10','ic12']){
+  await p.goto(base+'booster.html?track='+other+'&paper=2');
+  await p.locator('#login').waitFor();
+  assert.equal(await p.evaluate(()=>window.reads||0),0);
  }
  assert.deepEqual(errors,[]);
  console.log('PASS: Booster six public tracks, member papers and key separation, denied states, mobile links');

@@ -13,3 +13,9 @@ Use Next to move from ethanol to water to carbon dioxide and back to ethanol. Us
 ## Final Exam Booster 2027
 
 On a signed-out Android phone open the gold banner. Check every board and class, then print Paper 1 using Save as PDF. Confirm there are ten complete questions without answers. Share the link into a fresh tab and check its board and paper number. Check that Solutions and Paper 2 require approval. With an approved test account verify Paper 2, its key, and that returning to Questions removes the key from print preview. Switch away and back after sign-out and verify the protected sheet stays hidden.
+
+### Monthly membership on Android
+
+Check the ₹99 monthly price before registration. Verify that failed registration, ordinary login and recovery never show payment. After a successful test signup, check the inbox reminder and scan the code on another phone. Compare the UPI recipient and ₹99 amount with the same-device link, then cancel before paying. Confirm that the account still needs approval.
+
+Verify one paid board and class on Android. Check course changes, expiry, sign-out and account switching. Test a different class and a different board by direct link. Neither may return protected material. Public Paper 1 remains free.\n
