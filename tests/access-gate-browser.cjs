@@ -222,6 +222,10 @@ async function weekly(){
  await p.addInitScript(()=>{
  let session={user:{id:'test',email:'test@example.invalid'}};
  window.supabase={createClient:()=>({auth:{onAuthStateChange:f=>{window.eventFn=f;f('INITIAL_SESSION',session)},getSession:async()=>({data:{session}})},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:null})})})}),rpc:async(fn,args)=>{
+ if(fn==='cc_lesson_choices')return {data:[{kind:'teacher',person:'t',mail:'t@example.invalid'},{kind:'student',person:'s',mail:'s@example.invalid'}]};
+ if(fn==='cc_assign_lesson'){window.booking=args;return {data:null}}
+ if(fn==='cc_cancel_lesson'){window.cancelled=args.p_id;return {data:null}}
+ if(fn==='cc_lesson_schedule')return {data:window.cancelled?[]:[{id:'slot',topic:'Atoms',grade:10,starts:'2030-02-01T12:00:00Z',minutes:60,eligible:true,teacher_label:'Chemistry',student_label:'Learner',meet:'https://meet.google.com/abc-defg-hij'}]};
  if(fn==='cc_set_whatsapp')window.saved=args;
  if(fn==='cc_account_portal')return {data:location.hash==='#teacher'?'teacher':'student'};
  if(fn==='cc_teacher_apply_cv')window.form=args;
@@ -232,6 +236,9 @@ async function weekly(){
  }})};
  });
  await p.goto('http://localhost:8765/account.html#weekly');
+ await p.locator('#my-schedule a').waitFor();
+ assert.match(await p.innerText('#my-schedule'),/Atoms/);
+ assert.equal(await p.getAttribute('#my-schedule a','href'),'https://meet.google.com/abc-defg-hij');
  await p.fill('#phone','90000 00001');await p.click('#save-contact');assert.equal(await p.evaluate(()=>window.saved),undefined);
  await p.check('#consent');await p.click('#save-contact');assert.deepEqual(await p.evaluate(()=>window.saved),{p_number:'919000000001',p_consent:true});
  await p.click('#remove-contact');assert.equal(await p.inputValue('#phone'),'');
@@ -271,7 +278,18 @@ async function weekly(){
  assert.equal(teacherUri.searchParams.get('tn'),'CompChemie Teacher annual');
  await p.click('#edit-teacher');assert.equal(await p.getAttribute('#upi-link','href'),null);
  console.log('PASS teacher application, equipment, phone copy, review and payment');
- await p.goto('http://localhost:8765/membership-admin.html');await p.click('summary');
+ await p.goto('http://localhost:8765/membership-admin.html');await p.click('#lessons summary');
+ await p.selectOption('#lesson-grade','10');
+ await p.selectOption('#lesson-teacher','t');await p.selectOption('#lesson-student','s');
+ await p.fill('#lesson-topic','Atoms');await p.fill('#lesson-time','2030-02-01T17:30');
+ p.once('dialog',d=>d.accept());await p.click('#book');
+ await p.getByText(/Session assigned/).waitFor();
+ assert.equal(await p.evaluate(()=>window.booking.p_starts),'2030-02-01T12:00:00.000Z');
+ p.once('dialog',d=>d.accept());await p.click('#lesson-list button');
+ await p.getByText('Session cancelled.').waitFor();
+ assert.equal(await p.evaluate(()=>window.cancelled),'slot');
+ console.log('PASS private student schedule, IST booking and cancellation');
+ await p.click('#invites summary');
  await p.selectOption('#grade','10');await p.fill('#when','2030-02-01T17:30');await p.fill('#meet','https://meet.google.com.evil.invalid/abc-defg-hij');await p.click('#meeting button');assert.equal(await p.locator('#recipients button').count(),0);
  await p.fill('#meet','https://meet.google.com/abc-defg-hij');await p.click('#meeting button');await p.evaluate(()=>window.optout=true);await p.click('#recipients button');assert(!draft);assert.equal(await p.locator('#recipients button').count(),0);
  await p.evaluate(()=>window.optout=false);await p.click('#meeting button');await p.click('#recipients button');await p.waitForTimeout(250);assert.equal(draft.pathname,'/919000000001');assert.match(draft.searchParams.get('text'),/Class 10.*Weekly Chemistry class/);
