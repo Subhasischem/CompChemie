@@ -16,7 +16,8 @@ function hidePayment(){
   $('upi-link').removeAttribute('href');
   $('upi-qr').removeAttribute('src');
 }
-async function showPayment(){
+async function showPayment(existing=''){
+  $('payment-plan').value='';
   const current=++requestNo;
   $('payment').hidden=false;
   $('show-plans').hidden=true;
@@ -33,22 +34,31 @@ async function showPayment(){
   }
   select.replaceChildren(new Option('Choose a class',''));
   for(const track of courses){
+    if(existing&&track!==existing)continue;
     if(!/^([6-9]|1[012])$/.test(track))continue;
     select.add(new Option('Class '+track+' · All boards',track));
   }
+  if(existing){
+    if(select.options.length<2){help.textContent='Renewals are paused for your class. Please do not pay.';return}
+    select.value=existing;
+  }
   $('course-choice').hidden=false;
-  help.textContent='Select your class to see the ₹99 payment QR. If your class is missing, please do not pay.';
-  select.onchange=()=>{
+  help.textContent='Choose your class and plan to see the payment QR. If your class is missing, please do not pay.';
+  select.onchange=$('payment-plan').onchange=()=>{
     $('upi-details').hidden=true;
     $('upi-link').removeAttribute('href');
     $('upi-qr').removeAttribute('src');
     if(!select.value||current!==requestNo){help.textContent='Choose your class to continue.';return}
-    renderPayment(select.value);
+    const plan=$('payment-plan').value;
+    if(!['month','year'].includes(plan)){help.textContent='Select a monthly or annual plan.';return}
+    renderPayment(select.value,plan);
   };
 }
-function renderPayment(track){
+function renderPayment(track,plan){
+  const amount=plan==='year'?'999':'99';
+  const label='₹'+amount+' for one '+plan;
   if(!paymentId || !payeeName || typeof window.qrcode!=='function')return;
-  const uri='upi://pay?pa='+encodeURIComponent(paymentId)+'&pn='+encodeURIComponent(payeeName)+'&am=99.00&cu=INR&tn=CompChemie%20Class%20'+encodeURIComponent(track);
+  const uri='upi://pay?pa='+encodeURIComponent(paymentId)+'&pn='+encodeURIComponent(payeeName)+'&am='+amount+'.00&cu=INR&tn=CompChemie%20Class%20'+encodeURIComponent(track)+'%20'+plan;
   try{
     const qr=window.qrcode(0,'M');
     qr.addData(uri);
@@ -58,7 +68,9 @@ function renderPayment(track){
   $('payee').textContent=payeeName;
   $('upi-id').textContent=paymentId;
   $('upi-link').href=uri;
-  $('payment-help').textContent='Class '+track+' · 5 topics and 25 questions with answers'+(['10','12'].includes(track)?' plus 18 Booster papers with solutions.':'.')+' Scan with another phone or open your UPI app. Verify the payee and ₹99 amount.';
+  $('upi-link').textContent='Open UPI app to pay '+label;
+  $('upi-qr').alt='Scan to pay '+label;
+  $('payment-help').textContent='Class '+track+' · 5 topics and 25 questions with answers'+(['10','12'].includes(track)?' plus 18 Booster papers with solutions.':'.')+' Scan with another phone or open your UPI app. Verify the payee and amount of '+label+'.';
   $('upi-details').hidden=false;
 }
 $('login').addEventListener('input',hidePayment);
@@ -160,11 +172,14 @@ resetShare();
 $('paid-course').textContent='';
 $('class').disabled=!!track;
 if(!track){
+ $('show-plans').textContent='View monthly and annual plans';
  const status=check(await client.rpc('cc_membership_status'));
  if(user?.id!==id||recovery)return;
  $('show-plans').hidden=!['pending','expired'].includes(status)||!$('payment').hidden;
 }
 if(/^([6-9]|1[012])$/.test(track)){
+ $('show-plans').textContent='Renew Class '+track+' · Monthly or annual';
+ $('show-plans').hidden=!$('payment').hidden;
  $('share-preview').textContent='Email · '+user.email+'\nClass · '+track;
  $('share-paid').hidden=false;
  openWeekly();
@@ -200,7 +215,7 @@ $('login').onsubmit=e=>{
 $('submit-account').disabled=false;
 $('reset').onclick=()=>{if(!$('email').reportValidity()||!$('email').value)return;run(async()=>{check(await client.auth.resetPasswordForEmail($('email').value.trim(),{redirectTo:redirect}));say('If the account exists, check your email for the reset link.')})};
 $('newpass').onsubmit=e=>{e.preventDefault();run(async()=>{check(await client.auth.updateUser({password:$('newpassword').value}));$('newpassword').value='';recovery=false;view();await load()})};
-$('show-plans').onclick=()=>{if(user&&!recovery)showPayment()};
+$('show-plans').onclick=()=>{if(user&&!recovery)showPayment($('class').disabled?$('class').value:'')};
 $('logout').onclick=()=>run(async()=>{check(await client.auth.signOut());say('Signed out. Local records remain on this browser.')});
 $('profileform').onsubmit=e=>{e.preventDefault();run(async()=>{if(!user)return;check(await client.from('cc_profiles').upsert({user_id:user.id,display_name:$('name').value.trim(),school_class:$('class').value,board:$('board').value,target_exam:$('exam').value.trim()}));say('Profile saved.')})};
 $('upload').onclick=()=>run(async()=>{if(!user||!confirm('Upload only your own local records? This replaces your previous cloud snapshot.'))return;const payload={};for(const k of keys){const s=localStorage.getItem(k);if(s!==null)payload[k]=JSON.parse(s)}check(await client.from('cc_learning_backup').upsert({user_id:user.id,payload,updated_at:new Date().toISOString()}));await load();say('Cloud snapshot saved.')});

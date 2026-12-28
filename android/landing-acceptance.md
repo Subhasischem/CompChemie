@@ -30,3 +30,6 @@ Verify the revision membership scope is visible before payment. Compare Class 7 
 
 ## Student membership sharing
 After approval open Share paid class details. Check the registered email, class and entered WhatsApp number. Cancel before opening WhatsApp. Confirm that weekly opt-in is unchanged and that pending students cannot share.
+
+## Annual membership
+Select a class and duration. Check the QR and UPI link show ₹99 monthly or ₹999 annually. Verify the amount before confirming the matching term. Check early renewal preserves remaining time.

@@ -67,6 +67,8 @@ async function landing(){
   assert.match(await p.locator('#weekly-welcome').innerText(),/Google Meet link/);
   assert.match(await p.locator('#plan-summary').innerText(),/six older learning modules are excluded/);
   await p.selectOption('#payment-course','7');
+  assert.equal(await p.locator('#upi-qr').isVisible(),false);
+  await p.selectOption('#payment-plan','month');
   assert(!(await p.locator('#payment-help').innerText()).includes('Booster'));
   await p.selectOption('#payment-course','10');
   assert.match(await p.locator('#payment-help').innerText(),/18 Booster papers/);
@@ -75,6 +77,17 @@ async function landing(){
   assert.equal(uri.searchParams.get('am'),'99.00');
   assert.equal(uri.searchParams.get('cu'),'INR');
   assert.equal(uri.searchParams.get('pa'),"9635614109@ibl");
+  const monthlyQR=await p.getAttribute('#upi-qr','src');
+  await p.selectOption('#payment-plan','year');
+  const annual=new URL(await p.getAttribute('#upi-link','href'));
+  assert.equal(annual.searchParams.get('am'),'999.00');
+  assert.equal(annual.searchParams.get('pa'),uri.searchParams.get('pa'));
+  assert.equal(annual.searchParams.get('tn'),'CompChemie Class 10 year');
+  assert.notEqual(await p.getAttribute('#upi-qr','src'),monthlyQR);
+  await p.selectOption('#payment-plan','');
+  assert.equal(await p.getAttribute('#upi-link','href'),null);
+  assert.equal(await p.getAttribute('#upi-qr','src'),null);
+  console.log('PASS monthly and annual payment amounts, QR refresh and reset');
   await p.reload();
   await p.locator('#email').fill('synthetic@example.invalid');
   await p.evaluate(()=>window.signupResult={error:{message:'Synthetic failure'}});
@@ -193,7 +206,7 @@ async function weekly(){
  const p=await b.newPage({serviceWorkers:'block',viewport:{width:360,height:780}});
  p.setDefaultTimeout(10000);
  let draft;
- await p.route('https://wa.me/**',r=>{draft=new URL(r.request().url());return r.abort()});
+ await p.route('https://wa.me/**',r=>{draft=new URL(r.request().url());return r.fulfill({status:204})});
  await p.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',r=>r.fulfill({contentType:'application/javascript',body:''}));
  await p.addInitScript(()=>{
  let session={user:{id:'test',email:'test@example.invalid'}};

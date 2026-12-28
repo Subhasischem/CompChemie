@@ -103,6 +103,7 @@ rollback;
 
 \ir ../supabase/study-offers.sql
 \ir ../supabase/weekly-classes.sql
+\ir ../supabase/annual-membership.sql
 begin;
 insert into public.cc_traffic_admins select 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' where not exists(select from public.cc_traffic_admins);
 insert into public.cc_study_offers(grade) values (7),(8),(10);
@@ -157,5 +158,24 @@ do $check$ begin
  perform set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',true);
  perform public.cc_set_whatsapp(null,false);
  assert public.cc_my_whatsapp() is null;
+end $check$;
+do $check$ begin
+ assert not has_function_privilege('anon','public.cc_confirm_annual(uuid,text)','execute');
+ begin perform public.cc_confirm_annual(auth.uid(),'10');raise exception 'self approval';exception when insufficient_privilege then null;end;
+ perform set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',true);
+ begin perform public.cc_confirm_annual('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','8');raise exception 'unavailable class approved';
+ exception when others then if sqlerrm<>'Class unavailable' then raise;end if;end;
+ perform public.cc_confirm_annual('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','10');
+end $check$;
+reset role;
+do $check$ begin
+ assert exists(select from public.cc_memberships where paid_track='10' and approved and expires_at=((now() at time zone 'Asia/Kolkata')+interval '1 year') at time zone 'Asia/Kolkata');
+end $check$;
+update public.cc_memberships set expires_at='2032-02-29 11:30:00+05:30' where paid_track='10';
+set local role authenticated;
+select public.cc_confirm_annual('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','10');
+reset role;
+do $check$ begin
+ assert exists(select from public.cc_memberships where paid_track='10' and expires_at='2033-02-28 11:30:00+05:30');
 end $check$;
 rollback;
