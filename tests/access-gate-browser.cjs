@@ -206,7 +206,7 @@ async function weekly(){
  const p=await b.newPage({serviceWorkers:'block',viewport:{width:360,height:780}});
  p.setDefaultTimeout(10000);
  let draft;
- await p.route('https://wa.me/**',r=>{draft=new URL(r.request().url());return r.abort()});
+ await p.route('https://wa.me/**',r=>{draft=new URL(r.request().url());return r.fulfill({status:204})});
  await p.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',r=>r.fulfill({contentType:'application/javascript',body:''}));
  await p.addInitScript(()=>{
  let session={user:{id:'test',email:'test@example.invalid'}};
