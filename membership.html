@@ -9,9 +9,9 @@
 <meta name="description" content="Try a chemistry question, explore molecules and discover worksheets, mock tests and virtual experiments for Classes 6–12, NEET, JEE and WBJEE.">
 <meta name="theme-color" content="#08272b">
 <link rel="icon" href="./icon-192.png">
-<link rel="stylesheet" href="./membership.css?v=notices1">
+<link rel="stylesheet" href="./membership.css?v=dashboard1">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script defer src="./membership.js?v=notices1"></script>
+<script defer src="./membership.js?v=dashboard1"></script>
 </head>
 <body class="landing">
 <header><div class="bound top">
@@ -41,6 +41,16 @@ CompChemie</a>
 <a class="secondary-link" href="./account.html?mode=register&amp;role=teacher">Teacher registration</a>
 <a class="secondary-link" href="#preview">Try a sample ↓</a>
 </div>
+<section id="dashboard" hidden aria-labelledby="dash-title">
+<div class="dash-top"><div><p class="kicker" id="dash-track"></p><h1 id="dash-title"></h1></div>
+<button type="button" id="dash-refresh">Refresh dashboard</button></div>
+<div class="dash-grid">
+<div class="dash-card"><h2>Next class</h2><div id="dash-next" aria-live="polite"></div><a id="dash-schedule">All scheduled classes →</a></div>
+<div class="dash-card"><h2>Class history</h2><div id="dash-history"></div><a id="dash-records"></a></div>
+<div class="dash-card" id="dash-term"><h2>Membership</h2><div id="dash-expiry" role="status"></div><a id="dash-renew" hidden>Renew membership →</a></div>
+</div>
+<h2 id="dash-actions"></h2>
+</section>
 <div id="member-links" hidden>
 <a class="secondary-link" id="share-membership" href="./account.html#share-paid" hidden>Share membership details via WhatsApp</a>
 <a class="secondary-link" id="weekly-link" href="./account.html#weekly">Weekly class · WhatsApp settings</a>
@@ -50,6 +60,7 @@ CompChemie</a>
 <a class="secondary-link" id="manage" href="./membership-admin.html" hidden>Manage memberships</a>
 </div>
 <p class="note" id="member-status" role="status" aria-live="polite">Checking membership…</p>
+<a class="primary" id="expired-renew" hidden>Renew membership →</a>
 <button id="member-retry" type="button" hidden>Check access again</button>
 </div>
 <figure class="model" aria-label="Explore molecular structures">

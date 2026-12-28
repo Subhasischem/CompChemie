@@ -375,7 +375,7 @@ async function loadPast(message=''){
 pastClasses.ontoggle=()=>loadPast();
 $('history-refresh').onclick=()=>loadPast();
 function view(){clearPast();pastClasses.open=false;scheduleVersion++;mySchedule.replaceChildren();$('my-lessons').hidden=true;hidePayment();syncContact(); $('auth').hidden=!!user||recovery;$('profile').hidden=true;$('backup').hidden=true;$('recovery').hidden=!recovery;$('identity').textContent=user?.email||'';openWeekly(); }
-async function load(){if(!user||recovery)return;const id=user.id;
+async function load(afterLogin=false){if(!user||recovery)return;const id=user.id;
  let role=check(await client.rpc('cc_account_portal',{p_choose:null}));
  if(user?.id!==id||recovery)return;
  if(role==='choose'){
@@ -396,9 +396,14 @@ async function load(){if(!user||recovery)return;const id=user.id;
  $('profileform').hidden=teacherPage;
  const p=teacherPage?null:check(await client.from('cc_profiles').select('*').eq('user_id',id).maybeSingle());if(user?.id!==id)return;for(const [f,k] of [['name','display_name'],['class','school_class'],['board','board'],['exam','target_exam']])$(f).value=p?.[k]||'';const track=check(await client.rpc('cc_paid_track'));
 if(user?.id!==id||recovery)return;
+if(track&&afterLogin===true&&!location.hash){location.replace('./membership.html');return}
 resetShare();
 $('my-lessons').hidden=!track||role==='admin';
-if(!$('my-lessons').hidden)refreshClasses();
+if(!$('my-lessons').hidden){
+ refreshClasses();
+ if(location.hash==='#class-history'){pastClasses.open=true;pastClasses.scrollIntoView()}
+ else if(location.hash==='#my-lessons')$('my-lessons').scrollIntoView();
+}
 $('paid-course').textContent='';
 $('class').disabled=!!track&&track!=='teacher';
 $('show-plans').dataset.track=track||'';
@@ -409,9 +414,13 @@ if(!track){
  $('show-plans').hidden=teacherPage||!['pending','expired'].includes(status)||!$('payment').hidden;
  $('apply-teacher').hidden=!teacherPage||!['pending','expired'].includes(status);
  if(teacherPage&&!$('apply-teacher').hidden)showPayment('teacher');
+ if(!teacherPage&&status==='expired'&&location.hash==='#renew'){
+  const term=check(await client.rpc('cc_my_term'));
+  if(user?.id===id&&!recovery&&/^([6-9]|1[012])$/.test(term?.track))showPayment(term.track);
+ }
 }
 if(track==='teacher'){
- if(teacherPage)showPayment('teacher');
+ if(teacherPage&&['#renew','#teacher'].includes(location.hash))showPayment('teacher');
  $('paid-course').textContent='Teacher · All classes and teaching tools';
  $('show-plans').textContent='Renew Teacher · ₹999 for one year';
  $('show-plans').hidden=!$('payment').hidden;
@@ -425,6 +434,7 @@ if(track==='teacher'){
  $('share-paid').hidden=false;
  openWeekly();
  $('class').value=track;
+ if(location.hash==='#renew')showPayment(track);
  $('paid-course').textContent='Paid access · Class '+track+' · All boards';
 }
 const b=check(await client.from('cc_learning_backup').select('updated_at').eq('user_id',id).maybeSingle());if(user?.id!==id||recovery)return;$('stamp').textContent=b?'Cloud snapshot: '+new Date(b.updated_at).toLocaleString():'No cloud snapshot yet';say('Signed in. Cloud records are private to your account.')}
@@ -449,7 +459,7 @@ $('login').onsubmit=e=>{
         const d=check(await client.auth.signInWithPassword({email,password}));
         $('password').value='';
         user=d.user||d.session?.user||null;
-        view();await load();
+        view();await load(true);
       }
     }finally{$('submit-account').disabled=false}
   });

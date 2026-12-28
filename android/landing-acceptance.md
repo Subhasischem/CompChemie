@@ -58,3 +58,7 @@ After an assigned lesson ends, check the attendance dashboard in Android Chrome.
 ### Notice board
 
 On Android Chrome check that the latest notice opens below the Booster banner and longer titles wrap at 320 px. Confirm the admin audience selector has no default, expiry uses IST, and the preview names the audience. Test class and teacher notices with synthetic accounts. Verify sign-out clears restricted content, withdrawn notices disappear on refresh and the board hides when empty.
+
+### Member dashboards
+
+On Android Chrome sign in as an active student, then separately as a teacher. Confirm the next session, history, payment links and course tools match the account. Confirm the final seven days show a renewal reminder, expired accounts cannot see class data, and sign-out clears the dashboard. Check contrast and wrapping at 320 and 390 px.
