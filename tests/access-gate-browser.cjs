@@ -157,7 +157,7 @@ async function booster(){
  await p.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',r=>r.fulfill({contentType:'application/javascript',body:`
  window.supabase={createClient:()=>({
  auth:{getSession:async()=>({data:{session:${state==='guest'?'null':'{}'}}}),onAuthStateChange(){}},
- rpc:async fn=>({data:fn==='cc_paid_track'?'12':'${state}'}),
+ rpc:async fn=>({data:fn==='cc_paid_track'?'${state==='teacher'?'teacher':'12'}':'${state==='teacher'?'active':state}'}),
  from:()=>({select:()=>({eq:(k,id)=>({maybeSingle:async()=>{
    window.reads=(window.reads||0)+1;
    return {data:{items:Array.from({length:10},()=>[id,'Synthetic answer'])}};
@@ -203,6 +203,16 @@ async function booster(){
   assert.equal(await p.evaluate(()=>window.reads||0),0);
  }
  assert.deepEqual(errors,[]);
+ state='teacher';
+ for(const id of ['cb10','wb12']){
+  await p.goto(base+'booster.html?track='+id+'&paper=3');
+  await p.locator('#sheet').waitFor();
+  assert.equal(await p.locator('#questions li').first().innerText(),id+'-3');
+  await p.locator('#key').click();
+  await p.locator('#questions p').first().waitFor();
+ }
+ assert.deepEqual(errors,[]);
+ console.log('PASS teacher Booster access across both classes');
  console.log('PASS: Booster six public tracks, member papers and key separation, denied states, mobile links');
  }finally{await b.close()}
 }
