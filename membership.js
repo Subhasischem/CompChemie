@@ -85,7 +85,7 @@ function display(signedIn,approved){
 }
 if(!window.supabase){status.textContent='Account service unavailable. Retry online.';return}const c=window.supabase.createClient('https://xocwzadyaiqqoavdfwtr.supabase.co','sb_publishable_PHdWh-OsGkPZtietctKbBA_SGaXJmbi');const pages=new Set(['index.html','worksheet.html','pyq.html','organic.html','ncert.html','physical.html','exam.html','lab.html','offline.html','ai.html','classroom.html','pwa.html','shared-worksheets.html','share.html']);let rev=0;const next=new URLSearchParams(location.search).get('next');if(pages.has(next)){$('enter').href='./'+next;if(next==='share.html'){try{const h=sessionStorage.getItem('cc-member-share-hash');if(/^#[0-9a-f-]{36}$/i.test(h||''))$('enter').hash=h}catch{}}}
 // Study records stay in memory only for the current verified session.
-let studyRequest=0,studyAdmin=false;
+let teacher=false,studyRequest=0,allGrades=false;
 const panel=$('study'),picker=$('study-grade'),topic=$('study-topic'),studyStatus=$('study-state');
 for(let i=6;i<=12;i++)picker.add(new Option('Class '+i,String(i)));
 function emptyStudy(){
@@ -102,7 +102,7 @@ function emptyStudy(){
 function closeStudy(){
  emptyStudy();
  panel.hidden=true;
- studyAdmin=false;
+ teacher=false;allGrades=false;
  $('study-picker').hidden=true;
 }
 function part(tag,value){
@@ -116,7 +116,7 @@ async function readStudy(){
  studyStatus.textContent='Loading your notes…';
  try{
   let grade=picker.value;
-  if(!studyAdmin){
+  if(!allGrades){
    const result=await c.rpc('cc_paid_track');
    if(request!==studyRequest)return;
    if(result.error||!/^([6-9]|1[012])$/.test(result.data))throw Error();
@@ -151,7 +151,7 @@ async function readStudy(){
 }
 $('study-open').onclick=()=>{
  panel.hidden=false;
- $('study-picker').hidden=!studyAdmin;
+ $('study-picker').hidden=!allGrades;
  readStudy();
  panel.scrollIntoView();
 };
@@ -168,19 +168,26 @@ setInterval(async()=>{
  try{
   const res=await c.rpc('cc_membership_status');
   if(current!==studyRequest)return;
-  if(res.error||res.data!==(studyAdmin?'admin':'active')){load();return}
-  if(!studyAdmin){
+  if(res.error||res.data!==(allGrades&&!teacher?'admin':'active')){load();return}
+  if(!allGrades||teacher){
    const course=await c.rpc('cc_paid_track');
-   if(current===studyRequest&&(course.error||!studyStatus.textContent.startsWith('Class '+course.data+' ·')))load();
+   if(current===studyRequest&&(course.error||(teacher?course.data!=='teacher':!studyStatus.textContent.startsWith('Class '+course.data+' ·'))))load();
   }
  }catch{if(current===studyRequest)closeStudy()}
 },60000);
 
-const clear=()=>{closeStudy();$('share-membership').hidden=true;$('study-booster').hidden=true;$('enter').hidden=true;$('member-links').hidden=true;$('manage').hidden=true;$('guest-actions').hidden=true;$('join').hidden=true};async function load(){const n=++rev;clear();status.textContent='Checking membership…';try{const {data:s,error:e}=await c.auth.getSession();if(n!==rev)return;if(e||!s.session){display(false,false);status.textContent=guestNote;return}display(true,false);const {data,error}=await c.rpc('cc_membership_status');if(n!==rev)return;if(error)throw error;const messages={unassigned:'Ask your administrator to assign your paid class.',admin:'Administrator access confirmed.',active:'Membership active.',pending:'Your account is awaiting administrator approval.',unverified:'Verify your email before requesting access.',revoked:'Your membership has been suspended.',expired:'Your membership has expired.'};status.textContent=messages[data]||'Access unavailable.';if(data==='admin'||data==='active'){studyAdmin=data==='admin';
-if(studyAdmin){$('enter').hidden=false}
+const clear=()=>{closeStudy();$('share-membership').hidden=true;$('study-booster').hidden=true;$('enter').hidden=true;$('member-links').hidden=true;$('manage').hidden=true;$('guest-actions').hidden=true;$('join').hidden=true};async function load(){const n=++rev;clear();status.textContent='Checking membership…';try{const {data:s,error:e}=await c.auth.getSession();if(n!==rev)return;if(e||!s.session){display(false,false);status.textContent=guestNote;return}display(true,false);const {data,error}=await c.rpc('cc_membership_status');if(n!==rev)return;if(error)throw error;const messages={unassigned:'Ask your administrator to assign your paid class.',admin:'Administrator access confirmed.',active:'Membership active.',pending:'Your account is awaiting administrator approval.',unverified:'Verify your email before requesting access.',revoked:'Your membership has been suspended.',expired:'Your membership has expired.'};status.textContent=messages[data]||'Access unavailable.';if(data==='admin'||data==='active'){allGrades=data==='admin';
+if(allGrades){$('enter').hidden=false}
 else{
  const track=await c.rpc('cc_paid_track');
  if(n!==rev)return;
+ if(!track.error&&track.data==='teacher'){
+  teacher=true;allGrades=true;$('share-membership').hidden=false;
+  status.textContent='Teacher membership active · All classes and boards';
+  $('enter').hidden=false;
+  $('study-booster').href='./booster.html';
+  $('study-booster').hidden=false;
+ }else{
  if(track.error||!/^([6-9]|1[012])$/.test(track.data))throw Error();
  const grade=track.data;
  $('share-membership').hidden=false;
@@ -192,5 +199,6 @@ else{
  const full=await c.rpc('cc_open_courses');
  if(n!==rev)return;
  $('enter').hidden=!!full.error||!Array.isArray(full.data)||!full.data.includes(grade);
+ }
 }
 display(true,true);$('member-links').hidden=false;$('manage').hidden=data!=='admin'}}catch(e){if(n!==rev)return;display(false,false);$('member-retry').hidden=false;status.textContent=e.code==='PGRST202'?'Membership database setup required.':'Cannot verify access. Retry online.'}}$('member-retry').onclick=load;c.auth.onAuthStateChange(()=>{rev++;clear();setTimeout(load,0)});load()})();

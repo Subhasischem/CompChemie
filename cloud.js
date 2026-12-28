@@ -38,27 +38,41 @@ async function showPayment(existing=''){
     if(!/^([6-9]|1[012])$/.test(track))continue;
     select.add(new Option('Class '+track+' · All boards',track));
   }
+  if(!existing||existing==='teacher')select.add(new Option('Teacher · All classes','teacher'));
   if(existing){
     if(select.options.length<2){help.textContent='Renewals are paused for your class. Please do not pay.';return}
     select.value=existing;
   }
   $('course-choice').hidden=false;
-  help.textContent='Choose your class and plan to see the payment QR. If your class is missing, please do not pay.';
-  select.onchange=$('payment-plan').onchange=()=>{
+  help.textContent='Choose your class and plan or select Teacher to see the payment QR. If your class is missing, please do not pay.';
+  const duration=$('payment-plan');
+  function setOptions(){
+    const teacher=select.value==='teacher';
+    for(const o of duration.options)o.hidden=o.disabled=teacher!==(o.value==='teacher');
+    duration.value=teacher?'teacher':duration.value==='teacher'?'':duration.value;
+    duration.disabled=teacher;
+  }
+  setOptions();
+  select.onchange=()=>{setOptions();duration.onchange()};
+  duration.onchange=()=>{
     $('upi-details').hidden=true;
     $('upi-link').removeAttribute('href');
     $('upi-qr').removeAttribute('src');
     if(!select.value||current!==requestNo){help.textContent='Choose your class to continue.';return}
     const plan=$('payment-plan').value;
+    if(select.value==='teacher'&&plan==='teacher'){renderPayment('teacher',plan);return}
     if(!['month','year'].includes(plan)){help.textContent='Select a monthly or annual plan.';return}
     renderPayment(select.value,plan);
   };
+  if(existing==='teacher')duration.onchange();
 }
 function renderPayment(track,plan){
-  const amount=plan==='year'?'999':'99';
-  const label='₹'+amount+' for one '+plan;
+  const teacher=plan==='teacher';
+  const amount=teacher||plan==='year'?'999':'99';
+  const label=teacher?'₹999 for one year · Teacher':'₹'+amount+' for one '+plan;
   if(!paymentId || !payeeName || typeof window.qrcode!=='function')return;
-  const uri='upi://pay?pa='+encodeURIComponent(paymentId)+'&pn='+encodeURIComponent(payeeName)+'&am='+amount+'.00&cu=INR&tn=CompChemie%20Class%20'+encodeURIComponent(track)+'%20'+plan;
+  const uri='upi://pay?pa='+encodeURIComponent(paymentId)+'&pn='+encodeURIComponent(payeeName)+'&am='+amount+'.00&cu=INR&tn='+
+    encodeURIComponent(teacher?'CompChemie Teacher annual':'CompChemie Class '+track+' '+plan);
   try{
     const qr=window.qrcode(0,'M');
     qr.addData(uri);
@@ -70,7 +84,7 @@ function renderPayment(track,plan){
   $('upi-link').href=uri;
   $('upi-link').textContent='Open UPI app to pay '+label;
   $('upi-qr').alt='Scan to pay '+label;
-  $('payment-help').textContent='Class '+track+' · 5 topics and 25 questions with answers'+(['10','12'].includes(track)?' plus 18 Booster papers with solutions.':'.')+' Scan with another phone or open your UPI app. Verify the payee and amount of '+label+'.';
+  $('payment-help').textContent=teacher?'Teacher · All classes and teaching tools for one year. Confirm teacher eligibility before paying ₹999. Share your UPI reference and registered email with the administrator.':'Class '+track+' · 5 topics and 25 questions with answers'+(['10','12'].includes(track)?' plus 18 Booster papers with solutions.':'.')+' Scan with another phone or open your UPI app. Verify the payee and amount of '+label+'.';
   $('upi-details').hidden=false;
 }
 $('login').addEventListener('input',hidePayment);
@@ -109,8 +123,8 @@ $('share-form').onsubmit=async e=>{
  try{
   const track=check(await client.rpc('cc_paid_track'));
   if(user?.id!==id||recovery||$('share-paid').hidden)return;
-  if(!user.email||!/^([6-9]|1[012])$/.test(track))throw Error();
-  const message=['CompChemie · My membership details','Email · '+user.email,'WhatsApp · '+phone,'Class · '+track].join('\n');
+  if(!user.email||track!=='teacher'&&!/^([6-9]|1[012])$/.test(track))throw Error();
+  const message=['CompChemie · My membership details','Email · '+user.email,'WhatsApp · '+phone,track==='teacher'?'Teacher · All classes':'Class · '+track].join('\n');
   if(!confirm('Share these details with the CompChemie administrator at +91 96356 14109?\n\n'+message+'\n\nWhatsApp will receive this draft. Tap Send in WhatsApp to deliver it.'))return;
   location.assign('https://wa.me/919635614109?text='+encodeURIComponent(message));
  }catch{status.textContent='Could not verify active membership. Refresh and check your access.'}
@@ -142,7 +156,7 @@ async function contactRequest(mode,number=null){
   $('phone').value=number?'+'+number:'';
   $('consent').checked=false;
   $('remove-contact').hidden=!number;
-  status.textContent=number?'Number saved. Invitations are for active members of your paid class.':mode==='remove'?'Number removed. Invitations stopped.':'No number saved.';
+  status.textContent=number?'Number saved. Active students receive invitations for their class and teachers for all classes.':mode==='remove'?'Number removed. Invitations stopped.':'No number saved.';
  }catch{if(token===sequence)status.textContent='Unable to confirm your settings. Check your email verification and connection, then reload.'}
  finally{if(token===sequence)$('save-contact').disabled=$('remove-contact').disabled=false}
 }
@@ -170,14 +184,22 @@ async function load(){if(!user||recovery)return;const id=user.id;const p=check(a
 if(user?.id!==id||recovery)return;
 resetShare();
 $('paid-course').textContent='';
-$('class').disabled=!!track;
+$('class').disabled=!!track&&track!=='teacher';
+$('show-plans').dataset.track=track||'';
 if(!track){
- $('show-plans').textContent='View monthly and annual plans';
+ $('show-plans').textContent='View student and teacher plans';
  const status=check(await client.rpc('cc_membership_status'));
  if(user?.id!==id||recovery)return;
  $('show-plans').hidden=!['pending','expired'].includes(status)||!$('payment').hidden;
 }
-if(/^([6-9]|1[012])$/.test(track)){
+if(track==='teacher'){
+ $('paid-course').textContent='Teacher · All classes and teaching tools';
+ $('show-plans').textContent='Renew Teacher · ₹999 for one year';
+ $('show-plans').hidden=!$('payment').hidden;
+ $('share-preview').textContent='Email · '+user.email+' · Teacher · All classes';
+ $('share-paid').hidden=false;
+ openWeekly();
+}else if(/^([6-9]|1[012])$/.test(track)){
  $('show-plans').textContent='Renew Class '+track+' · Monthly or annual';
  $('show-plans').hidden=!$('payment').hidden;
  $('share-preview').textContent='Email · '+user.email+'\nClass · '+track;
@@ -215,7 +237,7 @@ $('login').onsubmit=e=>{
 $('submit-account').disabled=false;
 $('reset').onclick=()=>{if(!$('email').reportValidity()||!$('email').value)return;run(async()=>{check(await client.auth.resetPasswordForEmail($('email').value.trim(),{redirectTo:redirect}));say('If the account exists, check your email for the reset link.')})};
 $('newpass').onsubmit=e=>{e.preventDefault();run(async()=>{check(await client.auth.updateUser({password:$('newpassword').value}));$('newpassword').value='';recovery=false;view();await load()})};
-$('show-plans').onclick=()=>{if(user&&!recovery)showPayment($('class').disabled?$('class').value:'')};
+$('show-plans').onclick=()=>{if(user&&!recovery)showPayment($('show-plans').dataset.track||'')};
 $('logout').onclick=()=>run(async()=>{check(await client.auth.signOut());say('Signed out. Local records remain on this browser.')});
 $('profileform').onsubmit=e=>{e.preventDefault();run(async()=>{if(!user)return;check(await client.from('cc_profiles').upsert({user_id:user.id,display_name:$('name').value.trim(),school_class:$('class').value,board:$('board').value,target_exam:$('exam').value.trim()}));say('Profile saved.')})};
 $('upload').onclick=()=>run(async()=>{if(!user||!confirm('Upload only your own local records? This replaces your previous cloud snapshot.'))return;const payload={};for(const k of keys){const s=localStorage.getItem(k);if(s!==null)payload[k]=JSON.parse(s)}check(await client.from('cc_learning_backup').upsert({user_id:user.id,payload,updated_at:new Date().toISOString()}));await load();say('Cloud snapshot saved.')});

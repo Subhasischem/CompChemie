@@ -104,6 +104,7 @@ rollback;
 \ir ../supabase/study-offers.sql
 \ir ../supabase/weekly-classes.sql
 \ir ../supabase/annual-membership.sql
+\ir ../supabase/teacher-membership.sql
 begin;
 insert into public.cc_traffic_admins select 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' where not exists(select from public.cc_traffic_admins);
 insert into public.cc_study_offers(grade) values (7),(8),(10);
@@ -177,5 +178,35 @@ select public.cc_confirm_annual('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','10');
 reset role;
 do $check$ begin
  assert exists(select from public.cc_memberships where paid_track='10' and expires_at='2033-02-28 11:30:00+05:30');
+end $check$;
+set local role authenticated;
+do $check$ declare student uuid:='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'; begin
+ assert not has_function_privilege('anon','public.cc_confirm_teacher(uuid,boolean)','execute');
+ begin perform public.cc_confirm_teacher(student,false);raise exception 'confirmation skipped';exception when insufficient_privilege then null;end;
+ perform public.cc_revoke_paid(student);
+ perform public.cc_confirm_teacher(student,true);
+ perform set_config('request.jwt.claim.sub',student::text,true);
+ assert public.cc_paid_track()='teacher';
+ assert not public.cc_membership_admin();
+ assert (select count(distinct grade) from public.cc_study_units)>=2;
+ assert (select count(*) from public.cc_booster_2027)=18;
+ assert (select name from storage.objects)='worksheet-engine.html';
+ begin perform public.cc_confirm_teacher(student,true);raise exception 'self approval';exception when insufficient_privilege then null;end;
+ begin perform public.cc_class_recipients('10');raise exception 'roster exposed';exception when insufficient_privilege then null;end;
+ perform set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',true);
+ perform public.cc_confirm_teacher(student,true);
+end $check$;
+reset role;
+do $check$ begin
+ assert exists(select from public.cc_memberships where paid_track='teacher' and expires_at>now()+interval '729 days');
+end $check$;
+update public.cc_memberships set expires_at=now()-interval '1 second' where paid_track='teacher';
+set local role authenticated;
+select set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',true);
+do $check$ begin
+ assert public.cc_paid_track() is null;
+ assert not exists(select from storage.objects);
+ assert not exists(select from public.cc_study_units);
+ assert not exists(select from public.cc_booster_2027);
 end $check$;
 rollback;

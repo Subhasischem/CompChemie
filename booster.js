@@ -102,7 +102,7 @@ async function privatePaper(id){
  if(!['active','admin'].includes(status)){return null}
  if(status==='active'){
   const {data:course,error:courseError}=await client.rpc('cc_paid_track');
-  if(courseError||!course||course!==id.split('-')[0].slice(2))return null;
+  if(courseError||!course||course!=='teacher'&&course!==id.split('-')[0].slice(2))return null;
  }
  const {data,error}=await client.from('cc_booster_2027').select('items').eq('paper_id',id).maybeSingle();
  if(error||!Array.isArray(data?.items)||data.items.length!==10||

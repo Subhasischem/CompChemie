@@ -33,3 +33,6 @@ After approval open Share paid class details. Check the registered email, class 
 
 ## Annual membership
 Select a class and duration. Check the QR and UPI link show ₹99 monthly or ₹999 annually. Verify the amount before confirming the matching term. Check early renewal preserves remaining time.
+
+## Teacher annual plan
+Select Teacher and verify ₹999 with the Teacher annual note. Check that switching to a student class clears the teacher payment link. Verify teacher eligibility and payment before approving. Check classes 6 and 12, both Booster levels and the teaching workspace. Membership management must stay hidden.
