@@ -44,7 +44,84 @@ $('meeting').onsubmit=async e=>{
   }
  }catch{if(ticket===version)notice.textContent='Unable to load recipients. Check administrator access.'}
 };
-function clear(){invalidate();rows.replaceChildren();$('members').hidden=true}async function load(){const n=++rev;clear();status.textContent='Checking administrator access…';try{const {data:s,error:e}=await c.auth.getSession();if(n!==rev)return;if(e||!s.session){status.textContent='Sign in first.';return}const list=await c.rpc('cc_study_classes');
+const booking=$('booking'),gradeInput=$('lesson-grade'),teacher=$('lesson-teacher'),student=$('lesson-student');
+const feedback=$('booking-status'),schedule=$('lesson-list');
+const timeLabel=value=>new Date(value).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'})+' IST';
+let choiceId=0,scheduleId=0,saving=false;
+function clearChoices(){
+ choiceId++;
+ for(const select of [teacher,student]){
+  select.replaceChildren(new Option(select===teacher?'Choose teacher':'Choose student',''));select.disabled=true;
+ }
+ $('book').disabled=true;
+}
+gradeInput.onchange=async()=>{
+ clearChoices();feedback.textContent='';
+ if(!gradeInput.value)return;
+ const ticket=choiceId;
+ feedback.textContent='Checking active memberships…';
+ try{
+  const {data,error}=await c.rpc('cc_lesson_choices',{p_grade:Number(gradeInput.value)});
+  if(ticket!==choiceId)return;
+  if(error||!Array.isArray(data))throw Error();
+  for(const person of data){
+   const select=person.kind==='teacher'?teacher:student;
+   select.add(new Option([person.mail,person.description].filter(Boolean).join(' · '),person.person));
+   select.disabled=false;
+  }
+  $('book').disabled=teacher.disabled||student.disabled||saving;
+  feedback.textContent=[teacher.disabled?'No eligible teachers for this class.':'',student.disabled?'No active students in this class.':''].join(' ').trim();
+ }catch{if(ticket===choiceId)feedback.textContent='Could not load accounts. Choose the class again.'}
+};
+async function listLessons(){
+ const ticket=++scheduleId;
+ schedule.textContent='Checking schedule…';
+ try{
+  const {data,error}=await c.rpc('cc_lesson_schedule');
+  if(ticket!==scheduleId)return;
+  if(error||!Array.isArray(data))throw Error();
+  schedule.textContent=data.length?'':'No scheduled sessions.';
+  for(const item of data){
+   const row=el('div','','member-row'),cancel=el('button','Cancel session','danger');
+   const title='Class '+item.grade+' · '+item.topic+' · '+timeLabel(item.starts)+' · '+item.minutes+' min';
+   row.append(el('strong',title),el('p','Teacher · '+item.teacher_label),el('p','Student · '+item.student_label));
+   if(!item.eligible)row.append(el('p','Unavailable to participants. Check eligibility or cancel this session.'));
+   if(item.meet)row.append(el('p',item.meet));
+   row.append(cancel);schedule.append(row);
+   cancel.onclick=async()=>{
+    if(ticket!==scheduleId||!confirm('Cancel '+title+' for '+item.student_label+'?'))return;
+    cancel.disabled=true;
+    try{
+     const r=await c.rpc('cc_cancel_lesson',{p_id:item.id});
+     if(ticket!==scheduleId)return;
+     if(r.error)throw Error();
+     feedback.textContent='Session cancelled.';await listLessons();
+    }catch{if(ticket===scheduleId){cancel.disabled=false;feedback.textContent='Unable to cancel. Refresh the schedule.'}}
+   };
+  }
+ }catch{if(ticket===scheduleId)schedule.textContent='Could not load sessions. Refresh to try again.'}
+}
+$('reload-lessons').onclick=listLessons;
+$('lessons').ontoggle=()=>{if($('lessons').open)listLessons()};
+booking.onsubmit=async e=>{
+ e.preventDefault();
+ if(saving||$('book').disabled)return;
+ const start=new Date($('lesson-time').value+'+05:30'),meet=$('lesson-meet').value.trim();
+ if(!(start>Date.now())||!$('lesson-topic').value.trim()||(meet&&!/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(meet))){
+  feedback.textContent='Enter a topic, a future time in India and a valid Google Meet URL or leave the link blank.';return;
+ }
+ const args={p_grade:Number(gradeInput.value),p_teacher:teacher.value,p_student:student.value,p_topic:$('lesson-topic').value.trim(),p_starts:start.toISOString(),p_minutes:Number($('lesson-minutes').value),p_meet:meet};
+ if(!confirm('Assign '+teacher.selectedOptions[0].text+' to '+student.selectedOptions[0].text+' for Class '+args.p_grade+' on '+timeLabel(start)+'?'))return;
+ const ticket=rev;saving=true;$('book').disabled=true;feedback.textContent='Saving session…';
+ try{
+  const {error}=await c.rpc('cc_assign_lesson',args);
+  if(ticket!==rev)return;
+  if(error){feedback.textContent=/^(Teacher or student|Both memberships|Choose a future)/.test(error.message)?error.message:'Unable to assign. Refresh the schedule before retrying.';return}
+  booking.reset();clearChoices();feedback.textContent='Session assigned. Both participants can see it in My account.';await listLessons();
+ }catch{if(ticket===rev)feedback.textContent='Check the schedule before retrying.'}
+ finally{saving=false;$('book').disabled=teacher.disabled||student.disabled}
+};
+function clear(){invalidate();clearChoices();booking.reset();scheduleId++;schedule.replaceChildren();feedback.textContent='';rows.replaceChildren();$('members').hidden=true}async function load(){const n=++rev;clear();status.textContent='Checking administrator access…';try{const {data:s,error:e}=await c.auth.getSession();if(n!==rev)return;if(e||!s.session){status.textContent='Sign in first.';return}const list=await c.rpc('cc_study_classes');
 if(list.error||!Array.isArray(list.data))throw list.error||new Error();
 const {data,error}=await c.rpc('cc_paid_list',{p_offset:offset});if(n!==rev)return;if(error)throw error;
 const result=await c.rpc('cc_teacher_applicants',{p_ids:data.map(u=>u.user_id)});
@@ -149,4 +226,4 @@ async function set(mode){
  finally{busy=false}
 }
 keep.onclick=()=>set('keep');pay.onclick=()=>set('pay');annual.onclick=()=>set('annual');revoke.onclick=()=>set('revoke');
-actions.append(grade,keep,pay,annual,revoke);d.append(actions)}rows.append(d)}$('prev').disabled=offset===0;$('next').disabled=data.length<100;$('members').hidden=false;status.textContent=(result.error?'Teacher applications unavailable. Refresh. ':'')+'Administrator verified · '+data.length+' accounts shown. Classes ready for payment · '+(list.data.join(', ')||'None. Check the study sets and offer settings.')}catch(e){if(n===rev)status.textContent=e.code==='42501'?'Administrator access required.':e.code==='PGRST202'?'Membership migration required.':'Unable to load memberships.'}}$('refresh').onclick=load;$('prev').onclick=()=>{offset=Math.max(0,offset-100);load()};$('next').onclick=()=>{offset+=100;load()};let owner=null;c.auth.onAuthStateChange((event,session)=>{const id=session?.user?.id;if(!id||id!==owner)$('meeting').reset();owner=id;rev++;clear();offset=0;setTimeout(load,0)});load()})();
+actions.append(grade,keep,pay,annual,revoke);d.append(actions)}rows.append(d)}$('prev').disabled=offset===0;$('next').disabled=data.length<100;$('members').hidden=false;if($('lessons').open)listLessons();status.textContent=(result.error?'Teacher applications unavailable. Refresh. ':'')+'Administrator verified · '+data.length+' accounts shown. Classes ready for payment · '+(list.data.join(', ')||'None. Check the study sets and offer settings.')}catch(e){if(n===rev)status.textContent=e.code==='42501'?'Administrator access required.':e.code==='PGRST202'?'Membership migration required.':'Unable to load memberships.'}}$('refresh').onclick=load;$('prev').onclick=()=>{offset=Math.max(0,offset-100);load()};$('next').onclick=()=>{offset+=100;load()};let owner=null;c.auth.onAuthStateChange((event,session)=>{const id=session?.user?.id;if(!id||id!==owner)$('meeting').reset();owner=id;rev++;clear();offset=0;setTimeout(load,0)});load()})();
