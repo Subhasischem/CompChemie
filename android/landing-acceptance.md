@@ -35,7 +35,7 @@ After approval open Share paid class details. Check the registered email, class 
 Select a class and duration. Check the QR and UPI link show ₹99 monthly or ₹999 annually. Verify the amount before confirming the matching term. Check early renewal preserves remaining time.
 
 ## Teacher annual plan
-Select Teacher, complete the application and wait for administrator review. After eligibility approval verify ₹999 with the Teacher annual note. Check that switching to a student class clears the teacher payment link. Verify teacher eligibility and payment before approving. Check classes 6 and 12, both Booster levels and the teaching workspace. Membership management must stay hidden.
+Sign in through Teacher, attach a CV, complete the application and wait for administrator review. After eligibility approval verify ₹999 with the Teacher annual note. Check that no student class payment option appears in the teacher portal. Verify teacher eligibility and payment before approving. Check classes 6 and 12, both Booster levels and the teaching workspace. Membership management must stay hidden.
 
 ## Teacher applications
 Verify that signed-out users must sign in. Test multiple classes and devices, separate numbers and copying the calling number. Review the application in the admin panel. Confirm eligibility alone does not activate membership. Check a resubmission requires another review.
