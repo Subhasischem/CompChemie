@@ -171,7 +171,55 @@ async function loadRecords(message=''){
 $('record-search').oninput=renderRecords;$('record-filter').onchange=renderRecords;
 $('record-refresh').onclick=()=>loadRecords();
 records.ontoggle=()=>{if(records.open)loadRecords();else clearRecords()};
-function clear(){clearRecords();$('record-search').value='';$('record-filter').value='';invalidate();clearChoices();booking.reset();scheduleId++;schedule.replaceChildren();feedback.textContent='';rows.replaceChildren();$('members').hidden=true}async function load(){const n=++rev;clear();status.textContent='Checking administrator access…';try{const {data:s,error:e}=await c.auth.getSession();if(n!==rev)return;if(e||!s.session){status.textContent='Sign in first.';return}const list=await c.rpc('cc_study_classes');
+const noticePanel=$('notice-admin'),published=$('published'),noticeForm=$('post-notice'),noticeResult=$('notice-result');
+let noticeRev=0;
+function clearPublished(){noticeRev++;published.replaceChildren();noticeResult.textContent=''}
+const audienceLabel=v=>v==='public'?'Public · everyone':v==='teacher'?'Active teachers':'Active students · Class '+v;
+async function loadPublished(message=''){
+ clearPublished();const ticket=noticeRev;
+ noticeResult.textContent=message+' Checking published notices…';
+ try{
+  const {data,error}=await c.rpc('cc_visible_notices');
+  if(ticket!==noticeRev)return;
+  if(error||!Array.isArray(data))throw Error();
+  noticeResult.textContent=message+' '+data.length+' published.';
+  for(const x of data){
+   const row=el('article','','member-row'),withdraw=el('button','Withdraw notice','danger');
+   row.append(el('strong',x.title),el('small',audienceLabel(x.audience)+' · '+timeLabel(x.posted_at)+(x.expires_at?' · Until '+timeLabel(x.expires_at):'')),el('p',x.body,'notice-text'),withdraw);
+   published.append(row);
+   withdraw.onclick=async()=>{
+    if(ticket!==noticeRev||!confirm('Withdraw “'+x.title+'” from '+audienceLabel(x.audience)+'?'))return;
+    withdraw.disabled=true;
+    try{
+     const r=await c.rpc('cc_withdraw_notice',{p_id:x.id});
+     if(ticket!==noticeRev)return;
+     if(r.error)throw Error();
+     await loadPublished('Notice withdrawn.');
+    }catch{if(ticket===noticeRev){withdraw.disabled=false;noticeResult.textContent='Could not withdraw. Refresh the list.'}}
+   };
+  }
+ }catch{if(ticket===noticeRev)noticeResult.textContent=message+' Could not load notices. Refresh to retry.'}
+}
+noticePanel.ontoggle=()=>{if(noticePanel.open)loadPublished();else clearPublished()};
+$('reload-notices').onclick=()=>loadPublished();
+noticeForm.onsubmit=async e=>{
+ e.preventDefault();
+ const submit=$('publish-notice'),ticket=rev;
+ if(submit.disabled)return;
+ const audience=$('audience').value,title=$('notice-title').value.trim(),body=$('notice-body').value.trim();
+ const value=$('notice-expiry').value,expiry=value?new Date(value+'+05:30'):null;
+ if(!audience||!title||!body||expiry&&!(expiry>Date.now())){noticeResult.textContent='Choose an audience, enter a title and message, and use a future expiry or leave it blank.';return}
+ if(!confirm('Publish to '+audienceLabel(audience)+'?\n\n'+title+'\n'+body+(expiry?'\nUntil '+timeLabel(expiry):'\nNo expiry')))return;
+ submit.disabled=true;
+ try{
+  const r=await c.rpc('cc_post_notice',{p_audience:audience,p_title:title,p_body:body,p_expiry:expiry?expiry.toISOString():null});
+  if(ticket!==rev)return;
+  if(r.error)throw Error();
+  noticeForm.reset();await loadPublished('Notice published.');
+ }catch{if(ticket===rev)noticeResult.textContent='Could not confirm publication. Refresh before retrying.'}
+ finally{submit.disabled=false}
+};
+function clear(){clearPublished();noticeForm.reset();clearRecords();$('record-search').value='';$('record-filter').value='';invalidate();clearChoices();booking.reset();scheduleId++;schedule.replaceChildren();feedback.textContent='';rows.replaceChildren();$('members').hidden=true}async function load(){const n=++rev;clear();status.textContent='Checking administrator access…';try{const {data:s,error:e}=await c.auth.getSession();if(n!==rev)return;if(e||!s.session){status.textContent='Sign in first.';return}const list=await c.rpc('cc_study_classes');
 if(list.error||!Array.isArray(list.data))throw list.error||new Error();
 const {data,error}=await c.rpc('cc_paid_list',{p_offset:offset});if(n!==rev)return;if(error)throw error;
 const result=await c.rpc('cc_teacher_applicants',{p_ids:data.map(u=>u.user_id)});
@@ -276,4 +324,4 @@ async function set(mode){
  finally{busy=false}
 }
 keep.onclick=()=>set('keep');pay.onclick=()=>set('pay');annual.onclick=()=>set('annual');revoke.onclick=()=>set('revoke');
-actions.append(grade,keep,pay,annual,revoke);d.append(actions)}rows.append(d)}$('prev').disabled=offset===0;$('next').disabled=data.length<100;$('members').hidden=false;if($('lessons').open)listLessons();if(records.open)loadRecords();status.textContent=(result.error?'Teacher applications unavailable. Refresh. ':'')+'Administrator verified · '+data.length+' accounts shown. Classes ready for payment · '+(list.data.join(', ')||'None. Check the study sets and offer settings.')}catch(e){if(n===rev)status.textContent=e.code==='42501'?'Administrator access required.':e.code==='PGRST202'?'Membership migration required.':'Unable to load memberships.'}}$('refresh').onclick=load;$('prev').onclick=()=>{offset=Math.max(0,offset-100);load()};$('next').onclick=()=>{offset+=100;load()};let owner=null;c.auth.onAuthStateChange((event,session)=>{const id=session?.user?.id;if(!id||id!==owner)$('meeting').reset();owner=id;rev++;clear();offset=0;setTimeout(load,0)});load()})();
+actions.append(grade,keep,pay,annual,revoke);d.append(actions)}rows.append(d)}$('prev').disabled=offset===0;$('next').disabled=data.length<100;$('members').hidden=false;if($('lessons').open)listLessons();if(records.open)loadRecords();if(noticePanel.open)loadPublished();status.textContent=(result.error?'Teacher applications unavailable. Refresh. ':'')+'Administrator verified · '+data.length+' accounts shown. Classes ready for payment · '+(list.data.join(', ')||'None. Check the study sets and offer settings.')}catch(e){if(n===rev)status.textContent=e.code==='42501'?'Administrator access required.':e.code==='PGRST202'?'Membership migration required.':'Unable to load memberships.'}}$('refresh').onclick=load;$('prev').onclick=()=>{offset=Math.max(0,offset-100);load()};$('next').onclick=()=>{offset+=100;load()};let owner=null;c.auth.onAuthStateChange((event,session)=>{const id=session?.user?.id;if(!id||id!==owner)$('meeting').reset();owner=id;rev++;clear();offset=0;setTimeout(load,0)});load()})();
