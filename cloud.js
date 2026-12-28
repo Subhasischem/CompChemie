@@ -6,6 +6,7 @@ $('login').onsubmit=e=>e.preventDefault();
 const paymentId="9635614109@ibl", payeeName="SUBHASIS DEY";
 let requestNo=0;
 function hidePayment(){
+  clearApplication();$('apply-teacher').hidden=true;
   $('show-plans').hidden=true;
   requestNo++;
   $('course-choice').hidden=true;
@@ -17,6 +18,7 @@ function hidePayment(){
   $('upi-qr').removeAttribute('src');
 }
 async function showPayment(existing=''){
+  clearApplication();clearQR();$('course-choice').hidden=true;
   $('payment-plan').value='';
   const current=++requestNo;
   $('payment').hidden=false;
@@ -55,12 +57,13 @@ async function showPayment(existing=''){
   setOptions();
   select.onchange=()=>{setOptions();duration.onchange()};
   duration.onchange=()=>{
+    clearApplication();
     $('upi-details').hidden=true;
     $('upi-link').removeAttribute('href');
     $('upi-qr').removeAttribute('src');
     if(!select.value||current!==requestNo){help.textContent='Choose your class to continue.';return}
     const plan=$('payment-plan').value;
-    if(select.value==='teacher'&&plan==='teacher'){renderPayment('teacher',plan);return}
+    if(select.value==='teacher'){if(plan==='teacher')application();return}
     if(!['month','year'].includes(plan)){help.textContent='Select a monthly or annual plan.';return}
     renderPayment(select.value,plan);
   };
@@ -84,7 +87,7 @@ function renderPayment(track,plan){
   $('upi-link').href=uri;
   $('upi-link').textContent='Open UPI app to pay '+label;
   $('upi-qr').alt='Scan to pay '+label;
-  $('payment-help').textContent=teacher?'Teacher · All classes and teaching tools for one year. Confirm teacher eligibility before paying ₹999. Share your UPI reference and registered email with the administrator.':'Class '+track+' · 5 topics and 25 questions with answers'+(['10','12'].includes(track)?' plus 18 Booster papers with solutions.':'.')+' Scan with another phone or open your UPI app. Verify the payee and amount of '+label+'.';
+  $('payment-help').textContent=teacher?'Teacher · All classes and teaching tools for one year. Eligibility approved. Pay ₹999 only once for this term. Share your UPI reference and registered email with the administrator.':'Class '+track+' · 5 topics and 25 questions with answers'+(['10','12'].includes(track)?' plus 18 Booster papers with solutions.':'.')+' Scan with another phone or open your UPI app. Verify the payee and amount of '+label+'.';
   $('upi-details').hidden=false;
 }
 $('login').addEventListener('input',hidePayment);
@@ -103,6 +106,95 @@ const redirect=new URL('./account.html',location.href).href.split('#')[0].split(
 const keys=['cc-premium-history-v1','cc-premium-bookmarks-v1','cc-pro-goal-v1','cc-saved'];let user=null,busy=false,recovery=false;
 const check=r=>{if(r.error)throw r.error;return r.data};
 const run=async fn=>{if(busy)return;busy=true;try{await fn()}catch(e){say(e.message||'Request failed. Try online again.')}finally{busy=false}};
+let applicationVersion=0;
+const teacherForm=$('teacher-form'),teacherState=$('application-state');
+function clearApplication(){
+ ++applicationVersion;
+ teacherForm.reset();
+ $('teacher-wa').readOnly=false;
+ $('teacher-fields').disabled=false;
+ teacherState.textContent='';
+ for(const id of ['application','teacher-form','teacher-login','edit-teacher','refresh-teacher'])$(id).hidden=true;
+}
+function clearQR(){
+ $('upi-details').hidden=true;
+ $('upi-link').removeAttribute('href');
+ $('upi-qr').removeAttribute('src');
+}
+function copyCalling(){
+ $('teacher-wa').readOnly=$('same-phone').checked;
+ if($('same-phone').checked)$('teacher-wa').value=$('calling').value;
+}
+$('same-phone').onchange=copyCalling;
+$('calling').oninput=copyCalling;
+function teacherPhone(id){
+ let value=$(id).value.replace(/[ ()-]/g,'');
+ if(/^[6-9]\d{9}$/.test(value))value='+91'+value;
+ return /^\+[1-9]\d{7,14}$/.test(value)&&(!value.startsWith('+91')||/^\+91[6-9]\d{9}$/.test(value))?value.slice(1):null;
+}
+function selected(name){
+ return Array.from(teacherForm.querySelectorAll('input[name="'+name+'"]:checked'),e=>e.value);
+}
+async function application(){
+ clearQR();clearApplication();
+ const version=applicationVersion;
+ $('application').hidden=false;
+ $('payment-help').textContent='Teacher · ₹999 per year. Approval of your application comes before payment.';
+ if(!user||recovery){
+  teacherState.textContent='Verify your email, then sign in to provide your teaching details.';
+  $('teacher-login').hidden=false;return;
+ }
+ teacherState.textContent='Checking application…';
+ try{
+  const a=check(await client.rpc('cc_teacher_application',{p_user:user.id}));
+  if(version!==applicationVersion)return;
+  if(!a){
+   teacherState.textContent='Complete all fields. You may list more than one subject or board.';
+   teacherForm.hidden=false;return;
+  }
+  $('expertise').value=a.expertise;$('boards').value=a.boards;
+  $('calling').value='+'+a.calling;$('teacher-wa').value='+'+a.whatsapp;
+  for(const e of teacherForm.querySelectorAll('input[name]'))e.checked=a[e.name].map(String).includes(e.value);
+  $('edit-teacher').hidden=false;
+  if(a.reviewed_at){
+   teacherState.textContent='Application approved. Verify the payee and amount before paying.';
+   renderPayment('teacher','teacher');
+  }else{
+   teacherState.textContent='Submitted for administrator review. Please wait for approval before paying.';
+   $('refresh-teacher').hidden=false;
+  }
+ }catch{
+  if(version===applicationVersion){teacherState.textContent='Could not check application. Retry after signing in.';$('refresh-teacher').hidden=false}
+ }
+}
+$('refresh-teacher').onclick=application;
+$('edit-teacher').onclick=()=>{
+ clearQR();$('edit-teacher').hidden=true;$('refresh-teacher').hidden=true;
+ $('payment-help').textContent='Editing your teacher application';
+ teacherState.textContent='Resubmitting requires a new review before your next payment.';
+ teacherForm.hidden=false;
+};
+$('teacher-ready').required=true;
+teacherForm.onsubmit=async e=>{
+ e.preventDefault();
+ if(!user||recovery||teacherForm.hidden||$('teacher-fields').disabled)return;
+ const version=applicationVersion;
+ const grades=selected('grades').map(Number),devices=selected('devices');
+ const calling=teacherPhone('calling'),wa=teacherPhone('teacher-wa');
+ if(!grades.length||!devices.length||!calling||!wa||!$('teacher-ready').checked){
+  teacherState.textContent='Select at least one class and device, enter both valid numbers and confirm online teaching readiness.';
+  teacherState.scrollIntoView();return;
+ }
+ $('teacher-fields').disabled=true;
+ try{
+  check(await client.rpc('cc_teacher_apply',{p_expertise:$('expertise').value.trim(),p_boards:$('boards').value.trim(),p_grades:grades,p_devices:devices,p_calling:calling,p_whatsapp:wa,p_ready:true}));
+  if(version===applicationVersion)await application();
+ }catch{
+  if(version===applicationVersion){$('teacher-fields').disabled=false;teacherState.textContent='Application could not be saved. Check all fields and your connection.'}
+ }
+ if(!$('application').hidden)teacherState.scrollIntoView();
+};
+$('apply-teacher').onclick=()=>showPayment('teacher');
 function resetShare(){
  $('share-paid').hidden=true;
  $('share-paid').open=false;
@@ -191,8 +283,11 @@ if(!track){
  const status=check(await client.rpc('cc_membership_status'));
  if(user?.id!==id||recovery)return;
  $('show-plans').hidden=!['pending','expired'].includes(status)||!$('payment').hidden;
+ $('apply-teacher').hidden=!['pending','expired'].includes(status);
+ if(location.hash==='#teacher'&&!$('apply-teacher').hidden)showPayment('teacher');
 }
 if(track==='teacher'){
+ if(location.hash==='#teacher')showPayment('teacher');
  $('paid-course').textContent='Teacher · All classes and teaching tools';
  $('show-plans').textContent='Renew Teacher · ₹999 for one year';
  $('show-plans').hidden=!$('payment').hidden;

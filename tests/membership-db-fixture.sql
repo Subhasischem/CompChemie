@@ -105,6 +105,7 @@ rollback;
 \ir ../supabase/weekly-classes.sql
 \ir ../supabase/annual-membership.sql
 \ir ../supabase/teacher-membership.sql
+\ir ../supabase/teacher-application.sql
 begin;
 insert into public.cc_traffic_admins select 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' where not exists(select from public.cc_traffic_admins);
 insert into public.cc_study_offers(grade) values (7),(8),(10);
@@ -184,6 +185,24 @@ do $check$ declare student uuid:='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'; begin
  assert not has_function_privilege('anon','public.cc_confirm_teacher(uuid,boolean)','execute');
  begin perform public.cc_confirm_teacher(student,false);raise exception 'confirmation skipped';exception when insufficient_privilege then null;end;
  perform public.cc_revoke_paid(student);
+ begin perform public.cc_confirm_teacher(student,true);raise exception 'missing form';exception when others then if sqlerrm<>'Reviewed application required' then raise;end if;end;
+ assert not has_table_privilege('authenticated','public.cc_teacher_applications','select');
+ assert not has_function_privilege('anon','public.cc_teacher_application(uuid)','execute');
+end $check$;
+reset role;
+update public.cc_memberships set approved=true,expires_at=now()-interval '1 day' where user_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+set local role authenticated;
+do $check$ declare student uuid:='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'; admin_id uuid:='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'; begin
+ perform set_config('request.jwt.claim.sub',student::text,true);
+ begin perform public.cc_teacher_apply('Chemistry','CBSE',array[7],array[]::text[],'919000000001','919000000002',true);raise exception 'missing devices';exception when check_violation then null;end;
+ begin perform public.cc_teacher_application(admin_id);raise exception 'read another account';exception when insufficient_privilege then null;end;
+ perform public.cc_teacher_apply('Chemistry','CBSE, ICSE',array[7,10],array['Tablet','Laptop'],'919000000001','919000000002',true);
+ assert public.cc_teacher_application(student)->>'boards'='CBSE, ICSE';
+ begin perform public.cc_review_teacher(student,now());raise exception 'self approval';exception when insufficient_privilege then null;end;
+ perform set_config('request.jwt.claim.sub',admin_id::text,true);
+ assert (select count(*) from public.cc_teacher_applicants(array[student]))=1;
+ begin perform public.cc_confirm_teacher(student,true);raise exception 'unreviewed';exception when others then if sqlerrm<>'Reviewed application required' then raise;end if;end;
+ perform public.cc_review_teacher(student,(public.cc_teacher_application(student)->>'submitted_at')::timestamptz);
  perform public.cc_confirm_teacher(student,true);
  perform set_config('request.jwt.claim.sub',student::text,true);
  assert public.cc_paid_track()='teacher';
