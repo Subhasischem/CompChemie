@@ -296,7 +296,34 @@ function openWeekly(){
 }
 window.addEventListener('hashchange',openWeekly);
 let interactive=false;
-function view(){hidePayment();syncContact(); $('auth').hidden=!!user||recovery;$('profile').hidden=true;$('backup').hidden=true;$('recovery').hidden=!recovery;$('identity').textContent=user?.email||'';openWeekly(); }
+let scheduleVersion=0;
+const mySchedule=$('my-schedule');
+async function refreshClasses(){
+ if(!user||recovery||$('my-lessons').hidden)return;
+ const version=++scheduleVersion;
+ mySchedule.textContent='Checking your schedule…';
+ try{
+  const rows=check(await client.rpc('cc_lesson_schedule'));
+  if(version!==scheduleVersion)return;
+  if(!Array.isArray(rows))throw Error();
+  mySchedule.textContent=rows.length?'':'No sessions scheduled.';
+  for(const item of rows){
+   const card=document.createElement('article'),heading=document.createElement('h4'),details=document.createElement('p');
+   heading.textContent='Class '+item.grade+' · '+item.topic;
+   const time=new Date(item.starts).toLocaleString('en-IN',{dateStyle:'full',timeStyle:'short',timeZone:'Asia/Kolkata'});
+   const person=teacherPage?(item.student_label?'Student · '+item.student_label:'Individual session'):'Teacher expertise · '+item.teacher_label;
+   details.textContent=time+' IST · '+item.minutes+' minutes · '+person;
+   card.append(heading,details);
+   if(/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(item.meet)){
+    const link=document.createElement('a');
+    link.href=item.meet;link.rel='noopener noreferrer';link.target='_blank';link.textContent='Join on Google Meet';card.append(link);
+   }else card.append('Meeting link pending.');
+   mySchedule.append(card);
+  }
+ }catch{if(version===scheduleVersion)mySchedule.textContent='Unable to load your schedule. Tap Refresh classes to retry.'}
+}
+$('refresh-lessons').onclick=refreshClasses;
+function view(){scheduleVersion++;mySchedule.replaceChildren();$('my-lessons').hidden=true;hidePayment();syncContact(); $('auth').hidden=!!user||recovery;$('profile').hidden=true;$('backup').hidden=true;$('recovery').hidden=!recovery;$('identity').textContent=user?.email||'';openWeekly(); }
 async function load(){if(!user||recovery)return;const id=user.id;
  let role=check(await client.rpc('cc_account_portal',{p_choose:null}));
  if(user?.id!==id||recovery)return;
@@ -319,6 +346,8 @@ async function load(){if(!user||recovery)return;const id=user.id;
  const p=teacherPage?null:check(await client.from('cc_profiles').select('*').eq('user_id',id).maybeSingle());if(user?.id!==id)return;for(const [f,k] of [['name','display_name'],['class','school_class'],['board','board'],['exam','target_exam']])$(f).value=p?.[k]||'';const track=check(await client.rpc('cc_paid_track'));
 if(user?.id!==id||recovery)return;
 resetShare();
+$('my-lessons').hidden=!track||role==='admin';
+if(!$('my-lessons').hidden)refreshClasses();
 $('paid-course').textContent='';
 $('class').disabled=!!track&&track!=='teacher';
 $('show-plans').dataset.track=track||'';
