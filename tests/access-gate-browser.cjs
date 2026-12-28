@@ -27,7 +27,7 @@ async function landing(){
     signInWithPassword:async()=>{calls.push('login');return {error:{message:'Synthetic login'}}},
     resetPasswordForEmail:async()=>{calls.push('reset');return {data:{}}}
    },from:()=>({select:()=>({eq:(key,grade)=>({order:async()=>({data:Array.from({length:5},(_,i)=>({grade,unit:i+1,title:'Unit '+(i+1),notes:'Notes',example:'Example',items:Array.from({length:5},()=>['Question','Answer'])}))})})})}),
-   rpc:async name=>({data:name==="cc_paid_track"?"10":name==="cc_study_classes"?(window.courses||["7","10"]):name==="cc_open_courses"?[]:access})})}`
+   rpc:async name=>({data:name==="cc_paid_track"?(access==='teacher'?'teacher':'10'):name==="cc_study_classes"?(window.courses||["7","10"]):name==="cc_open_courses"?[]:access==="teacher"?"active":access})})}`
   }));
   await p.goto(base+'membership.html?next=lab.html');
   await p.getByText(/Verify your email and get administrator approval/).waitFor();
@@ -87,6 +87,14 @@ async function landing(){
   await p.selectOption('#payment-plan','');
   assert.equal(await p.getAttribute('#upi-link','href'),null);
   assert.equal(await p.getAttribute('#upi-qr','src'),null);
+  await p.selectOption('#payment-course','teacher');
+  const teacherUri=new URL(await p.getAttribute('#upi-link','href'));
+  assert.equal(teacherUri.searchParams.get('am'),'999.00');
+  assert.equal(teacherUri.searchParams.get('tn'),'CompChemie Teacher annual');
+  assert(await p.isDisabled('#payment-plan'));
+  await p.selectOption('#payment-course','10');
+  assert.equal(await p.getAttribute('#upi-link','href'),null);
+  console.log('PASS teacher annual checkout and switching back to student');
   console.log('PASS monthly and annual payment amounts, QR refresh and reset');
   await p.reload();
   await p.locator('#email').fill('synthetic@example.invalid');
@@ -111,21 +119,21 @@ async function landing(){
   await p.locator('#password').press('Enter');
   await p.getByText('Synthetic login').waitFor();
   assert.deepEqual(await p.evaluate(()=>window.calls),['login']);
-  for(state of ['pending','active','admin']){
+  for(state of ['pending','active','admin','teacher']){
     await p.goto(base+'membership.html?next=lab.html');
     await p.waitForFunction(()=>!document.getElementById('member-status').textContent.startsWith('Checking'));
     assert.equal(await p.locator('#guest-actions').isVisible(),false);
-    assert.equal(await p.locator('#enter').isVisible(),state==='admin');
-    assert.equal(await p.locator('#study-booster').isVisible(),state==='active');
+    assert.equal(await p.locator('#enter').isVisible(),['teacher','admin'].includes(state));
+    assert.equal(await p.locator('#study-booster').isVisible(),['teacher','active'].includes(state));
     assert.equal(await p.locator('#manage').isVisible(),state==='admin');
     assert.equal(await p.locator('#enter').getAttribute('href'),'./lab.html');
     if(state==='pending'){assert.equal(await p.locator('#study-open').isVisible(),false);continue}
     await p.locator('#study-open').click();
     await p.locator('#study-body').waitFor();
-    assert.equal(await p.locator('#study-picker').isVisible(),state==='admin');
-    if(state==='admin')await p.selectOption('#study-grade','12');
+    assert.equal(await p.locator('#study-picker').isVisible(),state!=='active');
+    if(state!=='active')await p.selectOption('#study-grade','12');
     await p.locator('#study-body').waitFor();
-    assert.match(await p.locator('#study-state').innerText(),state==='admin'?/Class 12/:/Class 10/);
+    assert.match(await p.locator('#study-state').innerText(),state!=='active'?/Class 12/:/Class 10/);
     assert.equal(await p.locator('#study-questions li').count(),5);
     await p.locator('#study-questions summary').first().click();
     await p.locator('#study-questions details[open] p').waitFor();
@@ -149,7 +157,7 @@ async function booster(){
  await p.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',r=>r.fulfill({contentType:'application/javascript',body:`
  window.supabase={createClient:()=>({
  auth:{getSession:async()=>({data:{session:${state==='guest'?'null':'{}'}}}),onAuthStateChange(){}},
- rpc:async fn=>({data:fn==='cc_paid_track'?'12':'${state}'}),
+ rpc:async fn=>({data:fn==='cc_paid_track'?'${state==='teacher'?'teacher':'12'}':'${state==='teacher'?'active':state}'}),
  from:()=>({select:()=>({eq:(k,id)=>({maybeSingle:async()=>{
    window.reads=(window.reads||0)+1;
    return {data:{items:Array.from({length:10},()=>[id,'Synthetic answer'])}};
@@ -195,6 +203,16 @@ async function booster(){
   assert.equal(await p.evaluate(()=>window.reads||0),0);
  }
  assert.deepEqual(errors,[]);
+ state='teacher';
+ for(const id of ['cb10','wb12']){
+  await p.goto(base+'booster.html?track='+id+'&paper=3');
+  await p.locator('#sheet').waitFor();
+  assert.equal(await p.locator('#questions li').first().innerText(),id+'-3');
+  await p.locator('#key').click();
+  await p.locator('#questions p').first().waitFor();
+ }
+ assert.deepEqual(errors,[]);
+ console.log('PASS teacher Booster access across both classes');
  console.log('PASS: Booster six public tracks, member papers and key separation, denied states, mobile links');
  }finally{await b.close()}
 }

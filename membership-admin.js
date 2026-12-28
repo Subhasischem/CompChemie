@@ -51,23 +51,29 @@ const grade=el('select','');
 grade.setAttribute('aria-label','Paid class');
 grade.add(new Option('Select class',''));
 for(let i=6;i<=12;i++)grade.add(new Option('Class '+i,String(i)));
+grade.add(new Option('Teacher · All classes','teacher'));
 grade.value=u.paid_track||'';
 const current=u.approved&&(!u.expires_at||Date.parse(u.expires_at)>Date.now());
 const keep=el('button','Assign only · keep expiry'),pay=el('button','Confirm ₹99 · add one month'),annual=el('button','Confirm ₹999 · add one year'),revoke=el('button','Revoke','danger');
 function check(){
- keep.disabled=!list.data.includes(grade.value)||!current||!u.verified||!grade.value;
- annual.disabled=pay.disabled=!list.data.includes(grade.value)||!u.verified||!grade.value;
+ const teacher=grade.value==='teacher';
+ const switching=current&&(u.paid_track==='teacher')!==teacher;
+ annual.textContent=teacher?'Verify teacher · ₹999 for one year':'Confirm student ₹999 · add one year';
+ keep.disabled=switching||!list.data.includes(grade.value)||!current||!u.verified||!grade.value;
+ pay.disabled=switching||!list.data.includes(grade.value)||!u.verified||!grade.value;
+ annual.disabled=teacher?switching||!u.verified:pay.disabled;
 }
 grade.onchange=check;check();
 async function set(mode){
  if(busy||n!==rev)return;
  const track=grade.value;
- const action=mode==='revoke'?'Revoke access':(mode==='keep'?'Keep current expiry':mode==='annual'?'I verified a new ₹999 annual payment. Add one year':'I verified a new ₹99 revision payment. Add one month')+
+ const action=mode==='revoke'?'Revoke access':track==='teacher'?'I verified teacher eligibility and a new ₹999 Teacher payment. Grant all classes and teaching tools for one year':(mode==='keep'?'Keep current expiry':mode==='annual'?'I verified a new ₹999 annual payment. Add one year':'I verified a new ₹99 revision payment. Add one month')+
   ' and allow only Class '+grade.value+' (replaces any previous class)';
  if(!confirm(action+' for '+u.email+'?'))return;
  busy=true;
  try{
   const {error}=mode==='revoke'?await c.rpc('cc_revoke_paid',{p_user:u.user_id}):
+    mode==='annual'&&track==='teacher'?await c.rpc('cc_confirm_teacher',{p_user:u.user_id,p_teacher_verified:true}):
     mode==='annual'?await c.rpc('cc_confirm_annual',{p_user:u.user_id,p_track:track}):
     await c.rpc('cc_confirm_payment',{p_user:u.user_id,p_track:track,p_keep_expiry:mode==='keep'});
   if(error)throw error;

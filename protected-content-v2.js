@@ -12,8 +12,8 @@ window.CCPrivateContent=Object.freeze({enabled:ccPrivateMode,async read(path){
  let course=null;
  if(m==='active'){
   const {data,error}=await c.rpc('cc_paid_track');
-  if(error||!/^([6-9]|1[012])$/.test(data))throw Error('Class assignment required');
-  course=data;
+  if(error||data!=='teacher'&&!/^([6-9]|1[012])$/.test(data))throw Error('Class assignment required');
+  course=data==='teacher'?null:data;
  }
  const prefix=course?'classes/'+course+'/':'';
  const r=await fetch('https://xocwzadyaiqqoavdfwtr.supabase.co/storage/v1/object/authenticated/cc-protected-content/'+prefix+encodeURIComponent(path),{headers:{Authorization:'Bearer '+s.session.access_token,apikey:'sb_publishable_PHdWh-OsGkPZtietctKbBA_SGaXJmbi'},credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(90000)});if(!r.ok)throw Error('Private storage returned HTTP '+r.status);r.ccPaidTrack=course;return r;
