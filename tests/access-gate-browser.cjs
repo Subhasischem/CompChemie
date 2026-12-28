@@ -222,6 +222,12 @@ async function weekly(){
  await p.addInitScript(()=>{
  let session={user:{id:'test',email:'test@example.invalid'}};
  window.supabase={createClient:()=>({auth:{onAuthStateChange:f=>{window.eventFn=f;f('INITIAL_SESSION',session)},getSession:async()=>({data:{session}})},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:null})})})}),rpc:async(fn,args)=>{
+ if(fn==='cc_class_history'){
+ const admin=location.pathname.endsWith('membership-admin.html');
+ return {data:[{id:'past',grade:10,topic:'Metals',minutes:60,starts:'2026-01-01T12:00:00Z',teacher_email:'t@example.invalid',student_email:'s@example.invalid',outcome:admin?(window.mark||'pending'):'completed',recorded_at:null,can_rate:!admin,rating:window.mark?5:null,comment_text:window.mark?'Clear examples':null}]};
+ }
+ if(fn==='cc_student_feedback'){window.review=args;return {data:null}}
+ if(fn==='cc_record_class'){window.mark=args.p_outcome;return {data:null}}
  if(fn==='cc_lesson_choices')return {data:[{kind:'teacher',person:'t',mail:'t@example.invalid'},{kind:'student',person:'s',mail:'s@example.invalid'}]};
  if(fn==='cc_assign_lesson'){window.booking=args;return {data:null}}
  if(fn==='cc_cancel_lesson'){window.cancelled=args.p_id;return {data:null}}
@@ -239,6 +245,12 @@ async function weekly(){
  await p.locator('#my-schedule a').waitFor();
  assert.match(await p.innerText('#my-schedule'),/Atoms/);
  assert.equal(await p.getAttribute('#my-schedule a','href'),'https://meet.google.com/abc-defg-hij');
+ await p.click('#class-history summary');
+ await p.click('#history-list button');assert.equal(await p.evaluate(()=>window.review),undefined);
+ await p.selectOption('#history-list select','5');await p.fill('#history-list textarea','Clear examples');
+ await p.click('#history-list button');await p.getByText('Feedback saved privately.').waitFor();
+ assert.deepEqual(await p.evaluate(()=>window.review),{p_id:'past',p_rating:5,p_comment:'Clear examples'});
+ await p.click('#class-history summary');
  await p.fill('#phone','90000 00001');await p.click('#save-contact');assert.equal(await p.evaluate(()=>window.saved),undefined);
  await p.check('#consent');await p.click('#save-contact');assert.deepEqual(await p.evaluate(()=>window.saved),{p_number:'919000000001',p_consent:true});
  await p.click('#remove-contact');assert.equal(await p.inputValue('#phone'),'');
@@ -289,6 +301,13 @@ async function weekly(){
  await p.getByText('Session cancelled.').waitFor();
  assert.equal(await p.evaluate(()=>window.cancelled),'slot');
  console.log('PASS private student schedule, IST booking and cancellation');
+ await p.click('#records summary');await p.selectOption('#record-list select','completed');
+ p.once('dialog',d=>d.accept());await p.click('#record-list button');
+ await p.getByText('Attendance saved.').waitFor();
+ assert.match(await p.innerText('#record-list'),/Clear examples/);
+ await p.selectOption('#record-filter','absent');assert.equal(await p.locator('#record-list article').count(),0);
+ await p.selectOption('#record-filter','rated');assert.match(await p.innerText('#record-counts'),/5.0.5/);
+ console.log('PASS mobile attendance, completion, feedback and filtering');
  await p.click('#invites summary');
  await p.selectOption('#grade','10');await p.fill('#when','2030-02-01T17:30');await p.fill('#meet','https://meet.google.com.evil.invalid/abc-defg-hij');await p.click('#meeting button');assert.equal(await p.locator('#recipients button').count(),0);
  await p.fill('#meet','https://meet.google.com/abc-defg-hij');await p.click('#meeting button');await p.evaluate(()=>window.optout=true);await p.click('#recipients button');assert(!draft);assert.equal(await p.locator('#recipients button').count(),0);
