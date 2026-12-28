@@ -186,3 +186,31 @@ async function booster(){
  }finally{await b.close()}
 }
 booster().catch(e=>{console.error(e);process.exitCode=1});
+
+async function weekly(){
+ const b=await chromium.launch({headless:true});
+ try{
+ const p=await b.newPage({serviceWorkers:'block',viewport:{width:360,height:780}});
+ p.setDefaultTimeout(10000);
+ let draft;
+ await p.route('https://wa.me/**',r=>{draft=new URL(r.request().url());return r.abort()});
+ await p.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',r=>r.fulfill({contentType:'application/javascript',body:''}));
+ await p.addInitScript(()=>{
+ let session={user:{id:'test',email:'test@example.invalid'}};
+ window.supabase={createClient:()=>({auth:{onAuthStateChange:f=>{window.eventFn=f;f('INITIAL_SESSION',session)},getSession:async()=>({data:{session}})},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:null})})})}),rpc:async(fn,args)=>{
+ if(fn==='cc_set_whatsapp')window.saved=args;
+ return {data:({cc_my_whatsapp:null,cc_paid_track:'10',cc_study_classes:['10'],cc_paid_list:[],cc_class_recipients:window.optout?[]:[{user_id:'test',email:'test@example.invalid',digits:'919000000001'}]})[fn]};
+ }})};
+ });
+ await p.goto('http://localhost:8765/account.html#weekly');
+ await p.fill('#phone','90000 00001');await p.click('#save-contact');assert.equal(await p.evaluate(()=>window.saved),undefined);
+ await p.check('#consent');await p.click('#save-contact');assert.deepEqual(await p.evaluate(()=>window.saved),{p_number:'919000000001',p_consent:true});
+ await p.click('#remove-contact');assert.equal(await p.inputValue('#phone'),'');
+ await p.goto('http://localhost:8765/membership-admin.html');await p.click('summary');
+ await p.selectOption('#grade','10');await p.fill('#when','2030-02-01T17:30');await p.fill('#meet','https://meet.google.com.evil.invalid/abc-defg-hij');await p.click('#meeting button');assert.equal(await p.locator('#recipients button').count(),0);
+ await p.fill('#meet','https://meet.google.com/abc-defg-hij');await p.click('#meeting button');await p.evaluate(()=>window.optout=true);await p.click('#recipients button');assert(!draft);assert.equal(await p.locator('#recipients button').count(),0);
+ await p.evaluate(()=>window.optout=false);await p.click('#meeting button');await p.click('#recipients button');await p.waitForTimeout(250);assert.equal(draft.pathname,'/919000000001');assert.match(draft.searchParams.get('text'),/Class 10.*Weekly Chemistry class/);
+ console.log('PASS weekly opt-in, removal, URL validation, withdrawal and intercepted WhatsApp draft');
+ }finally{await b.close()}
+}
+weekly().catch(e=>{console.error(e);process.exitCode=1});
