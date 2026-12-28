@@ -87,13 +87,7 @@ async function landing(){
   await p.selectOption('#payment-plan','');
   assert.equal(await p.getAttribute('#upi-link','href'),null);
   assert.equal(await p.getAttribute('#upi-qr','src'),null);
-  await p.selectOption('#payment-course','teacher');
-  assert(await p.isVisible('#teacher-login'));
-  assert.equal(await p.getAttribute('#upi-link','href'),null);
-  assert(await p.isDisabled('#payment-plan'));
-  await p.selectOption('#payment-course','10');
-  assert.equal(await p.getAttribute('#upi-link','href'),null);
-  console.log('PASS teacher annual checkout and switching back to student');
+  assert.equal(await p.locator('#payment-course option[value="teacher"]').count(),0);
   console.log('PASS monthly and annual payment amounts, QR refresh and reset');
   await p.reload();
   await p.locator('#email').fill('synthetic@example.invalid');
@@ -229,7 +223,8 @@ async function weekly(){
  let session={user:{id:'test',email:'test@example.invalid'}};
  window.supabase={createClient:()=>({auth:{onAuthStateChange:f=>{window.eventFn=f;f('INITIAL_SESSION',session)},getSession:async()=>({data:{session}})},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:null})})})}),rpc:async(fn,args)=>{
  if(fn==='cc_set_whatsapp')window.saved=args;
- if(fn==='cc_teacher_apply')window.form=args;
+ if(fn==='cc_account_portal')return {data:location.hash==='#teacher'?'teacher':'student'};
+ if(fn==='cc_teacher_apply_cv')window.form=args;
  if(fn==='cc_teacher_application')return {data:window.form?{grades:[10],devices:['Laptop'],expertise:'Chemistry',boards:'CBSE',calling:'919000000001',whatsapp:'919000000001',reviewed_at:window.reviewed}:null};
  if(fn==='cc_paid_track'&&location.hash==='#teacher')return {data:null};
  if(fn==='cc_membership_status')return {data:'pending'};
@@ -261,6 +256,11 @@ async function weekly(){
  await p.fill('#calling','9000000001');await p.check('#same-phone');await p.check('#teacher-ready');
  await p.click('#teacher-form button');assert.equal(await p.evaluate(()=>window.form),undefined);
  await p.check('input[value="10"][name="grades"]');await p.check('input[value="Laptop"]');
+ await p.click('#teacher-form button');assert.equal(await p.evaluate(()=>window.form),undefined);
+ await p.setInputFiles('#teacher-cv',{name:'cv.pdf',mimeType:'application/pdf',buffer:Buffer.from('fake')});
+ await p.click('#teacher-form button');await p.getByText('Attach a PDF CV up to 2 MB.').waitFor();
+ assert.equal(await p.evaluate(()=>window.form),undefined);
+ await p.setInputFiles('#teacher-cv',{name:'cv.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 test %%EOF')});
  await p.click('#teacher-form button');await p.locator('#refresh-teacher').waitFor();
  assert.equal(await p.evaluate(()=>window.form.p_whatsapp),'919000000001');
  assert.equal(await p.getAttribute('#upi-link','href'),null);
