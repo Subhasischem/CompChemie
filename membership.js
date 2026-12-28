@@ -176,7 +176,43 @@ setInterval(async()=>{
  }catch{if(current===studyRequest)closeStudy()}
 },60000);
 
-const clear=()=>{closeStudy();$('share-membership').hidden=true;$('study-booster').hidden=true;$('enter').hidden=true;$('member-links').hidden=true;$('manage').hidden=true;$('guest-actions').hidden=true;$('join').hidden=true};async function load(){const n=++rev;clear();status.textContent='Checking membership…';try{const {data:s,error:e}=await c.auth.getSession();if(n!==rev)return;if(e||!s.session){display(false,false);status.textContent=guestNote;return}display(true,false);const {data,error}=await c.rpc('cc_membership_status');if(n!==rev)return;if(error)throw error;const messages={unassigned:'Ask your administrator to assign your paid class.',admin:'Administrator access confirmed.',active:'Membership active.',pending:'Your account is awaiting administrator approval.',unverified:'Verify your email before requesting access.',revoked:'Your membership has been suspended.',expired:'Your membership has expired.'};status.textContent=messages[data]||'Access unavailable.';if(data==='admin'||data==='active'){allGrades=data==='admin';
+const board=$('notice-board'),items=$('notice-items');
+let noticeVersion=0,noticeKey='',expiryTimer;
+function resetNotices(){
+ noticeVersion++;clearTimeout(expiryTimer);noticeKey='';items.replaceChildren();board.hidden=true;
+}
+const stamp=value=>new Date(value).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})+' IST';
+async function refreshNotices(){
+ const version=++noticeVersion;
+ try{
+  const {data,error}=await c.rpc('cc_visible_notices');
+  if(version!==noticeVersion)return;
+  if(error||!Array.isArray(data)||!data.length){resetNotices();return}
+  const live=data.filter(x=>!x.expires_at||Date.parse(x.expires_at)>Date.now());
+  const key=live.map(x=>x.id).join(',');
+  if(key===noticeKey)return;
+  clearTimeout(expiryTimer);
+  const opened=new Set(Array.from(items.querySelectorAll('details[open]'),node=>node.dataset.id));
+  items.replaceChildren();
+  for(const x of live){
+   const card=document.createElement('details'),title=document.createElement('summary');
+   card.dataset.id=x.id;card.open=opened.has(x.id)||(!noticeKey&&x===live[0]);
+   const audience=x.audience==='public'?'Public':x.audience==='teacher'?'Teachers':'Class '+x.audience;
+   title.textContent=x.title;
+   const meta=document.createElement('small'),body=document.createElement('p');
+   meta.textContent=audience+' · '+stamp(x.posted_at)+(x.expires_at?' · Until '+stamp(x.expires_at):'');
+   body.textContent=x.body;card.append(title,meta,body);items.append(card);
+  }
+  board.hidden=!live.length;noticeKey=key;
+  const until=Math.min(...live.filter(x=>x.expires_at).map(x=>Date.parse(x.expires_at)));
+  if(Number.isFinite(until))expiryTimer=setTimeout(()=>{resetNotices();refreshNotices()},Math.min(2147483647,Math.max(0,until-Date.now())));
+ }catch{if(version===noticeVersion)resetNotices()}
+}
+setInterval(()=>{if(!document.hidden)refreshNotices()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshNotices()});
+window.addEventListener('pagehide',resetNotices);
+window.addEventListener('pageshow',e=>{if(e.persisted)refreshNotices()});
+const clear=()=>{resetNotices();closeStudy();$('share-membership').hidden=true;$('study-booster').hidden=true;$('enter').hidden=true;$('member-links').hidden=true;$('manage').hidden=true;$('guest-actions').hidden=true;$('join').hidden=true};async function load(){const n=++rev;clear();refreshNotices();status.textContent='Checking membership…';try{const {data:s,error:e}=await c.auth.getSession();if(n!==rev)return;if(e||!s.session){display(false,false);status.textContent=guestNote;return}display(true,false);const {data,error}=await c.rpc('cc_membership_status');if(n!==rev)return;if(error)throw error;const messages={unassigned:'Ask your administrator to assign your paid class.',admin:'Administrator access confirmed.',active:'Membership active.',pending:'Your account is awaiting administrator approval.',unverified:'Verify your email before requesting access.',revoked:'Your membership has been suspended.',expired:'Your membership has expired.'};status.textContent=messages[data]||'Access unavailable.';if(data==='admin'||data==='active'){allGrades=data==='admin';
 if(allGrades){$('enter').hidden=false}
 else{
  const track=await c.rpc('cc_paid_track');
