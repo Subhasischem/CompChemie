@@ -83,4 +83,97 @@ function display(signedIn,approved){
   $('join').hidden=signedIn;
   $('account-link').textContent=signedIn?'My account':'Sign in ↗';
 }
-if(!window.supabase){status.textContent='Account service unavailable. Retry online.';return}const c=window.supabase.createClient('https://xocwzadyaiqqoavdfwtr.supabase.co','sb_publishable_PHdWh-OsGkPZtietctKbBA_SGaXJmbi');const pages=new Set(['index.html','worksheet.html','pyq.html','organic.html','ncert.html','physical.html','exam.html','lab.html','offline.html','ai.html','classroom.html','pwa.html','shared-worksheets.html','share.html']);let rev=0;const next=new URLSearchParams(location.search).get('next');if(pages.has(next)){$('enter').href='./'+next;if(next==='share.html'){try{const h=sessionStorage.getItem('cc-member-share-hash');if(/^#[0-9a-f-]{36}$/i.test(h||''))$('enter').hash=h}catch{}}}const clear=()=>{$('member-links').hidden=true;$('manage').hidden=true;$('guest-actions').hidden=true;$('join').hidden=true};async function load(){const n=++rev;clear();status.textContent='Checking membership…';try{const {data:s,error:e}=await c.auth.getSession();if(n!==rev)return;if(e||!s.session){display(false,false);status.textContent=guestNote;return}display(true,false);const {data,error}=await c.rpc('cc_membership_status');if(n!==rev)return;if(error)throw error;const messages={unassigned:'Ask your administrator to assign your paid class.',admin:'Administrator access confirmed.',active:'Membership active.',pending:'Your account is awaiting administrator approval.',unverified:'Verify your email before requesting access.',revoked:'Your membership has been suspended.',expired:'Your membership has expired.'};status.textContent=messages[data]||'Access unavailable.';if(data==='admin'||data==='active'){display(true,true);$('member-links').hidden=false;$('manage').hidden=data!=='admin'}}catch(e){if(n!==rev)return;display(false,false);$('member-retry').hidden=false;status.textContent=e.code==='PGRST202'?'Membership database setup required.':'Cannot verify access. Retry online.'}}$('member-retry').onclick=load;c.auth.onAuthStateChange(()=>{rev++;clear();setTimeout(load,0)});load()})();
+if(!window.supabase){status.textContent='Account service unavailable. Retry online.';return}const c=window.supabase.createClient('https://xocwzadyaiqqoavdfwtr.supabase.co','sb_publishable_PHdWh-OsGkPZtietctKbBA_SGaXJmbi');const pages=new Set(['index.html','worksheet.html','pyq.html','organic.html','ncert.html','physical.html','exam.html','lab.html','offline.html','ai.html','classroom.html','pwa.html','shared-worksheets.html','share.html']);let rev=0;const next=new URLSearchParams(location.search).get('next');if(pages.has(next)){$('enter').href='./'+next;if(next==='share.html'){try{const h=sessionStorage.getItem('cc-member-share-hash');if(/^#[0-9a-f-]{36}$/i.test(h||''))$('enter').hash=h}catch{}}}
+// Study records stay in memory only for the current verified session.
+let studyRequest=0,studyAdmin=false;
+const panel=$('study'),picker=$('study-grade'),topic=$('study-topic'),studyStatus=$('study-state');
+for(let i=6;i<=12;i++)picker.add(new Option('Class '+i,String(i)));
+function emptyStudy(){
+ ++studyRequest;
+ $('study-body').hidden=true;
+ $('study-refresh').hidden=true;
+ $('study-lesson').replaceChildren();
+ $('study-questions').replaceChildren();
+ topic.replaceChildren();
+ topic.onchange=null;
+ $('study-next').onclick=null;
+ studyStatus.textContent='';
+}
+function closeStudy(){
+ emptyStudy();
+ panel.hidden=true;
+ studyAdmin=false;
+ $('study-picker').hidden=true;
+}
+function part(tag,value){
+ const node=document.createElement(tag);
+ node.textContent=value;
+ return node;
+}
+async function readStudy(){
+ emptyStudy();
+ const request=studyRequest;
+ studyStatus.textContent='Loading your notes…';
+ try{
+  let grade=picker.value;
+  if(!studyAdmin){
+   const result=await c.rpc('cc_paid_track');
+   if(request!==studyRequest)return;
+   if(result.error||!/^([6-9]|1[012])$/.test(result.data))throw Error();
+   grade=result.data;
+  }
+  const {data:units,error}=await c.from('cc_study_units')
+   .select('grade,unit,title,notes,example,items').eq('grade',Number(grade)).order('unit');
+  if(request!==studyRequest)return;
+  if(error||units?.length!==5||!units.every((u,i)=>u.grade===Number(grade)&&u.unit===i+1&&
+    u.title&&u.notes&&u.example&&Array.isArray(u.items)&&u.items.length===5&&
+    u.items.every(q=>Array.isArray(q)&&q.length===2&&q.every(v=>typeof v==='string'&&v))))throw Error();
+  studyStatus.textContent='Class '+grade+' · 5 topics · 25 questions';
+  units.forEach((u,i)=>topic.add(new Option(u.unit+'. '+u.title,String(i))));
+  function show(){
+   if(request!==studyRequest)return;
+   const u=units[topic.selectedIndex];
+   $('study-lesson').replaceChildren(part('h3',u.title),part('p',u.notes),part('strong','Worked example'),part('p',u.example));
+   $('study-questions').replaceChildren(...u.items.map(([q,a])=>{
+    const li=part('li',q),d=part('details','');
+    d.append(part('summary','Check answer'),part('p',a));li.append(d);return li;
+   }));
+   $('study-next').textContent=u.unit===5?'Back to topic 1':'Next topic →';
+  }
+  topic.onchange=show;
+  $('study-next').onclick=()=>{topic.selectedIndex=(topic.selectedIndex+1)%units.length;show();topic.focus();panel.scrollIntoView()};
+  show();$('study-body').hidden=false;
+ }catch{
+  if(request!==studyRequest)return;
+  studyStatus.textContent='Notes unavailable. Check your membership and internet connection.';
+  $('study-refresh').hidden=false;
+ }
+}
+$('study-open').onclick=()=>{
+ panel.hidden=false;
+ $('study-picker').hidden=!studyAdmin;
+ readStudy();
+ panel.scrollIntoView();
+};
+picker.onchange=readStudy;
+$('study-refresh').onclick=readStudy;
+window.addEventListener('offline',closeStudy);
+window.addEventListener('online',()=>load());
+window.addEventListener('pagehide',closeStudy);
+window.addEventListener('pageshow',e=>{if(e.persisted)load()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)closeStudy();else load()});
+setInterval(async()=>{
+ if(panel.hidden||document.hidden)return;
+ const current=studyRequest;
+ try{
+  const res=await c.rpc('cc_membership_status');
+  if(current!==studyRequest)return;
+  if(res.error||res.data!==(studyAdmin?'admin':'active')){load();return}
+  if(!studyAdmin){
+   const course=await c.rpc('cc_paid_track');
+   if(current===studyRequest&&(course.error||!studyStatus.textContent.startsWith('Class '+course.data+' ·')))load();
+  }
+ }catch{if(current===studyRequest)closeStudy()}
+},60000);
+
+const clear=()=>{closeStudy();$('member-links').hidden=true;$('manage').hidden=true;$('guest-actions').hidden=true;$('join').hidden=true};async function load(){const n=++rev;clear();status.textContent='Checking membership…';try{const {data:s,error:e}=await c.auth.getSession();if(n!==rev)return;if(e||!s.session){display(false,false);status.textContent=guestNote;return}display(true,false);const {data,error}=await c.rpc('cc_membership_status');if(n!==rev)return;if(error)throw error;const messages={unassigned:'Ask your administrator to assign your paid class.',admin:'Administrator access confirmed.',active:'Membership active.',pending:'Your account is awaiting administrator approval.',unverified:'Verify your email before requesting access.',revoked:'Your membership has been suspended.',expired:'Your membership has expired.'};status.textContent=messages[data]||'Access unavailable.';if(data==='admin'||data==='active'){studyAdmin=data==='admin';display(true,true);$('member-links').hidden=false;$('manage').hidden=data!=='admin'}}catch(e){if(n!==rev)return;display(false,false);$('member-retry').hidden=false;status.textContent=e.code==='PGRST202'?'Membership database setup required.':'Cannot verify access. Retry online.'}}$('member-retry').onclick=load;c.auth.onAuthStateChange(()=>{rev++;clear();setTimeout(load,0)});load()})();

@@ -26,7 +26,8 @@ async function landing(){
     signUp:async()=>{calls.push('signup');return window.signupResult||{data:{user:{identities:[{}]},session:null}}},
     signInWithPassword:async()=>{calls.push('login');return {error:{message:'Synthetic login'}}},
     resetPasswordForEmail:async()=>{calls.push('reset');return {data:{}}}
-   },rpc:async name=>({data:name==="cc_open_courses"?(window.courses||["10"]):access})})}`
+   },from:()=>({select:()=>({eq:(key,grade)=>({order:async()=>({data:Array.from({length:5},(_,i)=>({grade,unit:i+1,title:'Unit '+(i+1),notes:'Notes',example:'Example',items:Array.from({length:5},()=>['Question','Answer'])}))})})})}),
+   rpc:async name=>({data:name==="cc_paid_track"?"10":name==="cc_open_courses"?(window.courses||["10"]):access})})}`
   }));
   await p.goto(base+'membership.html?next=lab.html');
   await p.getByText(/Verify your email and get administrator approval/).waitFor();
@@ -99,6 +100,19 @@ async function landing(){
     assert.equal(await p.locator('#enter').isVisible(),state!=='pending');
     assert.equal(await p.locator('#manage').isVisible(),state==='admin');
     assert.equal(await p.locator('#enter').getAttribute('href'),'./lab.html');
+    if(state==='pending'){assert.equal(await p.locator('#study-open').isVisible(),false);continue}
+    await p.locator('#study-open').click();
+    await p.locator('#study-body').waitFor();
+    assert.equal(await p.locator('#study-picker').isVisible(),state==='admin');
+    if(state==='admin')await p.selectOption('#study-grade','12');
+    await p.locator('#study-body').waitFor();
+    assert.match(await p.locator('#study-state').innerText(),state==='admin'?/Class 12/:/Class 10/);
+    assert.equal(await p.locator('#study-questions li').count(),5);
+    await p.locator('#study-questions summary').first().click();
+    await p.locator('#study-questions details[open] p').waitFor();
+    await p.locator('#study-next').click();
+    assert.equal(await p.locator('#study-lesson h3').innerText(),'Unit 2');
+    assert.equal(await p.locator('#study-questions details[open]').count(),0);
   }
   assert.deepEqual(errors,[]);
   console.log('PASS: responsive landing, sample questions, molecule controls, separate signup/login, membership states');
