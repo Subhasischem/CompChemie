@@ -102,6 +102,7 @@ end $$;
 rollback;
 
 \ir ../supabase/study-offers.sql
+\ir ../supabase/weekly-classes.sql
 begin;
 insert into public.cc_traffic_admins select 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' where not exists(select from public.cc_traffic_admins);
 insert into public.cc_study_offers(grade) values (7),(8),(10);
@@ -133,5 +134,28 @@ do $check$ begin
  assert (select count(*) from public.cc_booster_2027)=18;
  assert not exists(select from storage.objects);
  assert not has_table_privilege('authenticated','public.cc_study_offers','insert');
+end $check$;
+do $check$ begin
+ assert not has_table_privilege('authenticated','public.cc_class_whatsapp','select');
+ assert not has_function_privilege('anon','public.cc_my_whatsapp()','execute');
+ begin perform public.cc_class_recipients('10'); raise exception 'student saw roster'; exception when insufficient_privilege then null; end;
+ begin perform public.cc_set_whatsapp('919000000001',false); raise exception 'missing consent'; exception when insufficient_privilege then null; end;
+ perform public.cc_set_whatsapp('919000000001',true);
+ assert public.cc_my_whatsapp()='919000000001';
+ perform set_config('request.jwt.claim.sub','cccccccc-cccc-4ccc-8ccc-cccccccccccc',true);
+ begin perform public.cc_set_whatsapp('919000000002',true); raise exception 'unverified'; exception when insufficient_privilege then null; end;
+ perform set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',true);
+ assert public.cc_my_whatsapp() is null;
+ assert (select count(*) from public.cc_class_recipients('10'))=1;
+ assert not exists(select from public.cc_class_recipients('7'));
+end $check$;
+reset role;
+update public.cc_memberships set expires_at=now()-interval '1 day' where paid_track='10';
+set local role authenticated;
+do $check$ begin
+ assert not exists(select from public.cc_class_recipients('10'));
+ perform set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',true);
+ perform public.cc_set_whatsapp(null,false);
+ assert public.cc_my_whatsapp() is null;
 end $check$;
 rollback;

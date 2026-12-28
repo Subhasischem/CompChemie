@@ -64,6 +64,7 @@ async function landing(){
   assert.match(await p.locator('#payment').innerText(),/₹99 per month/);
   await p.locator('#payment-course').waitFor();
   assert.equal(await p.locator('#upi-qr').isVisible(),false);
+  assert.match(await p.locator('#weekly-welcome').innerText(),/Google Meet link/);
   assert.match(await p.locator('#plan-summary').innerText(),/six older learning modules are excluded/);
   await p.selectOption('#payment-course','7');
   assert(!(await p.locator('#payment-help').innerText()).includes('Booster'));

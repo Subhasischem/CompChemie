@@ -77,7 +77,53 @@ const redirect=new URL('./account.html',location.href).href.split('#')[0].split(
 const keys=['cc-premium-history-v1','cc-premium-bookmarks-v1','cc-pro-goal-v1','cc-saved'];let user=null,busy=false,recovery=false;
 const check=r=>{if(r.error)throw r.error;return r.data};
 const run=async fn=>{if(busy)return;busy=true;try{await fn()}catch(e){say(e.message||'Request failed. Try online again.')}finally{busy=false}};
-function view(){hidePayment(); $('auth').hidden=!!user||recovery;$('profile').hidden=!user||recovery;$('backup').hidden=!user||recovery;$('recovery').hidden=!recovery;$('identity').textContent=user?.email||''; }
+let contactId=null,sequence=0;
+function syncContact(){
+ const id=recovery?null:user?.id||null;
+ if(id===contactId)return;
+ contactId=id;
+ ++sequence;
+ $('contact').reset();
+ $('weekly').open=false;
+ $('contact-status').textContent='';
+ $('remove-contact').hidden=true;
+ $('save-contact').disabled=true;
+ if(id)setTimeout(()=>{if(contactId===id)contactRequest('read')},0);
+}
+async function contactRequest(mode,number=null){
+ if(!contactId||user?.id!==contactId||recovery)return;
+ const token=++sequence;
+ const status=$('contact-status');
+ $('save-contact').disabled=$('remove-contact').disabled=true;
+ status.textContent='Please wait…';
+ try{
+  if(mode==='read')number=check(await client.rpc('cc_my_whatsapp'));
+  else check(await client.rpc('cc_set_whatsapp',{p_number:number,p_consent:mode==='save'&&$('consent').checked}));
+  if(token!==sequence)return;
+  $('phone').value=number?'+'+number:'';
+  $('consent').checked=false;
+  $('remove-contact').hidden=!number;
+  status.textContent=number?'Number saved. Invitations are for active members of your paid class.':mode==='remove'?'Number removed. Invitations stopped.':'No number saved.';
+ }catch{if(token===sequence)status.textContent='Unable to confirm your settings. Check your email verification and connection, then reload.'}
+ finally{if(token===sequence)$('save-contact').disabled=$('remove-contact').disabled=false}
+}
+$('contact').onsubmit=e=>{
+ e.preventDefault();
+ let value=$('phone').value.replace(/[ ()-]/g,'');
+ if(/^[6-9]\d{9}$/.test(value))value='+91'+value;
+ if(!/^\+[1-9]\d{7,14}$/.test(value)|| (value.startsWith('+91')&&!/^\+91[6-9]\d{9}$/.test(value))){
+  $('contact-status').textContent='Enter a 10-digit Indian mobile number or use + and the country code.';return;
+ }
+ if($('consent').checked)contactRequest('save',value.slice(1));
+};
+$('remove-contact').onclick=()=>contactRequest('remove');
+function openWeekly(){
+ if(location.hash==='#weekly'&&user&&!recovery){
+  $('weekly').open=true;$('weekly').scrollIntoView({block:'start'});
+ }
+}
+window.addEventListener('hashchange',openWeekly);
+function view(){hidePayment();syncContact(); $('auth').hidden=!!user||recovery;$('profile').hidden=!user||recovery;$('backup').hidden=!user||recovery;$('recovery').hidden=!recovery;$('identity').textContent=user?.email||'';openWeekly(); }
 async function load(){if(!user||recovery)return;const id=user.id;const p=check(await client.from('cc_profiles').select('*').eq('user_id',id).maybeSingle());if(user?.id!==id)return;for(const [f,k] of [['name','display_name'],['class','school_class'],['board','board'],['exam','target_exam']])$(f).value=p?.[k]||'';const track=check(await client.rpc('cc_paid_track'));
 if(user?.id!==id||recovery)return;
 $('paid-course').textContent='';

@@ -23,3 +23,7 @@ Verify a Class 10 membership can switch between CBSE, West Bengal and ICSE on An
 Open Notes & question bank at phone width. Verify five topics, worked examples, answer disclosure and reset on topic change. Switch accounts and check that the previous study material disappears. Only admins can choose another class.
 
 Verify the revision membership scope is visible before payment. Compare Class 7 and Class 10 descriptions and UPI notes. Cancel before paying. Verify a signed-in pending or expired student can reopen the plan and that revision accounts cannot retrieve unreviewed legacy files.
+
+## Weekly class
+- Check registration shows the optional WhatsApp invitation. Verify email and sign in. Save, edit and remove a test number under Weekly class. Check sign-out clears the number.
+- As admin select the paid class and enter a future IST time and Google Meet URL. Check the individual draft without sending. Exclude expired, revoked, other-class and opted-out accounts.
