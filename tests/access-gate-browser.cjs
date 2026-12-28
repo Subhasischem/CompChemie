@@ -27,7 +27,7 @@ async function landing(){
     signInWithPassword:async()=>{calls.push('login');return {error:{message:'Synthetic login'}}},
     resetPasswordForEmail:async()=>{calls.push('reset');return {data:{}}}
    },from:()=>({select:()=>({eq:(key,grade)=>({order:async()=>({data:Array.from({length:5},(_,i)=>({grade,unit:i+1,title:'Unit '+(i+1),notes:'Notes',example:'Example',items:Array.from({length:5},()=>['Question','Answer'])}))})})})}),
-   rpc:async name=>({data:name==="cc_paid_track"?"10":name==="cc_open_courses"?(window.courses||["10"]):access})})}`
+   rpc:async name=>({data:name==="cc_paid_track"?"10":name==="cc_study_classes"?(window.courses||["7","10"]):name==="cc_open_courses"?[]:access})})}`
   }));
   await p.goto(base+'membership.html?next=lab.html');
   await p.getByText(/Verify your email and get administrator approval/).waitFor();
@@ -64,7 +64,11 @@ async function landing(){
   assert.match(await p.locator('#payment').innerText(),/₹99 per month/);
   await p.locator('#payment-course').waitFor();
   assert.equal(await p.locator('#upi-qr').isVisible(),false);
+  assert.match(await p.locator('#plan-summary').innerText(),/six older learning modules are excluded/);
+  await p.selectOption('#payment-course','7');
+  assert(!(await p.locator('#payment-help').innerText()).includes('Booster'));
   await p.selectOption('#payment-course','10');
+  assert.match(await p.locator('#payment-help').innerText(),/18 Booster papers/);
   await p.locator('#upi-qr').waitFor();
   const uri=new URL(await p.locator('#upi-link').getAttribute('href'));
   assert.equal(uri.searchParams.get('am'),'99.00');
@@ -97,7 +101,8 @@ async function landing(){
     await p.goto(base+'membership.html?next=lab.html');
     await p.waitForFunction(()=>!document.getElementById('member-status').textContent.startsWith('Checking'));
     assert.equal(await p.locator('#guest-actions').isVisible(),false);
-    assert.equal(await p.locator('#enter').isVisible(),state!=='pending');
+    assert.equal(await p.locator('#enter').isVisible(),state==='admin');
+    assert.equal(await p.locator('#study-booster').isVisible(),state==='active');
     assert.equal(await p.locator('#manage').isVisible(),state==='admin');
     assert.equal(await p.locator('#enter').getAttribute('href'),'./lab.html');
     if(state==='pending'){assert.equal(await p.locator('#study-open').isVisible(),false);continue}

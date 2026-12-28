@@ -21,3 +21,5 @@ Check the ₹99 monthly price before registration. Verify that failed registrati
 Verify a Class 10 membership can switch between CBSE, West Bengal and ICSE on Android. Try Class 12 by direct link. Protected questions and solutions must stay hidden. Verify expiry, account switching and sign-out. Paper 1 questions remain public.
 
 Open Notes & question bank at phone width. Verify five topics, worked examples, answer disclosure and reset on topic change. Switch accounts and check that the previous study material disappears. Only admins can choose another class.
+
+Verify the revision membership scope is visible before payment. Compare Class 7 and Class 10 descriptions and UPI notes. Cancel before paying. Verify a signed-in pending or expired student can reopen the plan and that revision accounts cannot retrieve unreviewed legacy files.
