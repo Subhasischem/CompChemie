@@ -50,3 +50,7 @@ Verify that signed-out users must sign in. Test multiple classes and devices, se
 ### Private class scheduling
 
 On Android Chrome, expand Assign a teacher to a student. Check mobile date and time input in IST, filtering by class, conflict messages and cancellation. Check that each participant can refresh My scheduled classes, the Meet link opens in a new tab and signing out clears the schedule. Verify another student in the same class cannot see this session. Keep group WhatsApp invitations separate.
+
+### Class records on mobile
+
+After an assigned lesson ends, check the attendance dashboard in Android Chrome. Filter by teacher email, class and outcome. Save attendance and confirm the completed count. From the assigned student's account, rate a completed class and edit the comment. Confirm only the latest rating counts. The teacher sees only their own class history and attendance. Check sign-out clears the records and a cancelled lesson never appears.

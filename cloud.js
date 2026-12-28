@@ -323,7 +323,58 @@ async function refreshClasses(){
  }catch{if(version===scheduleVersion)mySchedule.textContent='Unable to load your schedule. Tap Refresh classes to retry.'}
 }
 $('refresh-lessons').onclick=refreshClasses;
-function view(){scheduleVersion++;mySchedule.replaceChildren();$('my-lessons').hidden=true;hidePayment();syncContact(); $('auth').hidden=!!user||recovery;$('profile').hidden=true;$('backup').hidden=true;$('recovery').hidden=!recovery;$('identity').textContent=user?.email||'';openWeekly(); }
+const historyList=$('history-list'),historyStatus=$('history-status'),pastClasses=$('class-history');
+let pastVersion=0;
+function clearPast(){
+ pastVersion++;historyList.replaceChildren();historyStatus.textContent='';
+}
+async function loadPast(message=''){
+ clearPast();
+ if(!user||recovery||$('my-lessons').hidden||!pastClasses.open)return;
+ const version=pastVersion;
+ historyStatus.textContent='Loading past classes…';
+ try{
+  const rows=check(await client.rpc('cc_class_history'));
+  if(version!==pastVersion)return;
+  if(!Array.isArray(rows))throw Error();
+  historyStatus.textContent=rows.length?message:'No past sessions.';
+  const add=(parent,tag,label)=>{
+   const e=document.createElement(tag);e.textContent=label;parent.append(e);return e;
+  };
+  for(const item of rows){
+   const card=add(historyList,'article','');
+   add(card,'h4','Class '+item.grade+' · '+item.topic);
+   const time=new Date(item.starts).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'});
+   const label={pending:'Awaiting attendance',completed:'Teacher present · completed',incomplete:'Teacher present · incomplete',absent:'Teacher absent'};
+   add(card,'p',time+' IST · '+item.minutes+' min · '+label[item.outcome]);
+   if(!item.can_rate||teacherPage)continue;
+   add(card,'p','Only you and CompChemie administrators can see your feedback. Leave out personal contact details.');
+   const rating=add(add(card,'label','Rate this class '),'select','');
+   rating.add(new Option('Choose rating',''));
+   for(let i=1;i<=5;i++)rating.add(new Option(i+' out of 5',String(i)));
+   rating.value=item.rating?String(item.rating):'';
+   const comment=add(add(card,'label','Comments (optional, 500 characters) '),'textarea','');
+   comment.rows=3;comment.maxLength=500;comment.value=item.comment_text||'';
+   comment.style.width='100%';comment.style.boxSizing='border-box';
+   const save=add(card,'button',item.rating?'Update feedback':'Submit feedback');
+   save.type='button';
+   const result=add(card,'p','');result.setAttribute('role','status');
+   save.onclick=async()=>{
+    if(version!==pastVersion)return;
+    if(!rating.value){result.textContent='Choose a rating from 1 to 5.';rating.focus();return}
+    save.disabled=rating.disabled=comment.disabled=true;
+    try{
+     check(await client.rpc('cc_student_feedback',{p_id:item.id,p_rating:Number(rating.value),p_comment:comment.value.trim()}));
+     if(version===pastVersion){save.textContent='Update feedback';result.textContent='Feedback saved privately.'}
+    }catch{if(version===pastVersion)result.textContent='Could not save. Refresh past classes and try again.'}
+    finally{save.disabled=rating.disabled=comment.disabled=false}
+   };
+  }
+ }catch{if(version===pastVersion)historyStatus.textContent='Unable to load past classes. Refresh to retry.'}
+}
+pastClasses.ontoggle=()=>loadPast();
+$('history-refresh').onclick=()=>loadPast();
+function view(){clearPast();pastClasses.open=false;scheduleVersion++;mySchedule.replaceChildren();$('my-lessons').hidden=true;hidePayment();syncContact(); $('auth').hidden=!!user||recovery;$('profile').hidden=true;$('backup').hidden=true;$('recovery').hidden=!recovery;$('identity').textContent=user?.email||'';openWeekly(); }
 async function load(){if(!user||recovery)return;const id=user.id;
  let role=check(await client.rpc('cc_account_portal',{p_choose:null}));
  if(user?.id!==id||recovery)return;

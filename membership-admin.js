@@ -121,7 +121,57 @@ booking.onsubmit=async e=>{
  }catch{if(ticket===rev)feedback.textContent='Check the schedule before retrying.'}
  finally{saving=false;$('book').disabled=teacher.disabled||student.disabled}
 };
-function clear(){invalidate();clearChoices();booking.reset();scheduleId++;schedule.replaceChildren();feedback.textContent='';rows.replaceChildren();$('members').hidden=true}async function load(){const n=++rev;clear();status.textContent='Checking administrator access…';try{const {data:s,error:e}=await c.auth.getSession();if(n!==rev)return;if(e||!s.session){status.textContent='Sign in first.';return}const list=await c.rpc('cc_study_classes');
+const records=$('records'),recordList=$('record-list'),recordStatus=$('record-status');
+const outcomes={pending:'Awaiting attendance',completed:'Present · class completed',incomplete:'Present · class incomplete',absent:'Teacher absent'};
+let past=[],historyVersion=0;
+function clearRecords(){
+ historyVersion++;past=[];recordList.replaceChildren();recordStatus.textContent='';$('record-counts').textContent='';
+}
+function renderRecords(){
+ const query=$('record-search').value.trim().toLowerCase(),filter=$('record-filter').value;
+ const shown=past.filter(x=>['Class '+x.grade,x.teacher_email,x.student_email,x.topic].join(' ').toLowerCase().includes(query)&&
+ (!filter||(filter==='rated'?x.rating:x.outcome===filter)));
+ const count=state=>shown.filter(x=>x.outcome===state).length;
+ const rated=shown.filter(x=>x.rating);
+ $('record-counts').textContent=shown.length+' sessions · '+count('pending')+' pending · '+(count('completed')+count('incomplete'))+' present · '+count('absent')+' absent · '+count('completed')+' completed · '+(rated.length?(rated.reduce((sum,x)=>sum+x.rating,0)/rated.length).toFixed(1)+'/5 from '+rated.length+' ratings':'No ratings');
+ recordList.replaceChildren();
+ const version=historyVersion;
+ for(const x of shown){
+  const row=el('article','','member-row'),choice=el('select',''),save=el('button','Save attendance');
+  const title='Class '+x.grade+' · '+x.topic+' · '+timeLabel(x.starts);
+  row.append(el('strong',title),el('p','Teacher · '+x.teacher_email),el('p','Student · '+x.student_email),
+   el('p',outcomes[x.outcome]+(x.recorded_at?' · Recorded '+timeLabel(x.recorded_at):'')));
+  if(x.rating)row.append(el('p','Private student feedback · '+x.rating+'/5'+(x.comment_text?' · '+x.comment_text:'')));
+  choice.setAttribute('aria-label','Attendance for '+title);
+  for(const [value,label] of Object.entries(outcomes))choice.add(new Option(label,value));
+  choice.options[0].disabled=true;choice.value=x.outcome;
+  save.disabled=true;choice.onchange=()=>{save.disabled=choice.value===x.outcome};
+  save.onclick=async()=>{
+   if(version!==historyVersion||!confirm(title+' — '+x.teacher_email+' — '+outcomes[choice.value]+'?'+(x.rating?' Existing feedback stays private and is hidden until marked completed again.':'')))return;
+   save.disabled=choice.disabled=true;
+   try{
+    const {error}=await c.rpc('cc_record_class',{p_id:x.id,p_outcome:choice.value,p_previous:x.recorded_at});
+    if(version!==historyVersion)return;
+    if(error)throw Error();
+    await loadRecords('Attendance saved.');
+   }catch{if(version===historyVersion){recordStatus.textContent='Unable to save. Refresh records and try again.';save.disabled=choice.disabled=false}}
+  };
+  row.append(choice,save);recordList.append(row);
+ }
+}
+async function loadRecords(message=''){
+ clearRecords();const version=historyVersion;recordStatus.textContent='Loading records…';
+ try{
+  const {data,error}=await c.rpc('cc_class_history');
+  if(version!==historyVersion)return;
+  if(error||!Array.isArray(data))throw Error();
+  past=data;recordStatus.textContent=message;renderRecords();
+ }catch{if(version===historyVersion)recordStatus.textContent='Cannot load records. Refresh to retry.'}
+}
+$('record-search').oninput=renderRecords;$('record-filter').onchange=renderRecords;
+$('record-refresh').onclick=()=>loadRecords();
+records.ontoggle=()=>{if(records.open)loadRecords();else clearRecords()};
+function clear(){clearRecords();$('record-search').value='';$('record-filter').value='';invalidate();clearChoices();booking.reset();scheduleId++;schedule.replaceChildren();feedback.textContent='';rows.replaceChildren();$('members').hidden=true}async function load(){const n=++rev;clear();status.textContent='Checking administrator access…';try{const {data:s,error:e}=await c.auth.getSession();if(n!==rev)return;if(e||!s.session){status.textContent='Sign in first.';return}const list=await c.rpc('cc_study_classes');
 if(list.error||!Array.isArray(list.data))throw list.error||new Error();
 const {data,error}=await c.rpc('cc_paid_list',{p_offset:offset});if(n!==rev)return;if(error)throw error;
 const result=await c.rpc('cc_teacher_applicants',{p_ids:data.map(u=>u.user_id)});
@@ -226,4 +276,4 @@ async function set(mode){
  finally{busy=false}
 }
 keep.onclick=()=>set('keep');pay.onclick=()=>set('pay');annual.onclick=()=>set('annual');revoke.onclick=()=>set('revoke');
-actions.append(grade,keep,pay,annual,revoke);d.append(actions)}rows.append(d)}$('prev').disabled=offset===0;$('next').disabled=data.length<100;$('members').hidden=false;if($('lessons').open)listLessons();status.textContent=(result.error?'Teacher applications unavailable. Refresh. ':'')+'Administrator verified · '+data.length+' accounts shown. Classes ready for payment · '+(list.data.join(', ')||'None. Check the study sets and offer settings.')}catch(e){if(n===rev)status.textContent=e.code==='42501'?'Administrator access required.':e.code==='PGRST202'?'Membership migration required.':'Unable to load memberships.'}}$('refresh').onclick=load;$('prev').onclick=()=>{offset=Math.max(0,offset-100);load()};$('next').onclick=()=>{offset+=100;load()};let owner=null;c.auth.onAuthStateChange((event,session)=>{const id=session?.user?.id;if(!id||id!==owner)$('meeting').reset();owner=id;rev++;clear();offset=0;setTimeout(load,0)});load()})();
+actions.append(grade,keep,pay,annual,revoke);d.append(actions)}rows.append(d)}$('prev').disabled=offset===0;$('next').disabled=data.length<100;$('members').hidden=false;if($('lessons').open)listLessons();if(records.open)loadRecords();status.textContent=(result.error?'Teacher applications unavailable. Refresh. ':'')+'Administrator verified · '+data.length+' accounts shown. Classes ready for payment · '+(list.data.join(', ')||'None. Check the study sets and offer settings.')}catch(e){if(n===rev)status.textContent=e.code==='42501'?'Administrator access required.':e.code==='PGRST202'?'Membership migration required.':'Unable to load memberships.'}}$('refresh').onclick=load;$('prev').onclick=()=>{offset=Math.max(0,offset-100);load()};$('next').onclick=()=>{offset+=100;load()};let owner=null;c.auth.onAuthStateChange((event,session)=>{const id=session?.user?.id;if(!id||id!==owner)$('meeting').reset();owner=id;rev++;clear();offset=0;setTimeout(load,0)});load()})();
