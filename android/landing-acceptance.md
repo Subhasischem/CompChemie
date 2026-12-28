@@ -46,3 +46,7 @@ Verify that signed-out users must sign in. Test multiple classes and devices, se
 - Sign in with a verified teacher email. Try submitting with no CV, a renamed text file and a PDF over 2 MB. Confirm each is rejected. Use a synthetic PDF under 2 MB to test the Android file picker and successful submission.
 - Check that a different account cannot download the CV. In the admin panel download the test CV, then edit the application and confirm the old review must be refreshed before approval.
 - Use a student email in teacher sign-in and vice versa. Confirm the wrong portal closes the session and prompts for the correct sign-in. Verify existing paid class access remains unchanged.
+
+### Private class scheduling
+
+On Android Chrome, expand Assign a teacher to a student. Check mobile date and time input in IST, filtering by class, conflict messages and cancellation. Check that each participant can refresh My scheduled classes, the Meet link opens in a new tab and signing out clears the schedule. Verify another student in the same class cannot see this session. Keep group WhatsApp invitations separate.
