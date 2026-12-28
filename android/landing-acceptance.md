@@ -35,7 +35,14 @@ After approval open Share paid class details. Check the registered email, class 
 Select a class and duration. Check the QR and UPI link show ₹99 monthly or ₹999 annually. Verify the amount before confirming the matching term. Check early renewal preserves remaining time.
 
 ## Teacher annual plan
-Select Teacher, complete the application and wait for administrator review. After eligibility approval verify ₹999 with the Teacher annual note. Check that switching to a student class clears the teacher payment link. Verify teacher eligibility and payment before approving. Check classes 6 and 12, both Booster levels and the teaching workspace. Membership management must stay hidden.
+Sign in through Teacher, attach a CV, complete the application and wait for administrator review. After eligibility approval verify ₹999 with the Teacher annual note. Check that no student class payment option appears in the teacher portal. Verify teacher eligibility and payment before approving. Check classes 6 and 12, both Booster levels and the teaching workspace. Membership management must stay hidden.
 
 ## Teacher applications
 Verify that signed-out users must sign in. Test multiple classes and devices, separate numbers and copying the calling number. Review the application in the admin panel. Confirm eligibility alone does not activate membership. Check a resubmission requires another review.
+
+### Teacher and student account separation
+
+- In Android Chrome at 360 px, open both registration links. Verify the heading and sign-in link preserve the chosen account type. A student should only see class plans.
+- Sign in with a verified teacher email. Try submitting with no CV, a renamed text file and a PDF over 2 MB. Confirm each is rejected. Use a synthetic PDF under 2 MB to test the Android file picker and successful submission.
+- Check that a different account cannot download the CV. In the admin panel download the test CV, then edit the application and confirm the old review must be refreshed before approval.
+- Use a student email in teacher sign-in and vice versa. Confirm the wrong portal closes the session and prompts for the correct sign-in. Verify existing paid class access remains unchanged.

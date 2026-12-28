@@ -1,6 +1,16 @@
 'use strict';
 (()=>{const $=id=>document.getElementById(id),say=t=>{$('status').textContent=t};
 const registering=new URLSearchParams(location.search).get('mode')==='register';
+const query=new URLSearchParams(location.search);
+const teacherPage=query.get('role')==='teacher'||location.hash==='#teacher';
+const portal=teacherPage?'teacher':'student';
+const label=teacherPage?'Teacher':'Student';
+const explicit=teacherPage||query.has('role')||registering;
+$('portal-title').textContent=label+' account';
+$('teacher-offer').hidden=!teacherPage;
+$('student-offer').hidden=teacherPage;
+$('weekly-welcome').hidden=teacherPage;
+$('plan-summary').hidden=teacherPage;
 $('login').onsubmit=e=>e.preventDefault();
 // Payment destination from the owner’s PhonePe QR. No student details in the URI.
 const paymentId="9635614109@ibl", payeeName="SUBHASIS DEY";
@@ -27,6 +37,7 @@ async function showPayment(existing=''){
   $('status').scrollIntoView({block:'start'});
   const help=$('payment-help'),select=$('payment-course');
   help.textContent='Checking available courses…';
+  if(teacherPage){application();return}
   let courses=[];
   try{courses=check(await client.rpc('cc_study_classes'))}catch{}
   if(current!==requestNo)return;
@@ -40,13 +51,12 @@ async function showPayment(existing=''){
     if(!/^([6-9]|1[012])$/.test(track))continue;
     select.add(new Option('Class '+track+' · All boards',track));
   }
-  if(!existing||existing==='teacher')select.add(new Option('Teacher · All classes','teacher'));
   if(existing){
     if(select.options.length<2){help.textContent='Renewals are paused for your class. Please do not pay.';return}
     select.value=existing;
   }
   $('course-choice').hidden=false;
-  help.textContent='Choose your class and plan or select Teacher to see the payment QR. If your class is missing, please do not pay.';
+  help.textContent='Choose your class and plan to see the payment QR. If your class is missing, please do not pay.';
   const duration=$('payment-plan');
   function setOptions(){
     const teacher=select.value==='teacher';
@@ -100,9 +110,14 @@ if(registering){
   $('switch-account').href='./account.html';
   $('switch-account').textContent='Already registered? Sign in';
 }
+$('auth-heading').textContent=label+(registering?' registration':' sign in');
+if(teacherPage){
+ $('switch-account').href=registering?'./account.html?role=teacher':'./account.html?mode=register&role=teacher';
+ $('signup-help').textContent='Use a separate email for your teacher account. After email verification, sign in and attach a PDF CV (up to 2 MB) with your teaching details. Pay ₹999 per year only after approval.';
+}
 if(!window.supabase){say('Account service unavailable. Retry online.');return}
 const client=window.supabase.createClient('https://xocwzadyaiqqoavdfwtr.supabase.co','sb_publishable_PHdWh-OsGkPZtietctKbBA_SGaXJmbi');
-const redirect=new URL('./account.html',location.href).href.split('#')[0].split('?')[0];
+const redirect=new URL('./account.html',location.href).href.split('#')[0].split('?')[0]+(teacherPage?'?role=teacher':'');
 const keys=['cc-premium-history-v1','cc-premium-bookmarks-v1','cc-pro-goal-v1','cc-saved'];let user=null,busy=false,recovery=false;
 const check=r=>{if(r.error)throw r.error;return r.data};
 const run=async fn=>{if(busy)return;busy=true;try{await fn()}catch(e){say(e.message||'Request failed. Try online again.')}finally{busy=false}};
@@ -187,7 +202,16 @@ teacherForm.onsubmit=async e=>{
  }
  $('teacher-fields').disabled=true;
  try{
-  check(await client.rpc('cc_teacher_apply',{p_expertise:$('expertise').value.trim(),p_boards:$('boards').value.trim(),p_grades:grades,p_devices:devices,p_calling:calling,p_whatsapp:wa,p_ready:true}));
+  const file=$('teacher-cv').files[0];
+  const invalid=()=>{teacherState.textContent='Attach a PDF CV up to 2 MB.';teacherState.scrollIntoView();$('teacher-fields').disabled=false};
+  if(!file||!file.size||file.size>2097152||!file.name.toLowerCase().endsWith('.pdf'))return invalid();
+  const bytes=new Uint8Array(await file.arrayBuffer());
+  if(version!==applicationVersion)return;
+  if(new TextDecoder().decode(bytes.slice(0,5))!=='%PDF-'||!new TextDecoder().decode(bytes.slice(-1024)).includes('%%EOF'))return invalid();
+  let binary='';
+  for(let i=0;i<bytes.length;i+=16384)binary+=String.fromCharCode(...bytes.subarray(i,i+16384));
+  teacherState.textContent='Uploading CV and submitting application…';
+  check(await client.rpc('cc_teacher_apply_cv',{p_cv:btoa(binary),p_expertise:$('expertise').value.trim(),p_boards:$('boards').value.trim(),p_grades:grades,p_devices:devices,p_calling:calling,p_whatsapp:wa,p_ready:true}));
   if(version===applicationVersion)await application();
  }catch{
   if(version===applicationVersion){$('teacher-fields').disabled=false;teacherState.textContent='Application could not be saved. Check all fields and your connection.'}
@@ -271,23 +295,43 @@ function openWeekly(){
  }
 }
 window.addEventListener('hashchange',openWeekly);
-function view(){hidePayment();syncContact(); $('auth').hidden=!!user||recovery;$('profile').hidden=!user||recovery;$('backup').hidden=!user||recovery;$('recovery').hidden=!recovery;$('identity').textContent=user?.email||'';openWeekly(); }
-async function load(){if(!user||recovery)return;const id=user.id;const p=check(await client.from('cc_profiles').select('*').eq('user_id',id).maybeSingle());if(user?.id!==id)return;for(const [f,k] of [['name','display_name'],['class','school_class'],['board','board'],['exam','target_exam']])$(f).value=p?.[k]||'';const track=check(await client.rpc('cc_paid_track'));
+let interactive=false;
+function view(){hidePayment();syncContact(); $('auth').hidden=!!user||recovery;$('profile').hidden=true;$('backup').hidden=true;$('recovery').hidden=!recovery;$('identity').textContent=user?.email||'';openWeekly(); }
+async function load(){if(!user||recovery)return;const id=user.id;
+ let role=check(await client.rpc('cc_account_portal',{p_choose:null}));
+ if(user?.id!==id||recovery)return;
+ if(role==='choose'){
+  if(!confirm('Use this email permanently for a '+portal+' account? You will need a different email for the other account type.')){
+   await client.auth.signOut({scope:'local'});say('Choose a sign-in page to continue.');return;
+  }
+  role=check(await client.rpc('cc_account_portal',{p_choose:portal}));
+ }
+ if(user?.id!==id||recovery)return;
+ if(role!==portal&&role!=='admin'){
+  if(!explicit&&role==='teacher'&&!interactive){
+   location.replace('./account.html?role=teacher'+location.hash);return;
+  }
+  await client.auth.signOut({scope:'local'});
+  say('This email belongs to a different account type. Use the '+(teacherPage?'student':'teacher')+' sign-in page.');return;
+ }
+ $('profile').hidden=false;$('backup').hidden=false;
+ $('profileform').hidden=teacherPage;
+ const p=teacherPage?null:check(await client.from('cc_profiles').select('*').eq('user_id',id).maybeSingle());if(user?.id!==id)return;for(const [f,k] of [['name','display_name'],['class','school_class'],['board','board'],['exam','target_exam']])$(f).value=p?.[k]||'';const track=check(await client.rpc('cc_paid_track'));
 if(user?.id!==id||recovery)return;
 resetShare();
 $('paid-course').textContent='';
 $('class').disabled=!!track&&track!=='teacher';
 $('show-plans').dataset.track=track||'';
 if(!track){
- $('show-plans').textContent='View student and teacher plans';
+ $('show-plans').textContent='View student plans';
  const status=check(await client.rpc('cc_membership_status'));
  if(user?.id!==id||recovery)return;
- $('show-plans').hidden=!['pending','expired'].includes(status)||!$('payment').hidden;
- $('apply-teacher').hidden=!['pending','expired'].includes(status);
- if(location.hash==='#teacher'&&!$('apply-teacher').hidden)showPayment('teacher');
+ $('show-plans').hidden=teacherPage||!['pending','expired'].includes(status)||!$('payment').hidden;
+ $('apply-teacher').hidden=!teacherPage||!['pending','expired'].includes(status);
+ if(teacherPage&&!$('apply-teacher').hidden)showPayment('teacher');
 }
 if(track==='teacher'){
- if(location.hash==='#teacher')showPayment('teacher');
+ if(teacherPage)showPayment('teacher');
  $('paid-course').textContent='Teacher · All classes and teaching tools';
  $('show-plans').textContent='Renew Teacher · ₹999 for one year';
  $('show-plans').hidden=!$('payment').hidden;
@@ -304,7 +348,7 @@ if(track==='teacher'){
  $('paid-course').textContent='Paid access · Class '+track+' · All boards';
 }
 const b=check(await client.from('cc_learning_backup').select('updated_at').eq('user_id',id).maybeSingle());if(user?.id!==id||recovery)return;$('stamp').textContent=b?'Cloud snapshot: '+new Date(b.updated_at).toLocaleString():'No cloud snapshot yet';say('Signed in. Cloud records are private to your account.')}
-client.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(event==='PASSWORD_RECOVERY')recovery=true;if(event==='SIGNED_OUT')recovery=false;view();if(event==='SIGNED_IN'||event==='INITIAL_SESSION')setTimeout(()=>{if(user&&!recovery)run(load);else if(!recovery)say(registering?'Enter your email and choose a password.':'Sign in to check your membership.')},0)});
+client.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(event==='TOKEN_REFRESHED')return;if(event==='PASSWORD_RECOVERY')recovery=true;if(event==='SIGNED_OUT')recovery=false;view();if(!busy&&(event==='SIGNED_IN'||event==='INITIAL_SESSION'))setTimeout(()=>{if(user&&!recovery)run(load);else if(!recovery)say(registering?'Enter your email and choose a password.':'Sign in to check your membership.')},0)});
 $('login').onsubmit=e=>{
   e.preventDefault();
   if(busy||recovery||user||!$('login').reportValidity())return;
@@ -315,12 +359,13 @@ $('login').onsubmit=e=>{
     try{
       const email=$('email').value.trim(), password=$('password').value;
       if(registering){
-        const d=check(await client.auth.signUp({email,password,options:{emailRedirectTo:redirect}}));
+        const d=check(await client.auth.signUp({email,password,options:{emailRedirectTo:redirect,data:{cc_portal:portal}}}));
         $('password').value='';
-        if(d.session){user=d.session.user;view();showPayment();await load()}
+        if(d.session){user=d.session.user;view();await load()}
         else say('Check your inbox and spam folder for the confirmation link. If you already have an account, sign in.');
         if(!d.session && d.user?.identities?.length && !user && !recovery)showPayment();
       }else{
+        interactive=true;
         const d=check(await client.auth.signInWithPassword({email,password}));
         $('password').value='';
         user=d.user||d.session?.user||null;

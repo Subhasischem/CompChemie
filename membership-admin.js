@@ -49,14 +49,22 @@ if(list.error||!Array.isArray(list.data))throw list.error||new Error();
 const {data,error}=await c.rpc('cc_paid_list',{p_offset:offset});if(n!==rev)return;if(error)throw error;
 const result=await c.rpc('cc_teacher_applicants',{p_ids:data.map(u=>u.user_id)});
 if(n!==rev)return;
+const roles=await c.rpc('cc_teacher_accounts_for_admin',{p_ids:data.map(u=>u.user_id)});
+if(n!==rev)return;
+if(roles.error){status.textContent='Cannot verify account types. Refresh to try again.';return}
+const teachers=new Set(roles.data||[]);
 const applicants=new Set(Array.isArray(result.data)?result.data:[]);
 for(const u of data){const d=el('div','','member-row');d.append(el('strong',u.email||'No email'),el('p',u.is_admin?'Administrator':!u.verified?'Email unverified':u.approved?(u.expires_at&&Date.parse(u.expires_at)<=Date.now()?'Expired':'Approved · '+(u.expires_at?new Date(u.expires_at).toLocaleString():'No expiry')):'Not approved'));if(!u.is_admin){const actions=el('div','','member-actions');
 const grade=el('select','');
 grade.setAttribute('aria-label','Paid class');
+if(teachers.has(u.user_id)){
+ d.append(el('p',applicants.has(u.user_id)?'Teacher · application received':'Teacher · awaiting application and CV'));
+ grade.add(new Option('Teacher · All classes','teacher'));
+}else{
 grade.add(new Option('Select class',''));
 for(let i=6;i<=12;i++)grade.add(new Option('Class '+i,String(i)));
-grade.add(new Option('Teacher · All classes','teacher'));
-grade.value=u.paid_track||'';
+}
+grade.value=teachers.has(u.user_id)?'teacher':u.paid_track||'';
 const current=u.approved&&(!u.expires_at||Date.parse(u.expires_at)>Date.now());
 const keep=el('button','Assign only · keep expiry'),pay=el('button','Confirm ₹99 · add one month'),annual=el('button','Confirm ₹999 · add one year'),revoke=el('button','Revoke','danger');
 let reviewed=false;
@@ -76,6 +84,22 @@ if(applicants.has(u.user_id)){
     ['Teaching devices',a.devices.join(', ')],['Calling','+'+a.calling],['WhatsApp','+'+a.whatsapp]
    ])info.append(el('p',label+' · '+value));
    info.append(el('p','Online teaching readiness confirmed by applicant.'));
+   const download=el('button','Download private CV (PDF)');
+   info.append(download);
+   download.onclick=async()=>{
+    download.disabled=true;
+    try{
+     const cv=await c.rpc('cc_teacher_cv',{p_user:u.user_id,p_submitted:a.submitted_at});
+     if(n!==rev)return;
+     if(cv.error||!cv.data)throw Error();
+     const link=document.createElement('a');
+     const bytes=Uint8Array.from(atob(cv.data),ch=>ch.charCodeAt(0));
+     const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));
+     link.href=url;link.download='teacher-cv.pdf';link.click();
+     setTimeout(()=>URL.revokeObjectURL(url),60000);
+    }catch{download.textContent='CV unavailable. Reload and review again.'}
+    finally{download.disabled=false}
+   };
    reviewed=!!a.reviewed_at;
    grade.value='teacher';check();
    if(reviewed)info.append(el('strong','Eligibility approved. Verify payment before granting access.'));
