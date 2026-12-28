@@ -176,13 +176,14 @@ setInterval(async()=>{
  }catch{if(current===studyRequest)closeStudy()}
 },60000);
 
-const clear=()=>{closeStudy();$('study-booster').hidden=true;$('enter').hidden=true;$('member-links').hidden=true;$('manage').hidden=true;$('guest-actions').hidden=true;$('join').hidden=true};async function load(){const n=++rev;clear();status.textContent='Checking membership…';try{const {data:s,error:e}=await c.auth.getSession();if(n!==rev)return;if(e||!s.session){display(false,false);status.textContent=guestNote;return}display(true,false);const {data,error}=await c.rpc('cc_membership_status');if(n!==rev)return;if(error)throw error;const messages={unassigned:'Ask your administrator to assign your paid class.',admin:'Administrator access confirmed.',active:'Membership active.',pending:'Your account is awaiting administrator approval.',unverified:'Verify your email before requesting access.',revoked:'Your membership has been suspended.',expired:'Your membership has expired.'};status.textContent=messages[data]||'Access unavailable.';if(data==='admin'||data==='active'){studyAdmin=data==='admin';
+const clear=()=>{closeStudy();$('share-membership').hidden=true;$('study-booster').hidden=true;$('enter').hidden=true;$('member-links').hidden=true;$('manage').hidden=true;$('guest-actions').hidden=true;$('join').hidden=true};async function load(){const n=++rev;clear();status.textContent='Checking membership…';try{const {data:s,error:e}=await c.auth.getSession();if(n!==rev)return;if(e||!s.session){display(false,false);status.textContent=guestNote;return}display(true,false);const {data,error}=await c.rpc('cc_membership_status');if(n!==rev)return;if(error)throw error;const messages={unassigned:'Ask your administrator to assign your paid class.',admin:'Administrator access confirmed.',active:'Membership active.',pending:'Your account is awaiting administrator approval.',unverified:'Verify your email before requesting access.',revoked:'Your membership has been suspended.',expired:'Your membership has expired.'};status.textContent=messages[data]||'Access unavailable.';if(data==='admin'||data==='active'){studyAdmin=data==='admin';
 if(studyAdmin){$('enter').hidden=false}
 else{
  const track=await c.rpc('cc_paid_track');
  if(n!==rev)return;
  if(track.error||!/^([6-9]|1[012])$/.test(track.data))throw Error();
  const grade=track.data;
+ $('share-membership').hidden=false;
  status.textContent='Revision membership active · Class '+grade+' · All boards';
  if(['10','12'].includes(grade)){
   $('study-booster').href='./booster.html?track=cb'+grade+'&paper=1';

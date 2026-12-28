@@ -27,3 +27,6 @@ Verify the revision membership scope is visible before payment. Compare Class 7 
 ## Weekly class
 - Check registration shows the optional WhatsApp invitation. Verify email and sign in. Save, edit and remove a test number under Weekly class. Check sign-out clears the number.
 - As admin select the paid class and enter a future IST time and Google Meet URL. Check the individual draft without sending. Exclude expired, revoked, other-class and opted-out accounts.
+
+## Student membership sharing
+After approval open Share paid class details. Check the registered email, class and entered WhatsApp number. Cancel before opening WhatsApp. Confirm that weekly opt-in is unchanged and that pending students cannot share.
