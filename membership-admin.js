@@ -53,26 +53,27 @@ grade.add(new Option('Select class',''));
 for(let i=6;i<=12;i++)grade.add(new Option('Class '+i,String(i)));
 grade.value=u.paid_track||'';
 const current=u.approved&&(!u.expires_at||Date.parse(u.expires_at)>Date.now());
-const keep=el('button','Assign only · keep expiry'),pay=el('button','Confirm ₹99 · add one month'),revoke=el('button','Revoke','danger');
+const keep=el('button','Assign only · keep expiry'),pay=el('button','Confirm ₹99 · add one month'),annual=el('button','Confirm ₹999 · add one year'),revoke=el('button','Revoke','danger');
 function check(){
  keep.disabled=!list.data.includes(grade.value)||!current||!u.verified||!grade.value;
- pay.disabled=!list.data.includes(grade.value)||!u.verified||!grade.value;
+ annual.disabled=pay.disabled=!list.data.includes(grade.value)||!u.verified||!grade.value;
 }
 grade.onchange=check;check();
 async function set(mode){
  if(busy||n!==rev)return;
  const track=grade.value;
- const action=mode==='revoke'?'Revoke access':(mode==='keep'?'Keep current expiry':'I verified a new ₹99 revision payment. Add one month')+
+ const action=mode==='revoke'?'Revoke access':(mode==='keep'?'Keep current expiry':mode==='annual'?'I verified a new ₹999 annual payment. Add one year':'I verified a new ₹99 revision payment. Add one month')+
   ' and allow only Class '+grade.value+' (replaces any previous class)';
  if(!confirm(action+' for '+u.email+'?'))return;
  busy=true;
  try{
   const {error}=mode==='revoke'?await c.rpc('cc_revoke_paid',{p_user:u.user_id}):
+    mode==='annual'?await c.rpc('cc_confirm_annual',{p_user:u.user_id,p_track:track}):
     await c.rpc('cc_confirm_payment',{p_user:u.user_id,p_track:track,p_keep_expiry:mode==='keep'});
   if(error)throw error;
   await load();
  }catch{if(n===rev)status.textContent='Could not confirm the change. Refresh and check the expiry before retrying.'}
  finally{busy=false}
 }
-keep.onclick=()=>set('keep');pay.onclick=()=>set('pay');revoke.onclick=()=>set('revoke');
-actions.append(grade,keep,pay,revoke);d.append(actions)}rows.append(d)}$('prev').disabled=offset===0;$('next').disabled=data.length<100;$('members').hidden=false;status.textContent='Administrator verified · '+data.length+' accounts shown. Classes ready for payment · '+(list.data.join(', ')||'None. Check the study sets and offer settings.')}catch(e){if(n===rev)status.textContent=e.code==='42501'?'Administrator access required.':e.code==='PGRST202'?'Membership migration required.':'Unable to load memberships.'}}$('refresh').onclick=load;$('prev').onclick=()=>{offset=Math.max(0,offset-100);load()};$('next').onclick=()=>{offset+=100;load()};let owner=null;c.auth.onAuthStateChange((event,session)=>{const id=session?.user?.id;if(!id||id!==owner)$('meeting').reset();owner=id;rev++;clear();offset=0;setTimeout(load,0)});load()})();
+keep.onclick=()=>set('keep');pay.onclick=()=>set('pay');annual.onclick=()=>set('annual');revoke.onclick=()=>set('revoke');
+actions.append(grade,keep,pay,annual,revoke);d.append(actions)}rows.append(d)}$('prev').disabled=offset===0;$('next').disabled=data.length<100;$('members').hidden=false;status.textContent='Administrator verified · '+data.length+' accounts shown. Classes ready for payment · '+(list.data.join(', ')||'None. Check the study sets and offer settings.')}catch(e){if(n===rev)status.textContent=e.code==='42501'?'Administrator access required.':e.code==='PGRST202'?'Membership migration required.':'Unable to load memberships.'}}$('refresh').onclick=load;$('prev').onclick=()=>{offset=Math.max(0,offset-100);load()};$('next').onclick=()=>{offset+=100;load()};let owner=null;c.auth.onAuthStateChange((event,session)=>{const id=session?.user?.id;if(!id||id!==owner)$('meeting').reset();owner=id;rev++;clear();offset=0;setTimeout(load,0)});load()})();
