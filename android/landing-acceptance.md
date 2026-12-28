@@ -39,3 +39,10 @@ Select Teacher, complete the application and wait for administrator review. Afte
 
 ## Teacher applications
 Verify that signed-out users must sign in. Test multiple classes and devices, separate numbers and copying the calling number. Review the application in the admin panel. Confirm eligibility alone does not activate membership. Check a resubmission requires another review.
+
+### Teacher and student account separation
+
+- In Android Chrome at 360 px, open both registration links. Verify the heading and sign-in link preserve the chosen account type. A student should only see class plans.
+- Sign in with a verified teacher email. Try submitting with no CV, a renamed text file and a PDF over 2 MB. Confirm each is rejected. Use a synthetic PDF under 2 MB to test the Android file picker and successful submission.
+- Check that a different account cannot download the CV. In the admin panel download the test CV, then edit the application and confirm the old review must be refreshed before approval.
+- Use a student email in teacher sign-in and vice versa. Confirm the wrong portal closes the session and prompts for the correct sign-in. Verify existing paid class access remains unchanged.
