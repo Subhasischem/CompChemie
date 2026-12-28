@@ -6,6 +6,7 @@ $('login').onsubmit=e=>e.preventDefault();
 const paymentId="9635614109@ibl", payeeName="SUBHASIS DEY";
 let requestNo=0;
 function hidePayment(){
+  $('show-plans').hidden=true;
   requestNo++;
   $('course-choice').hidden=true;
   $('payment-course').replaceChildren();
@@ -18,12 +19,13 @@ function hidePayment(){
 async function showPayment(){
   const current=++requestNo;
   $('payment').hidden=false;
+  $('show-plans').hidden=true;
   $('login-fields').hidden=true;
   $('status').scrollIntoView({block:'start'});
   const help=$('payment-help'),select=$('payment-course');
   help.textContent='Checking available courses…';
   let courses=[];
-  try{courses=check(await client.rpc('cc_open_courses'))}catch{}
+  try{courses=check(await client.rpc('cc_study_classes'))}catch{}
   if(current!==requestNo)return;
   if(!Array.isArray(courses)||!courses.length){
     help.textContent='Registration received. Payments are paused until course materials are ready. Please do not pay yet.';
@@ -40,7 +42,7 @@ async function showPayment(){
     $('upi-details').hidden=true;
     $('upi-link').removeAttribute('href');
     $('upi-qr').removeAttribute('src');
-    if(!select.value||current!==requestNo)return;
+    if(!select.value||current!==requestNo){help.textContent='Choose your class to continue.';return}
     renderPayment(select.value);
   };
 }
@@ -52,11 +54,11 @@ function renderPayment(track){
     qr.addData(uri);
     qr.make();
     $('upi-qr').src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(qr.createSvgTag(8,32));
-  }catch{return}
+  }catch{$('payment-help').textContent='QR unavailable. Reload and retry before paying.';return}
   $('payee').textContent=payeeName;
   $('upi-id').textContent=paymentId;
   $('upi-link').href=uri;
-  $('payment-help').textContent='Scan with another phone or open your UPI app below. Check the payee and ₹99 amount before paying.';
+  $('payment-help').textContent='Class '+track+' · 5 topics and 25 questions with answers'+(['10','12'].includes(track)?' plus 18 Booster papers with solutions.':'.')+' Scan with another phone or open your UPI app. Verify the payee and ₹99 amount.';
   $('upi-details').hidden=false;
 }
 $('login').addEventListener('input',hidePayment);
@@ -80,6 +82,11 @@ async function load(){if(!user||recovery)return;const id=user.id;const p=check(a
 if(user?.id!==id||recovery)return;
 $('paid-course').textContent='';
 $('class').disabled=!!track;
+if(!track){
+ const status=check(await client.rpc('cc_membership_status'));
+ if(user?.id!==id||recovery)return;
+ $('show-plans').hidden=!['pending','expired'].includes(status)||!$('payment').hidden;
+}
 if(track){
  $('class').value=track;
  $('paid-course').textContent='Paid access · Class '+track+' · All boards';
@@ -113,6 +120,7 @@ $('login').onsubmit=e=>{
 $('submit-account').disabled=false;
 $('reset').onclick=()=>{if(!$('email').reportValidity()||!$('email').value)return;run(async()=>{check(await client.auth.resetPasswordForEmail($('email').value.trim(),{redirectTo:redirect}));say('If the account exists, check your email for the reset link.')})};
 $('newpass').onsubmit=e=>{e.preventDefault();run(async()=>{check(await client.auth.updateUser({password:$('newpassword').value}));$('newpassword').value='';recovery=false;view();await load()})};
+$('show-plans').onclick=()=>{if(user&&!recovery)showPayment()};
 $('logout').onclick=()=>run(async()=>{check(await client.auth.signOut());say('Signed out. Local records remain on this browser.')});
 $('profileform').onsubmit=e=>{e.preventDefault();run(async()=>{if(!user)return;check(await client.from('cc_profiles').upsert({user_id:user.id,display_name:$('name').value.trim(),school_class:$('class').value,board:$('board').value,target_exam:$('exam').value.trim()}));say('Profile saved.')})};
 $('upload').onclick=()=>run(async()=>{if(!user||!confirm('Upload only your own local records? This replaces your previous cloud snapshot.'))return;const payload={};for(const k of keys){const s=localStorage.getItem(k);if(s!==null)payload[k]=JSON.parse(s)}check(await client.from('cc_learning_backup').upsert({user_id:user.id,payload,updated_at:new Date().toISOString()}));await load();say('Cloud snapshot saved.')});

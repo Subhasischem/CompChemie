@@ -44,11 +44,11 @@ alter table storage.objects enable row level security;
 grant usage on schema storage to authenticated;
 grant select on storage.objects to authenticated;
 create policy legacy on storage.objects for select to authenticated using(true);
-create table public.cc_booster_2027(paper_id text);
+create table public.cc_booster_2027(paper_id text,items jsonb default '[]');
 grant select on public.cc_booster_2027 to authenticated;
 create policy legacy on public.cc_booster_2027 for select to authenticated using(true);
 insert into storage.objects select 'cc-protected-content',p from unnest(array['worksheet-engine.html','classes/10/worksheet-engine.html','classes/11/worksheet-engine.html','tracks/ic10/worksheet-engine.html']) p;
-insert into public.cc_booster_2027 values ('cb10-1'),('cb10-2'),('wb10-2'),('ic10-3'),('cb12-2');
+insert into public.cc_booster_2027(paper_id) values ('cb10-1'),('cb10-2'),('wb10-2'),('ic10-3'),('cb12-2');
 insert into public.cc_traffic_admins values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
 insert into public.cc_memberships(user_id,approved,expires_at) values ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',true,now()+interval '3 days');
 \ir ../supabase/paid-access.sql
@@ -99,4 +99,39 @@ do $$ begin
  assert not exists(select from public.cc_booster_2027);
  assert not exists(select from storage.objects);
 end $$;
+rollback;
+
+\ir ../supabase/study-offers.sql
+begin;
+insert into public.cc_traffic_admins select 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' where not exists(select from public.cc_traffic_admins);
+insert into public.cc_study_offers(grade) values (7),(8),(10);
+delete from public.cc_study_units where grade in (7,10);
+insert into public.cc_study_units
+ select g,u,'Study','Notes','Example','[["Q","A"],["Q","A"],["Q","A"],["Q","A"],["Q","A"]]'::jsonb
+ from unnest(array[7,10]) g cross join generate_series(1,5) u;
+set local role anon;
+do $check$ begin
+ assert public.cc_study_classes()=array['7'];
+ assert not has_table_privilege('anon','public.cc_study_offers','insert');
+end $check$;
+reset role;
+delete from public.cc_booster_2027;
+insert into public.cc_booster_2027
+ select b||'10-'||n,(select jsonb_agg(jsonb_build_array('Question','Answer')) from generate_series(1,10))
+ from unnest(array['wb','ic','cb']) b cross join generate_series(1,6) n;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',true);
+do $check$ begin
+ assert public.cc_study_classes()=array['7','10'];
+ assert public.cc_open_courses()='{}'::text[];
+end $check$;
+select public.cc_confirm_payment('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','10',false);
+select set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',true);
+do $check$ begin
+ assert public.cc_paid_track()='10';
+ assert (select count(*) from public.cc_study_units)=5;
+ assert (select count(*) from public.cc_booster_2027)=18;
+ assert not exists(select from storage.objects);
+ assert not has_table_privilege('authenticated','public.cc_study_offers','insert');
+end $check$;
 rollback;

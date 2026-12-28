@@ -75,7 +75,7 @@
   $('later').onclick=()=>draw(current+1);
   draw(0);
 })();
-(()=>{const $=id=>document.getElementById(id),status=$('member-status');const guestNote='Verify your email and get administrator approval for full access.';
+(()=>{const $=id=>document.getElementById(id),status=$('member-status');const guestNote='Verify your email and get administrator approval for revision access.';
 function display(signedIn,approved){
   $('guest-actions').hidden=signedIn;
   $('member-links').hidden=!approved;
@@ -176,4 +176,20 @@ setInterval(async()=>{
  }catch{if(current===studyRequest)closeStudy()}
 },60000);
 
-const clear=()=>{closeStudy();$('member-links').hidden=true;$('manage').hidden=true;$('guest-actions').hidden=true;$('join').hidden=true};async function load(){const n=++rev;clear();status.textContent='Checking membership…';try{const {data:s,error:e}=await c.auth.getSession();if(n!==rev)return;if(e||!s.session){display(false,false);status.textContent=guestNote;return}display(true,false);const {data,error}=await c.rpc('cc_membership_status');if(n!==rev)return;if(error)throw error;const messages={unassigned:'Ask your administrator to assign your paid class.',admin:'Administrator access confirmed.',active:'Membership active.',pending:'Your account is awaiting administrator approval.',unverified:'Verify your email before requesting access.',revoked:'Your membership has been suspended.',expired:'Your membership has expired.'};status.textContent=messages[data]||'Access unavailable.';if(data==='admin'||data==='active'){studyAdmin=data==='admin';display(true,true);$('member-links').hidden=false;$('manage').hidden=data!=='admin'}}catch(e){if(n!==rev)return;display(false,false);$('member-retry').hidden=false;status.textContent=e.code==='PGRST202'?'Membership database setup required.':'Cannot verify access. Retry online.'}}$('member-retry').onclick=load;c.auth.onAuthStateChange(()=>{rev++;clear();setTimeout(load,0)});load()})();
+const clear=()=>{closeStudy();$('study-booster').hidden=true;$('enter').hidden=true;$('member-links').hidden=true;$('manage').hidden=true;$('guest-actions').hidden=true;$('join').hidden=true};async function load(){const n=++rev;clear();status.textContent='Checking membership…';try{const {data:s,error:e}=await c.auth.getSession();if(n!==rev)return;if(e||!s.session){display(false,false);status.textContent=guestNote;return}display(true,false);const {data,error}=await c.rpc('cc_membership_status');if(n!==rev)return;if(error)throw error;const messages={unassigned:'Ask your administrator to assign your paid class.',admin:'Administrator access confirmed.',active:'Membership active.',pending:'Your account is awaiting administrator approval.',unverified:'Verify your email before requesting access.',revoked:'Your membership has been suspended.',expired:'Your membership has expired.'};status.textContent=messages[data]||'Access unavailable.';if(data==='admin'||data==='active'){studyAdmin=data==='admin';
+if(studyAdmin){$('enter').hidden=false}
+else{
+ const track=await c.rpc('cc_paid_track');
+ if(n!==rev)return;
+ if(track.error||!/^([6-9]|1[012])$/.test(track.data))throw Error();
+ const grade=track.data;
+ status.textContent='Revision membership active · Class '+grade+' · All boards';
+ if(['10','12'].includes(grade)){
+  $('study-booster').href='./booster.html?track=cb'+grade+'&paper=1';
+  $('study-booster').hidden=false;
+ }
+ const full=await c.rpc('cc_open_courses');
+ if(n!==rev)return;
+ $('enter').hidden=!!full.error||!Array.isArray(full.data)||!full.data.includes(grade);
+}
+display(true,true);$('member-links').hidden=false;$('manage').hidden=data!=='admin'}}catch(e){if(n!==rev)return;display(false,false);$('member-retry').hidden=false;status.textContent=e.code==='PGRST202'?'Membership database setup required.':'Cannot verify access. Retry online.'}}$('member-retry').onclick=load;c.auth.onAuthStateChange(()=>{rev++;clear();setTimeout(load,0)});load()})();
