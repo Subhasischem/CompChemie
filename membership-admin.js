@@ -46,7 +46,11 @@ $('meeting').onsubmit=async e=>{
 };
 function clear(){invalidate();rows.replaceChildren();$('members').hidden=true}async function load(){const n=++rev;clear();status.textContent='Checking administrator access…';try{const {data:s,error:e}=await c.auth.getSession();if(n!==rev)return;if(e||!s.session){status.textContent='Sign in first.';return}const list=await c.rpc('cc_study_classes');
 if(list.error||!Array.isArray(list.data))throw list.error||new Error();
-const {data,error}=await c.rpc('cc_paid_list',{p_offset:offset});if(n!==rev)return;if(error)throw error;for(const u of data){const d=el('div','','member-row');d.append(el('strong',u.email||'No email'),el('p',u.is_admin?'Administrator':!u.verified?'Email unverified':u.approved?(u.expires_at&&Date.parse(u.expires_at)<=Date.now()?'Expired':'Approved · '+(u.expires_at?new Date(u.expires_at).toLocaleString():'No expiry')):'Not approved'));if(!u.is_admin){const actions=el('div','','member-actions');
+const {data,error}=await c.rpc('cc_paid_list',{p_offset:offset});if(n!==rev)return;if(error)throw error;
+const result=await c.rpc('cc_teacher_applicants',{p_ids:data.map(u=>u.user_id)});
+if(n!==rev)return;
+const applicants=new Set(Array.isArray(result.data)?result.data:[]);
+for(const u of data){const d=el('div','','member-row');d.append(el('strong',u.email||'No email'),el('p',u.is_admin?'Administrator':!u.verified?'Email unverified':u.approved?(u.expires_at&&Date.parse(u.expires_at)<=Date.now()?'Expired':'Approved · '+(u.expires_at?new Date(u.expires_at).toLocaleString():'No expiry')):'Not approved'));if(!u.is_admin){const actions=el('div','','member-actions');
 const grade=el('select','');
 grade.setAttribute('aria-label','Paid class');
 grade.add(new Option('Select class',''));
@@ -55,18 +59,57 @@ grade.add(new Option('Teacher · All classes','teacher'));
 grade.value=u.paid_track||'';
 const current=u.approved&&(!u.expires_at||Date.parse(u.expires_at)>Date.now());
 const keep=el('button','Assign only · keep expiry'),pay=el('button','Confirm ₹99 · add one month'),annual=el('button','Confirm ₹999 · add one year'),revoke=el('button','Revoke','danger');
+let reviewed=false;
+if(applicants.has(u.user_id)){
+ const review=el('button','Review teacher application'),info=el('div','');
+ d.append(review,info);
+ review.onclick=async()=>{
+  if(n!==rev||busy)return;
+  review.disabled=true;info.textContent='Loading…';reviewed=false;check();
+  try{
+   const {data:a,error}=await c.rpc('cc_teacher_application',{p_user:u.user_id});
+   if(n!==rev)return;
+   if(error||!a)throw Error();
+   info.replaceChildren();
+   for(const [label,value] of [
+    ['Expertise',a.expertise],['Boards',a.boards],['Online classes',a.grades.join(', ')],
+    ['Teaching devices',a.devices.join(', ')],['Calling','+'+a.calling],['WhatsApp','+'+a.whatsapp]
+   ])info.append(el('p',label+' · '+value));
+   info.append(el('p','Online teaching readiness confirmed by applicant.'));
+   reviewed=!!a.reviewed_at;
+   grade.value='teacher';check();
+   if(reviewed)info.append(el('strong','Eligibility approved. Verify payment before granting access.'));
+   else{
+    const accept=el('button','Approve eligibility · enable payment');
+    info.append(accept);
+    accept.onclick=async()=>{
+     if(n!==rev||busy||!confirm('Approve '+u.email+' to pay for the teacher plan? This does not grant access.'))return;
+     busy=true;accept.disabled=true;
+     try{
+      const r=await c.rpc('cc_review_teacher',{p_user:u.user_id,p_submitted:a.submitted_at});
+      if(r.error)throw r.error;
+      if(n===rev)await load();
+     }catch{if(n===rev)info.textContent='Could not approve. Refresh and review the latest application.'}
+     finally{busy=false}
+    };
+   }
+  }catch{if(n===rev)info.textContent='Cannot load application. Try again.'}
+  finally{review.disabled=false}
+ };
+}
 function check(){
  const teacher=grade.value==='teacher';
  const switching=current&&(u.paid_track==='teacher')!==teacher;
- annual.textContent=teacher?'Verify teacher · ₹999 for one year':'Confirm student ₹999 · add one year';
+ annual.textContent=teacher?'Confirm teacher payment · ₹999 for one year':'Confirm student ₹999 · add one year';
  keep.disabled=switching||!list.data.includes(grade.value)||!current||!u.verified||!grade.value;
  pay.disabled=switching||!list.data.includes(grade.value)||!u.verified||!grade.value;
- annual.disabled=teacher?switching||!u.verified:pay.disabled;
+ annual.disabled=teacher?!reviewed||switching||!u.verified:pay.disabled;
 }
 grade.onchange=check;check();
 async function set(mode){
  if(busy||n!==rev)return;
  const track=grade.value;
+ if(track==='teacher'&&mode!=='revoke'&&!reviewed)return;
  const action=mode==='revoke'?'Revoke access':track==='teacher'?'I verified teacher eligibility and a new ₹999 Teacher payment. Grant all classes and teaching tools for one year':(mode==='keep'?'Keep current expiry':mode==='annual'?'I verified a new ₹999 annual payment. Add one year':'I verified a new ₹99 revision payment. Add one month')+
   ' and allow only Class '+grade.value+' (replaces any previous class)';
  if(!confirm(action+' for '+u.email+'?'))return;
@@ -82,4 +125,4 @@ async function set(mode){
  finally{busy=false}
 }
 keep.onclick=()=>set('keep');pay.onclick=()=>set('pay');annual.onclick=()=>set('annual');revoke.onclick=()=>set('revoke');
-actions.append(grade,keep,pay,annual,revoke);d.append(actions)}rows.append(d)}$('prev').disabled=offset===0;$('next').disabled=data.length<100;$('members').hidden=false;status.textContent='Administrator verified · '+data.length+' accounts shown. Classes ready for payment · '+(list.data.join(', ')||'None. Check the study sets and offer settings.')}catch(e){if(n===rev)status.textContent=e.code==='42501'?'Administrator access required.':e.code==='PGRST202'?'Membership migration required.':'Unable to load memberships.'}}$('refresh').onclick=load;$('prev').onclick=()=>{offset=Math.max(0,offset-100);load()};$('next').onclick=()=>{offset+=100;load()};let owner=null;c.auth.onAuthStateChange((event,session)=>{const id=session?.user?.id;if(!id||id!==owner)$('meeting').reset();owner=id;rev++;clear();offset=0;setTimeout(load,0)});load()})();
+actions.append(grade,keep,pay,annual,revoke);d.append(actions)}rows.append(d)}$('prev').disabled=offset===0;$('next').disabled=data.length<100;$('members').hidden=false;status.textContent=(result.error?'Teacher applications unavailable. Refresh. ':'')+'Administrator verified · '+data.length+' accounts shown. Classes ready for payment · '+(list.data.join(', ')||'None. Check the study sets and offer settings.')}catch(e){if(n===rev)status.textContent=e.code==='42501'?'Administrator access required.':e.code==='PGRST202'?'Membership migration required.':'Unable to load memberships.'}}$('refresh').onclick=load;$('prev').onclick=()=>{offset=Math.max(0,offset-100);load()};$('next').onclick=()=>{offset+=100;load()};let owner=null;c.auth.onAuthStateChange((event,session)=>{const id=session?.user?.id;if(!id||id!==owner)$('meeting').reset();owner=id;rev++;clear();offset=0;setTimeout(load,0)});load()})();

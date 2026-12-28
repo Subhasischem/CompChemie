@@ -88,9 +88,8 @@ async function landing(){
   assert.equal(await p.getAttribute('#upi-link','href'),null);
   assert.equal(await p.getAttribute('#upi-qr','src'),null);
   await p.selectOption('#payment-course','teacher');
-  const teacherUri=new URL(await p.getAttribute('#upi-link','href'));
-  assert.equal(teacherUri.searchParams.get('am'),'999.00');
-  assert.equal(teacherUri.searchParams.get('tn'),'CompChemie Teacher annual');
+  assert(await p.isVisible('#teacher-login'));
+  assert.equal(await p.getAttribute('#upi-link','href'),null);
   assert(await p.isDisabled('#payment-plan'));
   await p.selectOption('#payment-course','10');
   assert.equal(await p.getAttribute('#upi-link','href'),null);
@@ -230,6 +229,10 @@ async function weekly(){
  let session={user:{id:'test',email:'test@example.invalid'}};
  window.supabase={createClient:()=>({auth:{onAuthStateChange:f=>{window.eventFn=f;f('INITIAL_SESSION',session)},getSession:async()=>({data:{session}})},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:null})})})}),rpc:async(fn,args)=>{
  if(fn==='cc_set_whatsapp')window.saved=args;
+ if(fn==='cc_teacher_apply')window.form=args;
+ if(fn==='cc_teacher_application')return {data:window.form?{grades:[10],devices:['Laptop'],expertise:'Chemistry',boards:'CBSE',calling:'919000000001',whatsapp:'919000000001',reviewed_at:window.reviewed}:null};
+ if(fn==='cc_paid_track'&&location.hash==='#teacher')return {data:null};
+ if(fn==='cc_membership_status')return {data:'pending'};
  return {data:({cc_my_whatsapp:null,cc_paid_track:window.expired?null:'10',cc_study_classes:['10'],cc_paid_list:[],cc_class_recipients:window.optout?[]:[{user_id:'test',email:'test@example.invalid',digits:'919000000001'}]})[fn]};
  }})};
  });
@@ -253,6 +256,21 @@ async function weekly(){
  assert(details.includes('test@example.invalid')&&details.includes('+919000000002')&&details.includes('Class · 10'));
  draft=null;
  console.log('PASS paid sharing, expiry, cancellation and intercepted student message');
+ await p.goto('http://localhost:8765/account.html?test=application#teacher');
+ await p.fill('#expertise','Chemistry');await p.fill('#boards','CBSE');
+ await p.fill('#calling','9000000001');await p.check('#same-phone');await p.check('#teacher-ready');
+ await p.click('#teacher-form button');assert.equal(await p.evaluate(()=>window.form),undefined);
+ await p.check('input[value="10"][name="grades"]');await p.check('input[value="Laptop"]');
+ await p.click('#teacher-form button');await p.locator('#refresh-teacher').waitFor();
+ assert.equal(await p.evaluate(()=>window.form.p_whatsapp),'919000000001');
+ assert.equal(await p.getAttribute('#upi-link','href'),null);
+ await p.evaluate(()=>window.reviewed=true);await p.click('#refresh-teacher');
+ await p.locator('#upi-qr').waitFor();
+ const teacherUri=new URL(await p.getAttribute('#upi-link','href'));
+ assert.equal(teacherUri.searchParams.get('am'),'999.00');
+ assert.equal(teacherUri.searchParams.get('tn'),'CompChemie Teacher annual');
+ await p.click('#edit-teacher');assert.equal(await p.getAttribute('#upi-link','href'),null);
+ console.log('PASS teacher application, equipment, phone copy, review and payment');
  await p.goto('http://localhost:8765/membership-admin.html');await p.click('summary');
  await p.selectOption('#grade','10');await p.fill('#when','2030-02-01T17:30');await p.fill('#meet','https://meet.google.com.evil.invalid/abc-defg-hij');await p.click('#meeting button');assert.equal(await p.locator('#recipients button').count(),0);
  await p.fill('#meet','https://meet.google.com/abc-defg-hij');await p.click('#meeting button');await p.evaluate(()=>window.optout=true);await p.click('#recipients button');assert(!draft);assert.equal(await p.locator('#recipients button').count(),0);
