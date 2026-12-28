@@ -27,7 +27,7 @@ async function landing(){
     signInWithPassword:async()=>{calls.push('login');return {error:{message:'Synthetic login'}}},
     resetPasswordForEmail:async()=>{calls.push('reset');return {data:{}}}
    },from:()=>({select:()=>({eq:(key,grade)=>({order:async()=>({data:Array.from({length:5},(_,i)=>({grade,unit:i+1,title:'Unit '+(i+1),notes:'Notes',example:'Example',items:Array.from({length:5},()=>['Question','Answer'])}))})})})}),
-   rpc:async name=>({data:name==="cc_visible_notices"?[{id:"notice1",audience:"public",title:"Exam notice",body:"Practice <b>today</b>",posted_at:"2026-12-28T04:00:00Z"}]:name==="cc_paid_track"?(access==='teacher'?'teacher':'10'):name==="cc_study_classes"?(window.courses||["7","10"]):name==="cc_open_courses"?[]:access==="teacher"?"active":access})})}`
+   rpc:async name=>({data:name==="cc_my_term"?{track:access==='teacher'?'teacher':'10',seconds_left:access==='expired'?-100:access==='teacher'?700000:604800,expires_at:'2030-02-01T12:00:00Z'}:name==="cc_lesson_schedule"?[{grade:10,topic:'Atoms',starts:'2030-01-01T12:00:00Z',minutes:60,meet:'https://meet.google.com/abc-defg-hij'}]:name==="cc_class_history"?[{outcome:'completed',can_rate:access==='active'}]:name==="cc_visible_notices"?[{id:"notice1",audience:"public",title:"Exam notice",body:"Practice <b>today</b>",posted_at:"2026-12-28T04:00:00Z"}]:name==="cc_paid_track"?(access==='teacher'?'teacher':'10'):name==="cc_study_classes"?(window.courses||["7","10"]):name==="cc_open_courses"?[]:access==="teacher"?"active":access})})}`
   }));
   await p.goto(base+'membership.html?next=lab.html');
   await p.getByText(/Verify your email and get administrator approval/).waitFor();
@@ -115,10 +115,22 @@ async function landing(){
   await p.locator('#password').press('Enter');
   await p.getByText('Synthetic login').waitFor();
   assert.deepEqual(await p.evaluate(()=>window.calls),['login']);
-  for(state of ['pending','active','admin','teacher']){
+  for(state of ['pending','expired','active','admin','teacher']){
     await p.goto(base+'membership.html?next=lab.html');
     await p.waitForFunction(()=>!document.getElementById('member-status').textContent.startsWith('Checking'));
     assert.equal(await p.locator('#guest-actions').isVisible(),false);
+    if(state==='expired'){
+      await p.locator('#expired-renew').waitFor();assert.equal(await p.isVisible('#dashboard'),false);continue;
+    }
+    if(['active','teacher'].includes(state)){
+     await p.locator('#dash-renew').waitFor();
+     assert.equal(await p.innerText('#dash-title'),state==='active'?'Student dashboard':'Teacher dashboard');
+     assert.match(await p.innerText('#dash-next'),/Atoms/);
+     assert.match(await p.innerText('#dash-history'),state==='active'?/awaiting your feedback/:/1 present/);
+     assert.equal(await p.isVisible('#dash-term.due'),state==='active');
+     assert.equal(await p.getAttribute('#dash-renew','href'),state==='active'?'./account.html#renew':'./account.html?role=teacher#renew');
+     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    }else assert.equal(await p.isVisible('#dashboard'),false);
     assert.equal(await p.locator('#enter').isVisible(),['teacher','admin'].includes(state));
     assert.equal(await p.locator('#study-booster').isVisible(),['teacher','active'].includes(state));
     assert.equal(await p.locator('#manage').isVisible(),state==='admin');
@@ -137,6 +149,7 @@ async function landing(){
     assert.equal(await p.locator('#study-lesson h3').innerText(),'Unit 2');
     assert.equal(await p.locator('#study-questions details[open]').count(),0);
   }
+  console.log('PASS role dashboards and seven-day renewal reminder');
   assert.deepEqual(errors,[]);
   console.log('PASS: responsive landing, sample questions, molecule controls, separate signup/login, membership states');
  }finally{await browser.close()}
