@@ -9,9 +9,9 @@
 <meta name="description" content="Try a chemistry question, explore molecules and discover worksheets, mock tests and virtual experiments for Classes 6–12, NEET, JEE and WBJEE.">
 <meta name="theme-color" content="#08272b">
 <link rel="icon" href="./icon-192.png">
-<link rel="stylesheet" href="./membership.css?v=27a">
+<link rel="stylesheet" href="./membership.css?v=study1">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script defer src="./membership.js?v=class2"></script>
+<script defer src="./membership.js?v=study1"></script>
 </head>
 <body class="landing">
 <header><div class="bound top">
@@ -30,13 +30,14 @@ CompChemie</a>
 <div class="intro">
 <p class="kicker"><span></span> Chemistry studio · Classes 6–12</p>
 <h1>Chemistry you<br>can <em>explore.</em></h1>
-<p class="lead">Build a worksheet, practise for entrance exams or run a virtual experiment. One workspace for students and teachers.</p>
+<p class="lead">Review class notes, practise questions or run a virtual experiment. One workspace for students and teachers.</p>
 <div class="actions" id="guest-actions">
 <a class="primary" href="./account.html?mode=register">Create account <span aria-hidden="true">→</span></a>
 <a class="secondary-link" href="#preview">Try a sample ↓</a>
 </div>
 <div id="member-links" hidden>
 <a class="primary" id="enter" href="./index.html">Enter workspace →</a>
+<button type="button" id="study-open" aria-controls="study">Notes &amp; question bank</button>
 <a class="secondary-link" id="manage" href="./membership-admin.html" hidden>Manage memberships</a>
 </div>
 <p class="note" id="member-status" role="status" aria-live="polite">Checking membership…</p>
@@ -63,6 +64,21 @@ CompChemie</a>
 </div>
 <div class="bound boards"><span>School boards</span> WBBSE · CBSE · ICSE <i></i> <span>Entrance exams</span> NEET · JEE · WBJEE</div>
 </section>
+<section class="bound" id="study" hidden aria-labelledby="study-heading">
+<div class="study-panel">
+<div class="study-head"><div><p>CHEMISTRY · REVISION</p><h2 id="study-heading">Notes &amp; question bank</h2></div>
+<label id="study-picker" hidden>Preview class <select id="study-grade"></select></label></div>
+<p id="study-state" role="status"></p>
+<div id="study-body" hidden>
+<label>Topic <select id="study-topic"></select></label>
+<article id="study-lesson"></article>
+<h3>Test yourself</h3>
+<p>Try each question before revealing the answer.</p>
+<ol id="study-questions"></ol>
+<button id="study-next" type="button">Next topic →</button>
+</div>
+<button id="study-refresh" type="button" hidden>Retry</button>
+</div></section>
 <section id="preview" class="bound split">
 <div><p class="kicker">Practice preview</p><h2>Try a question.</h2><p>Choose an answer to see the reasoning. These samples work without an account.</p>
 <div class="levels" aria-label="Choose a level" role="group"><button aria-pressed="true">School</button><button aria-pressed="false">Class 12</button><button aria-pressed="false">Entrance</button></div></div>

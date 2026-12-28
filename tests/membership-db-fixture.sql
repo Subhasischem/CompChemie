@@ -53,6 +53,8 @@ insert into public.cc_traffic_admins values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa
 insert into public.cc_memberships(user_id,approved,expires_at) values ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',true,now()+interval '3 days');
 \ir ../supabase/paid-access.sql
 \ir ../supabase/class-access.sql
+\ir ../supabase/study-units.sql
+insert into public.cc_study_units select g,1,'Mock','Note','Example','[1,2,3,4,5]'::jsonb from generate_series(6,12) g;
 begin;
 insert into public.cc_reviewed_courses(track) values ('10'),('12');
 set local role authenticated;
@@ -60,6 +62,9 @@ select set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
 do $$ begin
  assert public.cc_open_courses()=array['10'];
  assert public.cc_membership_status()='unassigned';
+ assert not exists(select from public.cc_study_units);
+ assert not has_table_privilege('anon','public.cc_study_units','select');
+ assert not has_table_privilege('authenticated','public.cc_study_units','insert');
  assert not exists(select from storage.objects);
  begin perform public.cc_confirm_payment(auth.uid(),'10',false);raise exception 'self assignment';exception when insufficient_privilege then null;end;
 end $$;
@@ -67,11 +72,13 @@ select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 select public.cc_confirm_payment('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','10',true);
 do $$ begin
  assert (select count(*) from storage.objects)=4;
+ assert (select count(*) from public.cc_study_units)=7;
  assert (select expires_at from public.cc_paid_list(0) where paid_track='10') between now()+interval '2 days' and now()+interval '4 days';
 end $$;
 select set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',true);
 do $$ begin
  assert public.cc_paid_track()='10';
+ assert (select grade from public.cc_study_units)=10;
  assert (select count(*) from public.cc_booster_2027)=4;
  assert not exists(select from public.cc_booster_2027 where paper_id like '%12-%');
  assert (select name from storage.objects)='classes/10/worksheet-engine.html';
@@ -88,6 +95,7 @@ select public.cc_revoke_paid('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
 select set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',true);
 do $$ begin
  assert public.cc_paid_track() is null;
+ assert not exists(select from public.cc_study_units);
  assert not exists(select from public.cc_booster_2027);
  assert not exists(select from storage.objects);
 end $$;

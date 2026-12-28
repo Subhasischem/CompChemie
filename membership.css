@@ -106,3 +106,21 @@
 .landing .booster-link{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 20px;text-align:center;padding:12px 14px;background:#ffe2a3;color:#12394a;font-size:16px;text-decoration:none;line-height:1.45}
 .landing .booster-link span{font-size:14px;font-weight:600}
 .landing .booster-link:hover{background:#ffd479;text-decoration:underline}
+
+.landing #study[hidden],.landing #study [hidden]{display:none!important}
+.landing #study-open{background:#95f1dd;color:#08364b;border:0;padding:12px 16px;margin:8px 4px;border-radius:12px;font-weight:750;cursor:pointer}
+.landing #study{scroll-margin-top:85px;padding-block:22px}
+.landing .study-panel{background:#fff;color:#103951;border:1px solid #b8dedd;border-radius:22px;padding:clamp(16px,4vw,32px);max-width:850px;margin:auto;overflow-wrap:anywhere}
+.landing .study-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}
+.landing .study-head p{font-size:12px;letter-spacing:.14em;color:#087265;font-weight:800;margin:0}
+.landing #study h2{font-size:clamp(24px,4vw,34px);line-height:1.2;margin:6px 0}
+.landing #study h3{color:#103951;font-size:21px;margin:1em 0 .45em}
+.landing #study label{display:block;font-weight:700;max-width:100%}
+.landing #study select{display:block;background:#f3fafb;color:#12394a;border:1px solid #82b4b6;padding:10px;max-width:100%;font:inherit;border-radius:10px}
+.landing #study-lesson{line-height:1.7}
+.landing #study-lesson p:last-child{border-left:4px solid #0d9488;background:#edf9f6;padding:14px;margin-top:5px;border-radius:0 10px 10px 0}
+.landing #study-questions{padding-left:24px}
+.landing #study li{border-top:1px solid #dbe9ed;padding:14px 0}
+.landing #study summary{cursor:pointer;color:#096a65;font-weight:700;padding:10px 0}
+.landing #study details p{margin:0;background:#f1f6fa;padding:12px;border-radius:10px}
+.landing #study button{cursor:pointer;padding:12px 16px;background:#0b5368;color:white;border:0;border-radius:12px}
