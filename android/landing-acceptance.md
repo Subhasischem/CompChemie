@@ -54,3 +54,7 @@ On Android Chrome, expand Assign a teacher to a student. Check mobile date and t
 ### Class records on mobile
 
 After an assigned lesson ends, check the attendance dashboard in Android Chrome. Filter by teacher email, class and outcome. Save attendance and confirm the completed count. From the assigned student's account, rate a completed class and edit the comment. Confirm only the latest rating counts. The teacher sees only their own class history and attendance. Check sign-out clears the records and a cancelled lesson never appears.
+
+### Notice board
+
+On Android Chrome check that the latest notice opens below the Booster banner and longer titles wrap at 320 px. Confirm the admin audience selector has no default, expiry uses IST, and the preview names the audience. Test class and teacher notices with synthetic accounts. Verify sign-out clears restricted content, withdrawn notices disappear on refresh and the board hides when empty.

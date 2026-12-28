@@ -27,11 +27,14 @@ async function landing(){
     signInWithPassword:async()=>{calls.push('login');return {error:{message:'Synthetic login'}}},
     resetPasswordForEmail:async()=>{calls.push('reset');return {data:{}}}
    },from:()=>({select:()=>({eq:(key,grade)=>({order:async()=>({data:Array.from({length:5},(_,i)=>({grade,unit:i+1,title:'Unit '+(i+1),notes:'Notes',example:'Example',items:Array.from({length:5},()=>['Question','Answer'])}))})})})}),
-   rpc:async name=>({data:name==="cc_paid_track"?(access==='teacher'?'teacher':'10'):name==="cc_study_classes"?(window.courses||["7","10"]):name==="cc_open_courses"?[]:access==="teacher"?"active":access})})}`
+   rpc:async name=>({data:name==="cc_visible_notices"?[{id:"notice1",audience:"public",title:"Exam notice",body:"Practice <b>today</b>",posted_at:"2026-12-28T04:00:00Z"}]:name==="cc_paid_track"?(access==='teacher'?'teacher':'10'):name==="cc_study_classes"?(window.courses||["7","10"]):name==="cc_open_courses"?[]:access==="teacher"?"active":access})})}`
   }));
   await p.goto(base+'membership.html?next=lab.html');
   await p.getByText(/Verify your email and get administrator approval/).waitFor();
   await p.locator('#guest-actions').waitFor();
+  await p.locator('#notice-board summary').waitFor();
+  assert.match(await p.innerText('#notice-items'),/Practice <b>today<\/b>/);
+  assert.equal(await p.locator('#notice-items b').count(),0);
   for(const width of [320,390,768,1024,1440]){
     await p.setViewportSize({width,height:width>800?960:844});
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow '+width);
@@ -222,6 +225,9 @@ async function weekly(){
  await p.addInitScript(()=>{
  let session={user:{id:'test',email:'test@example.invalid'}};
  window.supabase={createClient:()=>({auth:{onAuthStateChange:f=>{window.eventFn=f;f('INITIAL_SESSION',session)},getSession:async()=>({data:{session}})},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:null})})})}),rpc:async(fn,args)=>{
+ if(fn==='cc_visible_notices')return {data:window.post?[{id:'notice1',audience:window.post.p_audience,title:window.post.p_title,body:window.post.p_body,posted_at:'2026-12-28T04:00:00Z'}]:[]};
+ if(fn==='cc_post_notice'){window.post=args;return {data:null}}
+ if(fn==='cc_withdraw_notice'){window.post=null;return {data:null}}
  if(fn==='cc_class_history'){
  const admin=location.pathname.endsWith('membership-admin.html');
  return {data:[{id:'past',grade:10,topic:'Metals',minutes:60,starts:'2026-01-01T12:00:00Z',teacher_email:'t@example.invalid',student_email:'s@example.invalid',outcome:admin?(window.mark||'pending'):'completed',recorded_at:null,can_rate:!admin,rating:window.mark?5:null,comment_text:window.mark?'Clear examples':null}]};
@@ -308,6 +314,16 @@ async function weekly(){
  await p.selectOption('#record-filter','absent');assert.equal(await p.locator('#record-list article').count(),0);
  await p.selectOption('#record-filter','rated');assert.match(await p.innerText('#record-counts'),/5.0.5/);
  console.log('PASS mobile attendance, completion, feedback and filtering');
+ await p.click('#notice-admin summary');
+ await p.selectOption('#audience','10');await p.fill('#notice-title','Exam notice');await p.fill('#notice-body','Study today');
+ await p.fill('#notice-expiry','2030-02-01T17:30');
+ p.once('dialog',d=>d.accept());await p.click('#publish-notice');
+ await p.locator('#published button').waitFor();
+ assert.equal(await p.evaluate(()=>window.post.p_expiry),'2030-02-01T12:00:00.000Z');
+ assert.match(await p.innerText('#published'),/Class 10/);
+ p.once('dialog',d=>d.accept());await p.click('#published button');
+ await p.getByText(/Notice withdrawn.*0 published/).waitFor();
+ console.log('PASS mobile notice board, class audience, IST expiry and withdrawal');
  await p.click('#invites summary');
  await p.selectOption('#grade','10');await p.fill('#when','2030-02-01T17:30');await p.fill('#meet','https://meet.google.com.evil.invalid/abc-defg-hij');await p.click('#meeting button');assert.equal(await p.locator('#recipients button').count(),0);
  await p.fill('#meet','https://meet.google.com/abc-defg-hij');await p.click('#meeting button');await p.evaluate(()=>window.optout=true);await p.click('#recipients button');assert(!draft);assert.equal(await p.locator('#recipients button').count(),0);
