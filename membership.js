@@ -212,7 +212,86 @@ setInterval(()=>{if(!document.hidden)refreshNotices()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshNotices()});
 window.addEventListener('pagehide',resetNotices);
 window.addEventListener('pageshow',e=>{if(e.persisted)refreshNotices()});
-const clear=()=>{resetNotices();closeStudy();$('share-membership').hidden=true;$('study-booster').hidden=true;$('enter').hidden=true;$('member-links').hidden=true;$('manage').hidden=true;$('guest-actions').hidden=true;$('join').hidden=true};async function load(){const n=++rev;clear();refreshNotices();status.textContent='Checking membership…';try{const {data:s,error:e}=await c.auth.getSession();if(n!==rev)return;if(e||!s.session){display(false,false);status.textContent=guestNote;return}display(true,false);const {data,error}=await c.rpc('cc_membership_status');if(n!==rev)return;if(error)throw error;const messages={unassigned:'Ask your administrator to assign your paid class.',admin:'Administrator access confirmed.',active:'Membership active.',pending:'Your account is awaiting administrator approval.',unverified:'Verify your email before requesting access.',revoked:'Your membership has been suspended.',expired:'Your membership has expired.'};status.textContent=messages[data]||'Access unavailable.';if(data==='admin'||data==='active'){allGrades=data==='admin';
+const hero=document.querySelector('.hero');
+let termTimer,refreshTimer,dashVersion=0;
+function resetDashboard(){
+ dashVersion++;clearTimeout(termTimer);clearTimeout(refreshTimer);
+ hero.classList.remove('has-dashboard');
+ $('dashboard').hidden=true;$('expired-renew').hidden=true;
+ for(const id of ['dash-next','dash-history','dash-expiry','dash-track','dash-title'])$(id).replaceChildren();
+ $('dash-renew').hidden=true;$('dash-term').classList.remove('due');
+ $('account-link').href='./account.html';
+}
+const accountFor=track=>'./account.html'+(track==='teacher'?'?role=teacher':'');
+async function showDashboard(n,track){
+ if(n!==rev)return;
+ const ticket=++dashVersion;
+ clearTimeout(refreshTimer);
+ const isTeacher=track==='teacher',account=accountFor(track);
+ hero.classList.add('has-dashboard');$('dashboard').hidden=false;
+ $('dash-track').textContent=isTeacher?'Classes 6–12 · All boards':'Class '+track+' · All boards';
+ $('dash-title').textContent=isTeacher?'Teacher dashboard':'Student dashboard';
+ $('dash-actions').textContent=isTeacher?'Teaching tools':'Study tools';
+ $('dash-records').textContent=isTeacher?'View attendance →':'Review classes and give feedback →';
+ $('account-link').href=account;
+ $('dash-schedule').href=account+'#my-lessons';
+ $('dash-records').href=account+'#class-history';
+ $('dash-renew').href=account+'#renew';
+ const next=$('dash-next'),history=$('dash-history'),expiry=$('dash-expiry');
+ if(!next.childElementCount)next.textContent=history.textContent=expiry.textContent='Loading…';
+ const read=async name=>{try{const r=await c.rpc(name);return r.error?null:r.data}catch{return null}};
+ const [sessions,rows,term]=await Promise.all(['cc_lesson_schedule','cc_class_history','cc_my_term'].map(read));
+ if(n!==rev||ticket!==dashVersion)return;
+ if(!term?.track){
+  const status=await read('cc_membership_status');
+  if(n!==rev||ticket!==dashVersion)return;
+  if(status!=='active'){resetDashboard();return}
+ }
+ if(term?.track&&term.track!==track){load();return}
+ const show=(node,title,info)=>node.replaceChildren(part('strong',title),part('p',info));
+ const first=Array.isArray(sessions)&&sessions[0];
+ if(!Array.isArray(sessions))next.textContent='Schedule unavailable. Try refreshing.';
+ else if(!first)show(next,'No upcoming classes','Assigned sessions will appear here.');
+ else{
+  const live=Date.parse(first.starts)<=Date.now();
+  show(next,'Class '+first.grade+' · '+first.topic,(live?'In progress · ':'')+stamp(first.starts)+' · '+first.minutes+' min');
+  if(isTeacher&&first.student_label)next.append(part('p','Student · '+first.student_label));
+  if(/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(first.meet)){
+   const join=part('a','Join Google Meet ↗');join.href=first.meet;join.target='_blank';join.rel='noopener noreferrer';next.append(join);
+  }
+ }
+ if(!Array.isArray(rows))history.textContent='History unavailable. Try refreshing.';
+ else{
+  const count=outcome=>rows.filter(x=>x.outcome===outcome).length;
+  const missing=rows.filter(x=>x.can_rate&&!x.rating).length;
+  show(history,count('completed')+' completed',isTeacher?(count('completed')+count('incomplete'))+' present · '+count('absent')+' absent · '+count('pending')+' pending':
+   (missing?missing+' awaiting your feedback':'No feedback pending')+' · '+count('pending')+' awaiting attendance');
+ }
+ clearTimeout(termTimer);$('dash-term').classList.remove('due');$('dash-renew').hidden=true;
+ if(term?.track!==track)expiry.textContent='Expiry unavailable. Refresh to retry.';
+ else if(!term.expires_at)show(expiry,'Active','No expiry date set.');
+ else{
+  const seconds=term.seconds_left;
+  if(seconds<=0){load();return}
+  const days=Math.ceil(seconds/86400),due=days<=7;
+  $('dash-term').classList.toggle('due',due);$('dash-renew').hidden=false;
+  show(expiry,due?(seconds<=86400?'Expires within 24 hours':days+' days left'):'Active','Until '+stamp(term.expires_at)+(due?'. Renew before expiry to keep access.':''));
+  if(seconds<=86400)termTimer=setTimeout(load,seconds*1000+250);
+ }
+ refreshTimer=setTimeout(()=>{if(!document.hidden&&n===rev)showDashboard(n,track)},60000);
+}
+$('dash-refresh').onclick=()=>load();
+window.addEventListener('pagehide',resetDashboard);
+window.addEventListener('offline',resetDashboard);
+const clear=()=>{resetDashboard();resetNotices();closeStudy();$('share-membership').hidden=true;$('study-booster').hidden=true;$('enter').hidden=true;$('member-links').hidden=true;$('manage').hidden=true;$('guest-actions').hidden=true;$('join').hidden=true};async function load(){const n=++rev;clear();refreshNotices();status.textContent='Checking membership…';try{const {data:s,error:e}=await c.auth.getSession();if(n!==rev)return;if(e||!s.session){display(false,false);status.textContent=guestNote;return}display(true,false);const {data,error}=await c.rpc('cc_membership_status');if(n!==rev)return;if(error)throw error;const messages={unassigned:'Ask your administrator to assign your paid class.',admin:'Administrator access confirmed.',active:'Membership active.',pending:'Your account is awaiting administrator approval.',unverified:'Verify your email before requesting access.',revoked:'Your membership has been suspended.',expired:'Your membership has expired.'};status.textContent=messages[data]||'Access unavailable.';if(data==='expired'){
+ const term=await c.rpc('cc_my_term');
+ if(n!==rev)return;
+ if(!term.error&&term.data?.track){
+  status.textContent='Membership expired on '+stamp(term.data.expires_at)+'. Renew to resume access.';
+  $('expired-renew').href=accountFor(term.data.track)+'#renew';$('expired-renew').hidden=false;
+ }
+}
+if(data==='admin'||data==='active'){allGrades=data==='admin';
 if(allGrades){$('enter').hidden=false}
 else{
  const track=await c.rpc('cc_paid_track');
@@ -236,5 +315,6 @@ else{
  if(n!==rev)return;
  $('enter').hidden=!!full.error||!Array.isArray(full.data)||!full.data.includes(grade);
  }
+ showDashboard(n,track.data);
 }
 display(true,true);$('member-links').hidden=false;$('manage').hidden=data!=='admin'}}catch(e){if(n!==rev)return;display(false,false);$('member-retry').hidden=false;status.textContent=e.code==='PGRST202'?'Membership database setup required.':'Cannot verify access. Retry online.'}}$('member-retry').onclick=load;c.auth.onAuthStateChange(()=>{rev++;clear();setTimeout(load,0)});load()})();
