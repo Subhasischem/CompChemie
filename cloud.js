@@ -77,10 +77,37 @@ const redirect=new URL('./account.html',location.href).href.split('#')[0].split(
 const keys=['cc-premium-history-v1','cc-premium-bookmarks-v1','cc-pro-goal-v1','cc-saved'];let user=null,busy=false,recovery=false;
 const check=r=>{if(r.error)throw r.error;return r.data};
 const run=async fn=>{if(busy)return;busy=true;try{await fn()}catch(e){say(e.message||'Request failed. Try online again.')}finally{busy=false}};
+function resetShare(){
+ $('share-paid').hidden=true;
+ $('share-paid').open=false;
+ $('share-form').reset();
+ $('share-preview').textContent='';
+ $('share-status').textContent='';
+}
+$('share-form').onsubmit=async e=>{
+ e.preventDefault();
+ const id=user?.id;
+ if(!id||recovery||$('share-paid').hidden)return;
+ const status=$('share-status');
+ let phone=$('share-phone').value.replace(/[ ()-]/g,'');
+ if(/^[6-9]\d{9}$/.test(phone))phone='+91'+phone;
+ if(!/^\+[1-9]\d{7,14}$/.test(phone)||(phone.startsWith('+91')&&!/^\+91[6-9]\d{9}$/.test(phone))){
+  status.textContent='Enter a valid mobile number with country code.';return;
+ }
+ try{
+  const track=check(await client.rpc('cc_paid_track'));
+  if(user?.id!==id||recovery||$('share-paid').hidden)return;
+  if(!user.email||!/^([6-9]|1[012])$/.test(track))throw Error();
+  const message=['CompChemie · My membership details','Email · '+user.email,'WhatsApp · '+phone,'Class · '+track].join('\n');
+  if(!confirm('Share these details with the CompChemie administrator at +91 96356 14109?\n\n'+message+'\n\nWhatsApp will receive this draft. Tap Send in WhatsApp to deliver it.'))return;
+  location.assign('https://wa.me/919635614109?text='+encodeURIComponent(message));
+ }catch{status.textContent='Could not verify active membership. Refresh and check your access.'}
+};
 let contactId=null,sequence=0;
 function syncContact(){
  const id=recovery?null:user?.id||null;
  if(id===contactId)return;
+ resetShare();
  contactId=id;
  ++sequence;
  $('contact').reset();
@@ -118,6 +145,9 @@ $('contact').onsubmit=e=>{
 };
 $('remove-contact').onclick=()=>contactRequest('remove');
 function openWeekly(){
+ if(location.hash==='#share-paid'&&user&&!recovery&&!$('share-paid').hidden){
+  $('share-paid').open=true;$('share-paid').scrollIntoView({block:'start'});
+ }
  if(location.hash==='#weekly'&&user&&!recovery){
   $('weekly').open=true;$('weekly').scrollIntoView({block:'start'});
  }
@@ -126,6 +156,7 @@ window.addEventListener('hashchange',openWeekly);
 function view(){hidePayment();syncContact(); $('auth').hidden=!!user||recovery;$('profile').hidden=!user||recovery;$('backup').hidden=!user||recovery;$('recovery').hidden=!recovery;$('identity').textContent=user?.email||'';openWeekly(); }
 async function load(){if(!user||recovery)return;const id=user.id;const p=check(await client.from('cc_profiles').select('*').eq('user_id',id).maybeSingle());if(user?.id!==id)return;for(const [f,k] of [['name','display_name'],['class','school_class'],['board','board'],['exam','target_exam']])$(f).value=p?.[k]||'';const track=check(await client.rpc('cc_paid_track'));
 if(user?.id!==id||recovery)return;
+resetShare();
 $('paid-course').textContent='';
 $('class').disabled=!!track;
 if(!track){
@@ -133,7 +164,10 @@ if(!track){
  if(user?.id!==id||recovery)return;
  $('show-plans').hidden=!['pending','expired'].includes(status)||!$('payment').hidden;
 }
-if(track){
+if(/^([6-9]|1[012])$/.test(track)){
+ $('share-preview').textContent='Email · '+user.email+'\nClass · '+track;
+ $('share-paid').hidden=false;
+ openWeekly();
  $('class').value=track;
  $('paid-course').textContent='Paid access · Class '+track+' · All boards';
 }
