@@ -29,6 +29,8 @@ jobs:
           bash -n scripts/post-cutover-verify.sh
       - name: Final workflow safeguards regression
         run: python3 tests/test_workflow_safeguards.py
+      - name: Virtual laboratory scientific model regression
+        run: node --test tests/phase28-lab.test.cjs
       - name: Examination scoring
         run: node exam-engine.test.cjs
       - name: Offline chemistry calculations
