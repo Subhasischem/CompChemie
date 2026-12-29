@@ -75,6 +75,8 @@ async function dimensions(page,label,width){
    if(width===390||width===1280)await page.screenshot({path:'qa-output/phase21-menu-'+width+'.png'});
    await page.keyboard.press('Escape');
    await dialog.waitFor({state:'hidden'});
+   // The native close event is queued after the dialog stops rendering.
+   await page.waitForFunction(()=>{const button=document.querySelector('.cc-module-menu-button');return button?.getAttribute('aria-expanded')==='false'&&document.activeElement===button});
    assert.equal(await menu.getAttribute('aria-expanded'),'false');
    assert.equal(await menu.evaluate(e=>document.activeElement===e),true);
   }
