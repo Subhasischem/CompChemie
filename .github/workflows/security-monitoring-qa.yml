@@ -42,5 +42,9 @@ jobs:
         run: |
           createdb -h localhost -U postgres security_integration_qa
           psql -h localhost -U postgres -d security_integration_qa -v ON_ERROR_STOP=1 -f tests/security-integration-db-fixture.sql
+      - name: Race quota reservations in disposable PostgreSQL
+        run: python3 tests/security-quota-concurrency.py
+      - name: Verify staging smoke safety and assertions
+        run: node --test tests/staging-local-smoke.test.mjs
       - name: Verify read-only release safeguards
         run: python3 tests/test_workflow_safeguards.py
