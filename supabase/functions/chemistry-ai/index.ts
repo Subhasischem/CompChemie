@@ -1,9 +1,10 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { withSecurityTelemetry } from "./security-telemetry.mjs";
 const origin="https://subhasischem.github.io";
 const cors={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store"}});
 const modes:Record<string,string>={tutor:"Explain the concept step by step at the requested level. Use examples and a short check question.",numeric:"State givens, formula, substitutions, units, arithmetic and final answer. Check dimensional consistency.",organic:"Explain reagents, conditions, products, mechanism and selectivity where justified; indicate ambiguity.",worksheet:"Create original practice questions, numbered with marks and a separate answer key. Match requested class, board, chapter and total marks when specified.",photo:"Read the photographed question carefully, transcribe the visible information and solve step by step. Ask for a clearer image if essential text is unreadable."};
-Deno.serve(async req=>{
+Deno.serve(withSecurityTelemetry(async (req:Request)=>{
  if(req.headers.get("origin")!==origin)return reply({error:"Origin not allowed"},403);
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
  if(req.method!=="POST")return reply({error:"Method not allowed"},405);
@@ -39,4 +40,4 @@ Deno.serve(async req=>{
  if(!answer)return reply({error:"No answer returned. Try a simpler question."},502);
  return reply({answer,truncated:result.status==="incomplete"});
  }catch{return reply({error:"AI service temporarily unavailable"},503)}
-});
+}));
