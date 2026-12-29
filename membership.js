@@ -292,14 +292,18 @@ const clear=()=>{resetDashboard();resetNotices();closeStudy();$('share-membershi
  }
 }
 if(data==='admin'||data==='active'){allGrades=data==='admin';
-if(allGrades){$('enter').hidden=false}
+ const workspace=await c.rpc('cc_workspace_role');
+ if(n!==rev)return;
+ const fullRole=!workspace.error&&['admin','teacher','reviewed_student'].includes(workspace.data);
+ const collaborationRole=!workspace.error&&workspace.data==='revision_student'&&['classroom.html','share.html','shared-worksheets.html'].includes(next);
+if(allGrades){$('enter').hidden=!(fullRole&&workspace.data==='admin')}
 else{
  const track=await c.rpc('cc_paid_track');
  if(n!==rev)return;
  if(!track.error&&track.data==='teacher'){
   teacher=true;allGrades=true;$('share-membership').hidden=false;
   status.textContent='Teacher membership active · All classes and boards';
-  $('enter').hidden=false;
+  $('enter').hidden=!(fullRole&&workspace.data==='teacher');
   $('study-booster').href='./booster.html';
   $('study-booster').hidden=false;
  }else{
@@ -311,9 +315,7 @@ else{
   $('study-booster').href='./booster.html?track=cb'+grade+'&paper=1';
   $('study-booster').hidden=false;
  }
- const full=await c.rpc('cc_open_courses');
- if(n!==rev)return;
- $('enter').hidden=!!full.error||!Array.isArray(full.data)||!full.data.includes(grade);
+ $('enter').hidden=!(fullRole&&workspace.data==='reviewed_student'||collaborationRole);
  }
  showDashboard(n,track.data);
 }

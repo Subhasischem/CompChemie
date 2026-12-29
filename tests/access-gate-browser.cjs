@@ -1,11 +1,13 @@
 'use strict';
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
-(async()=>{const b=await chromium.launch({headless:true});try{const p=await b.newPage({serviceWorkers:'block'});let state='pending',signed=true;
-await p.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',r=>r.fulfill({contentType:'application/javascript',body:'window.supabase={createClient(){return {auth:{getSession:async()=>({data:{session:'+ (signed?"{user:{id:'qa'}}":"null") +'}}),onAuthStateChange(){}},rpc:async()=>({data:'+JSON.stringify(state)+'})}}};'}));
+(async()=>{const b=await chromium.launch({headless:true});try{const p=await b.newPage({serviceWorkers:'block'});let state='pending',signed=true;let role='denied';
+await p.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',r=>r.fulfill({contentType:'application/javascript',body:'window.supabase={createClient(){return {auth:{getSession:async()=>({data:{session:'+ (signed?"{user:{id:'qa'}}":"null") +'}}),onAuthStateChange(){}},rpc:async(name)=>({data:name===\'cc_workspace_role\'?'+JSON.stringify(role)+':'+JSON.stringify(state)+'})}}};'}));
 const base='http://localhost:8765/';for(const s of ['pending','expired','revoked','unverified']){state=s;await p.goto(base+'lab.html');await p.waitForURL('**/membership.html?next=lab.html');assert.equal(await p.locator('#member-links').isVisible(),false)}
 signed=false;await p.goto(base+'index.html');await p.waitForURL('**/membership.html?next=index.html');signed=true;
-for(const s of ['admin','active']){state=s;await p.goto(base+'lab.html');await p.waitForFunction(()=>document.documentElement.dataset.ccAccess==='granted');assert.equal(await p.locator('body').isVisible(),true)}
-console.log('PASS: guest, pending, expired, revoked and unverified denied; active and administrator allowed (mock server).');
+for(const s of ['admin','teacher','reviewed_student']){state=s==='admin'?'admin':'active';role=s;await p.goto(base+'lab.html');await p.waitForFunction(()=>document.documentElement.dataset.ccAccess==='granted');assert.equal(await p.locator('body').isVisible(),true)}
+state='active';role='revision_student';await p.goto(base+'lab.html');await p.waitForURL('**/membership.html?next=lab.html');
+await p.goto(base+'share.html');await p.waitForFunction(()=>document.documentElement.dataset.ccAccess==='granted');
+console.log('PASS: denied roles and revision-only lab denied; teacher, reviewed student, administrator and member collaboration allowed (mock server).');
 }finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});
 
 async function landing(){
@@ -27,7 +29,7 @@ async function landing(){
     signInWithPassword:async()=>{calls.push('login');return {error:{message:'Synthetic login'}}},
     resetPasswordForEmail:async()=>{calls.push('reset');return {data:{}}}
    },from:()=>({select:()=>({eq:(key,grade)=>({order:async()=>({data:Array.from({length:5},(_,i)=>({grade,unit:i+1,title:'Unit '+(i+1),notes:'Notes',example:'Example',items:Array.from({length:5},()=>['Question','Answer'])}))})})})}),
-   rpc:async name=>({data:name==="cc_my_term"?{track:access==='teacher'?'teacher':'10',seconds_left:access==='expired'?-100:access==='teacher'?700000:604800,expires_at:'2030-02-01T12:00:00Z'}:name==="cc_lesson_schedule"?[{grade:10,topic:'Atoms',starts:'2030-01-01T12:00:00Z',minutes:60,meet:'https://meet.google.com/abc-defg-hij'}]:name==="cc_class_history"?[{outcome:'completed',can_rate:access==='active'}]:name==="cc_visible_notices"?[{id:"notice1",audience:"public",title:"Exam notice",body:"Practice <b>today</b>",posted_at:"2026-12-28T04:00:00Z"}]:name==="cc_paid_track"?(access==='teacher'?'teacher':'10'):name==="cc_study_classes"?(window.courses||["7","10"]):name==="cc_open_courses"?[]:access==="teacher"?"active":access})})}`
+   rpc:async name=>({data:name==="cc_workspace_role"?(access==="admin"?"admin":access==="teacher"?"teacher":access==="active"?"revision_student":"denied"):name==="cc_my_term"?{track:access==='teacher'?'teacher':'10',seconds_left:access==='expired'?-100:access==='teacher'?700000:604800,expires_at:'2030-02-01T12:00:00Z'}:name==="cc_lesson_schedule"?[{grade:10,topic:'Atoms',starts:'2030-01-01T12:00:00Z',minutes:60,meet:'https://meet.google.com/abc-defg-hij'}]:name==="cc_class_history"?[{outcome:'completed',can_rate:access==='active'}]:name==="cc_visible_notices"?[{id:"notice1",audience:"public",title:"Exam notice",body:"Practice <b>today</b>",posted_at:"2026-12-28T04:00:00Z"}]:name==="cc_paid_track"?(access==='teacher'?'teacher':'10'):name==="cc_study_classes"?(window.courses||["7","10"]):name==="cc_open_courses"?[]:access==="teacher"?"active":access})})}`
   }));
   await p.goto(base+'membership.html?next=lab.html');
   await p.getByText(/Verify your email and get administrator approval/).waitFor();
