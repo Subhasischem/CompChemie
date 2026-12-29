@@ -1,7 +1,7 @@
 'use strict';
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 (async()=>{const b=await chromium.launch({headless:true});try{const p=await b.newPage({serviceWorkers:'block'});let state='pending',signed=true;let role='denied';
-await p.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',r=>r.fulfill({contentType:'application/javascript',body:'window.supabase={createClient(){return {auth:{getSession:async()=>({data:{session:'+ (signed?"{user:{id:'qa'}}":"null") +'}}),onAuthStateChange(){}},rpc:async(name)=>({data:name===\'cc_workspace_role\'?'+JSON.stringify(role)+':'+JSON.stringify(state)+'})}}};'}));
+await p.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0',r=>r.fulfill({contentType:'application/javascript',body:'window.supabase={createClient(){return {auth:{getSession:async()=>({data:{session:'+ (signed?"{user:{id:'qa'}}":"null") +'}}),onAuthStateChange(){}},rpc:async(name)=>({data:name===\'cc_workspace_role\'?'+JSON.stringify(role)+':'+JSON.stringify(state)+'})}}};'}));
 const base='http://localhost:8765/';for(const s of ['pending','expired','revoked','unverified']){state=s;await p.goto(base+'lab.html');await p.waitForURL('**/membership.html?next=lab.html');assert.equal(await p.locator('#member-links').isVisible(),false)}
 signed=false;await p.goto(base+'index.html');await p.waitForURL('**/membership.html?next=index.html');signed=true;
 for(const s of ['admin','teacher','reviewed_student']){state=s==='admin'?'admin':'active';role=s;await p.goto(base+'lab.html');await p.waitForFunction(()=>document.documentElement.dataset.ccAccess==='granted');assert.equal(await p.locator('body').isVisible(),true)}
@@ -19,7 +19,7 @@ async function landing(){
   p.on('pageerror',e=>errors.push(e.message));
   const base='http://localhost:8765/';
   let state='guest';
-  await p.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',r=>r.fulfill({
+  await p.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0',r=>r.fulfill({
    contentType:'application/javascript',body:`const access=${JSON.stringify(state)};
    window.calls=[];
    window.supabase={createClient:()=>({auth:{
@@ -165,7 +165,7 @@ async function booster(){
  p.setDefaultTimeout(6000);
  let state='guest';
  const errors=[];p.on('pageerror',e=>errors.push(e.message));
- await p.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',r=>r.fulfill({contentType:'application/javascript',body:`
+ await p.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0',r=>r.fulfill({contentType:'application/javascript',body:`
  window.supabase={createClient:()=>({
  auth:{getSession:async()=>({data:{session:${state==='guest'?'null':'{}'}}}),onAuthStateChange(){}},
  rpc:async fn=>({data:fn==='cc_paid_track'?'${state==='teacher'?'teacher':'12'}':'${state==='teacher'?'active':state}'}),
@@ -236,7 +236,7 @@ async function weekly(){
  p.setDefaultTimeout(10000);
  let draft;
  await p.route('https://wa.me/**',r=>{draft=new URL(r.request().url());return r.fulfill({status:204})});
- await p.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',r=>r.fulfill({contentType:'application/javascript',body:''}));
+ await p.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0',r=>r.fulfill({contentType:'application/javascript',body:''}));
  await p.addInitScript(()=>{
  let session={user:{id:'test',email:'test@example.invalid'}};
  window.supabase={createClient:()=>({auth:{onAuthStateChange:f=>{window.eventFn=f;f('INITIAL_SESSION',session)},getSession:async()=>({data:{session}})},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:null})})})}),rpc:async(fn,args)=>{

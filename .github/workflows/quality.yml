@@ -27,6 +27,10 @@ jobs:
           python3 tests/test_legacy_artifact.py
           bash -n scripts/legacy-artifact-cleanup.sh
           bash -n scripts/post-cutover-verify.sh
+      - name: Tracked credential and dependency pin regression
+        run: |
+          python3 tests/test_release_credential_scan.py
+          python3 scripts/release-credential-scan.py
       - name: Final workflow safeguards regression
         run: python3 tests/test_workflow_safeguards.py
       - name: Examination scoring

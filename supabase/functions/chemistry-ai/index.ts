@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 import { createHandler } from "./handler.mjs";
 import { withSecurityTelemetry } from "./security-telemetry.mjs";
 

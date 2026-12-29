@@ -80,7 +80,7 @@ let sequence=0,client,loading;
 function account(){
  if(!loading)loading=new Promise((resolve,reject)=>{
   const s=document.createElement('script');
-  s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+  s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0';
   s.onerror=()=>reject(Error('Account service unavailable. Check your connection and retry.'));
   s.onload=()=>resolve();
   document.head.append(s);

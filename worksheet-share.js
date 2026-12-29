@@ -10,7 +10,7 @@ function connect(){
  if(!loading)loading=new Promise((resolve,reject)=>{
   const finish=()=>{if(!window.supabase){reject(Error('Account service unavailable'));return}client=window.supabase.createClient(endpoint,key);resolve(client)};
   if(window.supabase){finish();return}
-  const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';script.onload=finish;script.onerror=()=>{script.remove();reject(Error('Account service unavailable'))};document.head.append(script);
+  const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0';script.onload=finish;script.onerror=()=>{script.remove();reject(Error('Account service unavailable'))};document.head.append(script);
  }).catch(e=>{loading=null;throw e});
  return loading;
 }

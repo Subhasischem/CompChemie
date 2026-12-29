@@ -18,9 +18,16 @@ jobs:
         with:
           node-version: '22'
           package-manager-cache: false
-      - run: npm install --no-save --package-lock=false playwright@1.51.1 pngjs@7.0.0 jsqr@1.4.0
+      - name: Resolve, audit and install the isolated browser QA dependencies
+        run: |
+          deps="$(mktemp -d "$RUNNER_TEMP/cc-browser-deps.XXXXXX")"
+          (cd "$deps" && npm init -y >/dev/null)
+          npm --prefix "$deps" install --package-lock-only --ignore-scripts --no-fund --no-audit --save-exact playwright@1.66.1 pngjs@7.0.0 jsqr@1.4.0
+          npm --prefix "$deps" audit --audit-level=high
+          npm --prefix "$deps" ci --ignore-scripts --no-fund --no-audit
+          ln -s "$deps/node_modules" node_modules
       - name: Install compatible Chromium and dependencies
-        run: npx playwright install --with-deps chromium
+        run: node_modules/.bin/playwright install --with-deps chromium
       - run: |
           mkdir -p qa-output
           node scripts/build-public-shell.cjs
