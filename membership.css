@@ -156,3 +156,7 @@
 .landing .has-dashboard #member-links{justify-content:start;gap:10px 18px}
 .has-dashboard #study-open{order:-1}
 @media(max-width:820px){.dash-grid{grid-template-columns:1fr;gap:10px;margin:18px 0}.dash-card{padding:16px;gap:6px}.dash-card strong{font-size:1.15rem}.landing .dash-card a{padding:6px 0}.dash-card p{margin:3px 0}}
+
+/* Keep the molecular illustration stable and reduce mobile raster filter work. */
+.landing .model svg{aspect-ratio:520/370;height:auto}
+@media(max-width:600px){.landing .model svg{filter:none}}
