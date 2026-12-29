@@ -16,8 +16,9 @@ Deno.serve(async req=>{
  const {data:{user},error:authError}=await admin.auth.getUser(token);
  if(authError||!user||!user.email_confirmed_at)return reply({error:"Verified account required"},401);
  const memberClient=createClient(url,Deno.env.get("SUPABASE_ANON_KEY")||"",{global:{headers:{Authorization:"Bearer "+token}},auth:{persistSession:false,autoRefreshToken:false}});
- const {data:membership,error:membershipError}=await memberClient.rpc("cc_membership_status");
- if(membershipError||!["admin","active"].includes(membership))return reply({error:"Active membership required"},403);
+ const {data:role,error:roleError}=await memberClient.rpc("cc_workspace_role");
+ if(roleError)return reply({error:"Cannot verify workspace access"},503);
+ if(!["admin","teacher","reviewed_student"].includes(role))return reply({error:"AI Studio requires teacher or reviewed workspace access"},403);
  const declared=Number(req.headers.get("content-length")||0);
  if(declared>2900000)return reply({error:"Request too large"},413);
  const reader=req.body?.getReader();if(!reader)return reply({error:"Missing request"},400);
