@@ -1,0 +1,17 @@
+'use strict';
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const base='http://localhost:8765/';
+const mock="window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{user:{id:'synthetic'},access_token:'synthetic'}}}),onAuthStateChange(cb){queueMicrotask(()=>cb('INITIAL_SESSION',{user:{id:'synthetic'}}))}},rpc:async()=>({data:'admin'})})};";
+(async()=>{const browser=await chromium.launch({headless:true});try{
+ const c=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});await c.route('**/*',r=>{const u=r.request().url();if(u.startsWith('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@'))return r.fulfill({body:mock,contentType:'application/javascript'});if(u.startsWith(base))return r.continue();return r.abort()});
+ const p=await c.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(base+'lab.html');await p.waitForFunction(()=>document.documentElement.dataset.ccAccess==='granted');const obs=()=>p.locator('#observation').innerText();
+ assert.equal(await p.locator('.lab-table button').count(),118);await p.getByRole('button',{name:'O, atomic number 8',exact:true}).click();assert.match(await obs(),/Atomic number 8/);await p.getByLabel('Explore periodic trends').selectOption('ionisation');assert.match(await p.locator('#lab').innerText(),/Subshell/);
+ await p.locator('#experiment').selectOption('molecules');await p.getByLabel('Molecule',{exact:true}).selectOption('NH3');assert.match(await obs(),/central lone pairs: 1/);await p.getByLabel('Rotate horizontally').press('ArrowRight');await p.getByLabel('Molecule',{exact:true}).selectOption('CO2');assert.match(await obs(),/Linear/);
+ await p.locator('#experiment').selectOption('cell');assert.match(await obs(),/1.100 V/);await p.getByLabel('Left electrode').selectOption('Cu');assert.match(await obs(),/no net driving voltage/);await p.getByLabel('Left log₁₀ ion activity').press('ArrowLeft');assert.match(await obs(),/left, oxidation/);
+ await p.locator('#experiment').selectOption('gas');assert.match(await obs(),/2.462 atm/);await p.getByText('View chart data table',{exact:true}).click();assert.match(await p.locator('#lab table').innerText(),/10 \(selected\)/);
+ await p.locator('#experiment').selectOption('kinetics');await p.getByLabel('Reaction order').selectOption('2');assert.match(await obs(),/0.50000 mol\/L/);
+ await p.locator('#experiment').selectOption('titration');await p.getByLabel('Acid model').selectOption('weak');assert.match(await obs(),/Equivalence pH: 8\./);await p.getByText('View chart data table',{exact:true}).click();await p.screenshot({path:'qa-output/phase28-titration.png',fullPage:true});
+ await p.locator('#experiment').selectOption('equilibrium');assert.match(await obs(),/Forward/);assert.match(await obs(),/B: 1.000 mol\/L/);await p.screenshot({path:'qa-output/phase28-equilibrium.png',fullPage:true});
+ await p.locator('#experiment').selectOption('mechanisms');await p.getByLabel('Mechanism',{exact:true}).selectOption('SN1');await p.getByLabel('Mechanism stage').press('ArrowRight');assert.match(await obs(),/carbocation/);await p.locator('#labReset').click();assert.match(await obs(),/SN2 · stage 1/);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.deepEqual(errors,[]);console.log('PASS all eight lab experiments, reference outputs, keyboard controls, accessible table, reset and mobile viewport');
+ }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
