@@ -69,6 +69,9 @@ jobs:
       - name: Membership entry-point checks
         run: node tests/access-gate-source.cjs
 
+      - name: AI Edge Function request-boundary security
+        run: node --test tests/chemistry-ai-security.test.mjs tests/ai-global-quota.cjs tests/workspace-role.cjs
+
       - name: Private content reader authorization checks
         run: node tests/private-reader.cjs
       - name: Generate verified migration inventory
