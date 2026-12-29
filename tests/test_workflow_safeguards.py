@@ -47,5 +47,6 @@ class Safeguards(unittest.TestCase):
   self.assertIn('psql -h localhost',s);self.assertIn('tests/security-monitoring-db-fixture.sql',s)
   self.assertIn('tests/security-monitoring.test.mjs',s);self.assertNotIn('pull_request_target:',s)
   self.assertIn('tests/security-quota-concurrency.py',s);self.assertIn('tests/staging-local-smoke.test.mjs',s)
-  self.assertNotIn('deploy-pages',s);self.assertNotIn('supabase functions deploy',s)
+  self.assertIn('tests/security-recovery-rehearsal.py',s);self.assertIn('tests/security-emergency-stop.test.mjs',s)
+  self.assertNotIn('actions/upload-artifact',s);self.assertNotIn('deploy-pages',s);self.assertNotIn('supabase functions deploy',s)
 if __name__=='__main__':unittest.main()
