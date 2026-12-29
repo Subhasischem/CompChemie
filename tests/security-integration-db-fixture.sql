@@ -104,3 +104,8 @@ end $$;
 reset role;
 rollback;
 select 'PASS: integrated role, classroom privacy, global quota and audit signals' as result;
+
+-- Guard for the separate-session concurrency regression; synthetic CI only.
+create table public.cc_security_qa_fixture(marker text primary key);
+insert into public.cc_security_qa_fixture values('synthetic-only');
+revoke all on public.cc_security_qa_fixture from public,anon,authenticated;

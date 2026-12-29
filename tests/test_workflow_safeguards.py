@@ -46,5 +46,6 @@ class Safeguards(unittest.TestCase):
   s=self.read('security-monitoring-qa.yml');self.assertIn('permissions:\n  contents: read',s)
   self.assertIn('psql -h localhost',s);self.assertIn('tests/security-monitoring-db-fixture.sql',s)
   self.assertIn('tests/security-monitoring.test.mjs',s);self.assertNotIn('pull_request_target:',s)
+  self.assertIn('tests/security-quota-concurrency.py',s);self.assertIn('tests/staging-local-smoke.test.mjs',s)
   self.assertNotIn('deploy-pages',s);self.assertNotIn('supabase functions deploy',s)
 if __name__=='__main__':unittest.main()
