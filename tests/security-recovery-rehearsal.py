@@ -1,6 +1,7 @@
 """Real logical backup/restore, strictly limited to disposable CI PostgreSQL."""
 import hashlib
 import os
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -22,6 +23,20 @@ def command(program, *args):
     ).stdout.strip()
 
 
+def archive_tool(container, program, *args, stdin=None, stdout=None):
+    # Use the matching client binaries inside the exact GitHub service
+    # container. Newer pg_restore versions can emit unsupported server GUCs.
+    if not re.fullmatch(r"[a-f0-9]{64}", container):
+        raise RuntimeError("Expected CI service container ID")
+    result = subprocess.run(
+        ["docker", "exec", "-i", "-e", "PGPASSWORD=test-only", container,
+         program, *args], stdin=stdin, stdout=stdout if stdout is not None else subprocess.PIPE,
+        stderr=subprocess.PIPE, check=True, timeout=90,
+        env={"PATH": os.environ["PATH"]},
+    )
+    return result.stdout.decode().strip() if result.stdout is not None else ""
+
+
 def execute(database, *args):
     if database not in (SOURCE, DESTINATION):
         raise ValueError("Unexpected database")
@@ -41,6 +56,11 @@ def digest(path):
 def main():
     if os.environ.get("CI") != "true":
         raise SystemExit("Refusing to run outside disposable CI")
+    container = os.environ.get("CC_RECOVERY_POSTGRES_CONTAINER", "")
+    require(re.fullmatch(r"[a-f0-9]{64}", container), "Missing CI service container")
+    for tool in ("pg_dump", "pg_restore"):
+        version = archive_tool(container, tool, "--version")
+        require(re.search(r"\b15\.", version), "Recovery client must match PostgreSQL 15")
     # No drops, no overwrite, no production connection. Existing names fail.
     command("createdb", "--template=template0", SOURCE)
     execute(SOURCE, "-f", "tests/security-integration-db-fixture.sql")
@@ -52,7 +72,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix="cc-synthetic-recovery-") as directory:
         archive = Path(directory) / "snapshot.dump"
         started = time.monotonic()
-        command("pg_dump", "-Fc", "-f", str(archive), SOURCE)
+        with archive.open("wb") as output:
+            archive_tool(container, "pg_dump", *CONNECTION, "-Fc", SOURCE, stdout=output)
         require(archive.stat().st_size > 0, "Empty archive")
         checksum = digest(archive)
         print("PASS: synthetic logical backup generated and checksummed")
@@ -65,8 +86,9 @@ def main():
           WHERE user_id='10000000-0000-4000-8000-000000000004'""") == "f", "Source change missing")
         command("createdb", "--template=template0", DESTINATION)
         require(digest(archive) == checksum, "Archive digest mismatch")
-        command("pg_restore", "--exit-on-error", "--single-transaction",
-                "-d", DESTINATION, str(archive))
+        with archive.open("rb") as input_stream:
+            archive_tool(container, "pg_restore", *CONNECTION, "--exit-on-error",
+                         "--single-transaction", "-d", DESTINATION, stdin=input_stream)
         require(execute(DESTINATION, "-c", "SELECT marker FROM public.cc_security_qa_fixture") == "synthetic-only",
                 "Restored marker missing")
         print(execute(DESTINATION, "-f", "tests/security-recovery-verify.sql").splitlines()[-1])

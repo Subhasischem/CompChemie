@@ -47,6 +47,8 @@ jobs:
       - name: Verify staging smoke safety and assertions
         run: node --test tests/staging-local-smoke.test.mjs
       - name: Rehearse isolated database backup and restore
+        env:
+          CC_RECOVERY_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: python3 tests/security-recovery-rehearsal.py
       - name: Verify emergency AI pause
         run: node --test tests/security-emergency-stop.test.mjs

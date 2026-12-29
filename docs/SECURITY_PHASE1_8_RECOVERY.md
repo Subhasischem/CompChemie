@@ -8,7 +8,8 @@ production database access, secret change or main merge is authorized.
 Security monitoring QA creates two **new disposable PostgreSQL 15 databases**
 on the existing CI service, applies the real integrated migration fixture
 (with its synthetic Auth/Storage stubs), generates a logical custom-format
-backup, computes its SHA-256 checksum, and restores it transactionally to
+backup with the matching PostgreSQL 15 container client, computes its SHA-256
+checksum, and restores it transactionally to
 a separate database. It preserves owners and grants (the source and target
 share the same test cluster roles). No archive is uploaded or retained.
 The checks cover synthetic users, classroom and roster rows, storage metadata,
