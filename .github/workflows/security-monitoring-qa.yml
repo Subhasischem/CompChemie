@@ -1,0 +1,56 @@
+name: Security monitoring QA
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  monitoring:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Verify telemetry privacy, throttling and incident review
+        run: node --test tests/security-monitoring.test.mjs
+      - name: Verify audit and incident signals in disposable database
+        env:
+          PGPASSWORD: test-only
+        run: psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f tests/security-monitoring-db-fixture.sql
+      - name: Verify all security migrations together in separate disposable database
+        env:
+          PGPASSWORD: test-only
+        run: |
+          createdb -h localhost -U postgres security_integration_qa
+          psql -h localhost -U postgres -d security_integration_qa -v ON_ERROR_STOP=1 -f tests/security-integration-db-fixture.sql
+      - name: Race quota reservations in disposable PostgreSQL
+        run: python3 tests/security-quota-concurrency.py
+      - name: Verify staging smoke safety and assertions
+        run: node --test tests/staging-local-smoke.test.mjs
+      - name: Rehearse isolated database backup and restore
+        env:
+          CC_RECOVERY_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: python3 tests/security-recovery-rehearsal.py
+      - name: Verify emergency AI pause
+        run: node --test tests/security-emergency-stop.test.mjs
+      - name: Verify read-only release safeguards
+        run: python3 tests/test_workflow_safeguards.py

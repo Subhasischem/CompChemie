@@ -40,6 +40,13 @@ class Safeguards(unittest.TestCase):
    self.assertIn('CONFIRM:',d)
   self.assertIn('EXPECTED_DIGEST:',self.read('residual-exposure-audit.yml'))
  def test_readonly_ci(self):
-  for name in ('quality.yml','browser-qa.yml','sharing-db-qa.yml','android.yml','post-cutover-verification.yml'):
+  for name in ('quality.yml','browser-qa.yml','sharing-db-qa.yml','android.yml','post-cutover-verification.yml','security-monitoring-qa.yml'):
    s=self.read(name);self.assertNotRegex(s,r'(?m)^\s+\w[\w-]*: write\s*$');self.assertNotIn('secrets.',s)
+ def test_monitoring_is_disposable(self):
+  s=self.read('security-monitoring-qa.yml');self.assertIn('permissions:\n  contents: read',s)
+  self.assertIn('psql -h localhost',s);self.assertIn('tests/security-monitoring-db-fixture.sql',s)
+  self.assertIn('tests/security-monitoring.test.mjs',s);self.assertNotIn('pull_request_target:',s)
+  self.assertIn('tests/security-quota-concurrency.py',s);self.assertIn('tests/staging-local-smoke.test.mjs',s)
+  self.assertIn('tests/security-recovery-rehearsal.py',s);self.assertIn('tests/security-emergency-stop.test.mjs',s)
+  self.assertNotIn('actions/upload-artifact',s);self.assertNotIn('deploy-pages',s);self.assertNotIn('supabase functions deploy',s)
 if __name__=='__main__':unittest.main()

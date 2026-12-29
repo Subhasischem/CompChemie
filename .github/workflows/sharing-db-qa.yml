@@ -41,3 +41,7 @@ jobs:
         run: |
           createdb -h localhost -U postgres membership_qa
           psql -h localhost -U postgres -d membership_qa -v ON_ERROR_STOP=1 -f tests/membership-db-fixture.sql
+      - name: Verify classroom privacy and cross-account isolation
+        env:
+          PGPASSWORD: test-only
+        run: psql -h localhost -U postgres -d membership_qa -v ON_ERROR_STOP=1 -f tests/classroom-privacy-db-fixture.sql

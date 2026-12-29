@@ -1,0 +1,27 @@
+# Phase 1.4 — AI API security and infrastructure review
+
+## Scope and source-confirmed findings
+
+The repository contains one Edge Function, `chemistry-ai`. This review is against the current main branch, not the deployed Supabase project. No production secrets were retrieved, no network calls were made to the user's APIs, and no real student material was used.
+
+- The existing endpoint already enforces the production origin, validates the bearer with Auth, checks current membership, streams a bounded request, reserves a per-user quota and uses a fixed provider URL with a 60-second timeout. The SQL quota RPC is granted only to service_role in phase14.sql. CORS is a browser restriction, not caller authentication.
+- The request stream had no explicit whole-body deadline and no Content-Type check. The provider response was parsed without a byte limit. The existing request size limit and provider fetch deadline alone do not cover all of these cases.
+- Photo validation checked a data-URL regex but not decoded size, base64 padding or declared format signature. An image-like string could reserve quota and reach the provider even if its bytes did not match the format.
+- Auth getUser used a service-role client unnecessarily; the public-key, JWT-bound client can perform verified identity and membership checks. The elevated client remains necessary for the existing service-only quota RPC.
+- OpenAI and service-role credentials are loaded from server environment variables in the inspected function, not embedded in the browser. The browser's Supabase publishable key is intentionally public; its access must remain constrained by RLS. This is not a historical secret scan or verification of dashboard secrets.
+- The reviewed storage migrations create a private protected-content bucket, restrict reads by current entitlement, and add restrictive insert/update/delete policies for clients. The reviewed readers use authenticated storage paths, no-store and no-referrer. Production bucket visibility, grants, signed URL usage and deployed migration order remain unverified.
+
+## Proposed change
+
+The small Deno entrypoint delegates to a dependency-injectable HTTP handler. Keep the original API response schema, origin, modes, tutoring instructions, model settings, store:false, membership and quota semantics. Require a JSON request; reject unknown fields, malformed UTF-8, oversized/fragmented bodies and malformed image encoding before any upstream call. Limits: 2,900,000 request bytes, 15 seconds total body read, 2,000,000 decoded image bytes, 10 seconds per Auth/database transport, 60 seconds provider fetch and 10 seconds response-body read, 262,144 provider-response bytes. Header and stream limits are both enforced. JPEG/PNG/WebP magic bytes are checked; this is not a full image decoder or malware scanner.
+
+Use the public project key and authenticated JWT for Auth and membership. Create the service-role client only after valid input and verified active membership, and call the quota RPC using the verified account ID. Require an explicit boolean quota decision; fail closed on errors or malformed results. Set redirect:error and cancellation signals for upstream fetches to prevent credential forwarding across redirects and indefinite waits. Reject non-JSON, invalid or oversized provider output with generic messages. Never echo upstream errors or secrets; keep no-store on responses.
+
+## Verification and release gates
+
+- Run `node --test tests/chemistry-ai-security.test.mjs` (Node 22+); these are actual handler tests with fake Auth, database and provider transports. The existing read-only quality workflow runs them. Tests do not validate real SDK/gateway behavior or request timing in hosted infrastructure.
+- Stage the complete function directory (index.ts and handler.mjs) with the real Deno/Supabase runtime using synthetic accounts, no customer data. Confirm genuine JPEG, PNG and WebP uploads, English/Bengali, status codes, current membership, provider response shape, non-redirecting API endpoints and the new bounds. Confirm browser JSON invocation and provider response Content-Type. A stricter parser or 256 KiB response cap can reject unusual previously accepted payloads.
+- **Integration gate:** PR #46 (aggregate quota) and PR #47 (workspace role authorization) also modify the original index.ts and remain draft. This PR is independently based on main and intentionally retains main's quota and membership contracts. Before combining or deploying, preserve #46's `cc_ai_reserve_request`/global limit and #47's `cc_workspace_role`/role allowlist in the new handler, update these regression tests for both paths, and re-run all suites. Do not overwrite either security check by resolving a textual conflict blindly. PR #48 is separate classroom authorization SQL.
+- Verify actual deployed RLS and grants with inspection SQL and synthetic storage accounts; confirm neither anonymous nor authenticated users can call privileged quota operations directly. Review dashboard Auth signup and abuse limits, CAPTCHA, redirect allowlists, secret rotation, gateway verification, logs and project spend limits with the owner. No global or pre-auth burst limiter is added by this PR; per-user quota exists on main and aggregate quota is pending separately. Never deploy this PR alone as a substitute for all previous security phases.
+
+No production deployment, billing settings, secrets or migration execution are included in this change.
