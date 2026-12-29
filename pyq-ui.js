@@ -1,12 +1,10 @@
 'use strict';
 const data=window.CC_PYQ, bank=data.records, assets=data.assets;const $=x=>document.getElementById(x);let set=[],i=0,states=[];
 const same=(a,b)=>[...a].sort().join(',')===[...b].sort().join(',');
-const canonical=v=>String(v).replace(/\u2212/g,'-').trim();
-function numericCorrect(input,spec){let val=canonical(input),s=canonical(spec);if(!val)return false; if(s.includes('&')){const a=val.split(/[,;\s]+/).map(Number),b=s.split('&').map(Number);return a.length===b.length&&a.every((x,k)=>Number.isFinite(x)&&Math.abs(x-b[k])<=1e-8*Math.max(1,Math.abs(b[k])));}
-if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(val))return false;const x=Number(val);if(!Number.isFinite(x))return false;return s.split('|').some(v=>{if(v.includes(':')){let [l,h]=v.split(':').map(Number);return Number.isFinite(l)&&Number.isFinite(h)&&x>=Math.min(l,h)-1e-9&&x<=Math.max(l,h)+1e-9;}let n=Number(v);return Number.isFinite(n)&&Math.abs(x-n)<=1e-8*Math.max(1,Math.abs(n));});}
+const numericCorrect=(input,spec)=>CCExam.numeric(input,spec);
 function fill(el,items,all){el.replaceChildren();if(all)el.add(new Option(all,''));for(let [v,t] of items)el.add(new Option(t,v));}
 const exams=[...new Set(bank.map(r=>r.exam))];fill($('exam'),exams.map(x=>[x,x]),'All examinations');$('total').textContent=bank.length.toLocaleString()+' embedded PYQ source entries';
-function filtered(ignoreChapter=false,ignoreYear=false){const mode=$('mode').value;return bank.filter(r=>(!$('exam').value||r.exam===$('exam').value)&&(mode==='mcq'?r.kind==='single'||r.kind==='multiple':r.kind===mode)&&CCQ.eligible(r,'isolated')&&CCQ.validAssets(r.assets,assets)&&CCP.bookOnly(r.id)&&(ignoreChapter||!$('chapter').value||r.chapter===$('chapter').value)&&(ignoreYear||!$('year').value||String(r.year)===$('year').value));}
+function filtered(ignoreChapter=false,ignoreYear=false){const mode=$('mode').value;return bank.filter(r=>(!$('exam').value||r.exam===$('exam').value)&&(mode==='mcq'?r.kind==='single'||r.kind==='multiple':r.kind===mode)&&CCQ.eligible(r,'isolated')&&CCQ.validAssets(r.assets,assets)&&(r.kind!=='numerical'||CCExam.numericSpec(r.answer_spec))&&CCP.bookOnly(r.id)&&(ignoreChapter||!$('chapter').value||r.chapter===$('chapter').value)&&(ignoreYear||!$('year').value||String(r.year)===$('year').value));}
 function chapters(){let a=new Map();for(const r of filtered(true,true))a.set(r.chapter,r.chapter+(r.chapter_bn?' / '+r.chapter_bn:''));fill($('chapter'),[...a].sort((a,b)=>a[0].localeCompare(b[0])),'All chapters');years();}
 function years(){const y=[...new Set(filtered(false,true).map(r=>r.year).filter(Boolean))].sort((a,b)=>b-a);fill($('year'),y.map(x=>[String(x),String(x)]),'All years');availability();}
 function availability(){let a=filtered(),n=a.length;$('available').textContent=n.toLocaleString()+' eligible individual question cards · known excerpts withheld';$('start').disabled=$('browse').disabled=!n;}

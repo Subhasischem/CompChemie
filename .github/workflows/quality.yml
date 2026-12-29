@@ -30,7 +30,9 @@ jobs:
       - name: Final workflow safeguards regression
         run: python3 tests/test_workflow_safeguards.py
       - name: Examination scoring
-        run: node exam-engine.test.cjs
+        run: |
+          node exam-engine.test.cjs
+          node --test tests/phase27-assessment.test.cjs
       - name: Offline chemistry calculations
         run: node offline-engine.test.cjs
       - name: Detect complete source or sanitized checkout
