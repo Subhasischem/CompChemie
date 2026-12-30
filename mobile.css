@@ -121,3 +121,6 @@ body.cc-app{max-width:100%;min-width:0}
 .cc-app .application-page input[type="file"] {max-width:100%;box-sizing:border-box}
 .cc-app .step-actions {margin-block:1rem}
 .cc-app #teacher-next {flex:1}
+
+.cc-app .cc-brand .studio-atom {color:#89efcc;flex:none}
+@media(max-width:660px){.cc-app .cc-brand .studio-atom {width:30px;height:30px}}

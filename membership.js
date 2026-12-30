@@ -81,9 +81,9 @@ function chooseRole(teaching){
  $('role-student').setAttribute('aria-pressed',String(!teaching));
  $('role-teacher').setAttribute('aria-pressed',String(teaching));
  $('role-description').textContent=teaching?'Teach your subject to assigned students. Apply with a PDF CV.':'Study your class notes and join your weekly Chemistry lesson.';
- $('role-login').textContent=label+' sign in';
+ $('role-login').setAttribute('aria-label',label+' sign in');
  $('role-login').href=teaching?'./account.html?role=teacher':'./account.html';
- $('role-signup').textContent=label+' registration';
+ $('role-signup').setAttribute('aria-label','Register for a '+label.toLowerCase()+' account');
  $('role-signup').href='./account.html?mode=register'+(teaching?'&role=teacher':'');
  if(!$('guest-actions').hidden)$('account-link').href=$('role-login').href;
 }
@@ -234,7 +234,7 @@ function sessionInfo(node,lesson,teaching,now){
  const start=Date.parse(lesson.starts);
  const when=start<=now?'In progress':indiaDay.format(start)===indiaDay.format(now)?'Today':'Upcoming';
  node.replaceChildren(part('strong','Class '+lesson.grade+' · '+lesson.topic),
-  part('p',when+' · '+stamp(lesson.starts)+' · '+lesson.minutes+' min'));
+  part('p',when+' · '+stamp(lesson.starts)+' · '+lesson.minutes+'\u00a0min'));
  if(teaching&&lesson.student_label)node.append(part('p','Student · '+lesson.student_label));
  if(/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(lesson.meet)){
   const join=part('a','Join Google Meet ↗');
@@ -249,9 +249,10 @@ function clearToday(){
  today.querySelector('summary').textContent='';
  today.querySelector('div').replaceChildren();
 }
-$('dash-notes').onclick=()=>$('study-open').click();
 function resetDashboard(){
  clearToday();
+ $('enter').after($('study-open'));
+ $('study-open').textContent='Notes & question bank';
  for(const id of ['dash-classroom','dash-progress','dash-worksheet'])$(id).hidden=true;
  dashVersion++;clearTimeout(termTimer);clearTimeout(refreshTimer);
  hero.classList.remove('has-dashboard');
@@ -269,12 +270,13 @@ async function showDashboard(n,track){
  hero.classList.add('has-dashboard');$('dashboard').hidden=false;
  $('dash-track').textContent=isTeacher?'Classes 6–12 · All boards':'Class '+track+' · All boards';
  $('dash-title').textContent=isTeacher?'Teacher Studio':'Student Studio';
- $('dash-notes').textContent=isTeacher?'Browse class notes':'Study Class '+track+' notes';
+ if($('study-open').parentNode!==$('dash-shortcuts'))$('dash-shortcuts').prepend($('study-open'));
+ $('study-open').textContent=isTeacher?'Browse class notes':'Study Class '+track+' notes';
  $('dash-worksheet').hidden=!isTeacher;
  $('dash-progress').hidden=isTeacher||$('enter').hidden;
  $('dash-classroom').hidden=$('enter').hidden;
  $('dash-actions').textContent=isTeacher?'Teaching tools':'Study tools';
- $('dash-records').textContent=isTeacher?'View attendance →':'Review classes and give feedback →';
+ $('dash-records').textContent=isTeacher?'View attendance →':'Review past classes →';
  $('account-link').href=account;
  $('dash-schedule').href=account+'#my-lessons';
  $('dash-records').href=account+'#class-history';

@@ -10,3 +10,4 @@
 .cc-app .assignment-link {display:inline-flex;align-items:center;min-height:44px;font-weight:700}
 .cc-app #assignment-list {scroll-margin-top:6rem}
 .cc-app #student-tasks {border-inline-start:4px solid #16a789;overflow-wrap:anywhere}
+.cc-app #refresh {margin-inline-start:14px}

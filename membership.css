@@ -219,7 +219,7 @@
 .landing #dash-today>div>div {padding-block:14px;border-top:1px solid #91caba}
 #dash-shortcuts {display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
 .landing #dash-shortcuts>* {display:flex;align-items:center;justify-content:center;min-height:46px;padding:10px 14px;border-radius:11px;color:#effffb;border:1px solid #83b8ad;font-size:15px;font-weight:650}
-.landing #dash-shortcuts #dash-notes {color:var(--ink);background:var(--mint)}
+.landing #dash-shortcuts #study-open {color:var(--ink);background:var(--mint);margin:0}
 .landing #dash-shortcuts>*:hover {background:#28534e}
 @media(max-width:850px){
  .landing #guest-actions {margin-inline:auto;width:100%}
@@ -228,4 +228,13 @@
  .landing .brand b {display:block;font-size:14px;letter-spacing:.05em}
  .landing #guest-actions .actions a {font-size:14px;padding-inline:4px}
  .landing #guest-actions .actions a.secondary-link {border:1px solid #80aba6}
+}
+
+.landing #dash-refresh {padding:8px 14px}
+.landing #guest-actions .actions a {align-self:stretch}
+.landing #guest-actions .actions a.secondary-link {border:1px solid #80aba6}
+@media(max-width:570px){
+ .landing #dash-shortcuts {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .landing #dash-shortcuts>* {text-align:center;padding:9px 6px;font-size:14px}
+ .landing #dash-shortcuts #study-open {grid-column:1/-1}
 }

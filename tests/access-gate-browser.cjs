@@ -58,7 +58,7 @@ async function landing(){
   await p.click('#role-teacher');
   assert.equal(await p.getAttribute('#role-teacher','aria-pressed'),'true');
   assert.equal(await p.getAttribute('#role-login','href'),'./account.html?role=teacher');
-  await p.getByRole('link',{name:'Teacher registration',exact:true}).click();
+  await p.getByRole('link',{name:'Register for a teacher account',exact:true}).click();
   await p.waitForURL('**/account.html?mode=register&role=teacher');
   await p.locator('#signup-help').waitFor();
   assert.match(await p.innerText('#signup-help'),/Teachers of all subjects are welcome/);
@@ -187,7 +187,7 @@ async function landing(){
   assert.match(await p.innerText('#dash-today'),/Later/);
   assert.doesNotMatch(await p.innerText('#dashboard'),/Ended|Tomorrow|Revoked/);
   assert.equal(await p.isVisible('#dash-progress'),true);
-  await p.click('#dash-notes');await p.locator('#study-body').waitFor();
+  await p.click('#dash-shortcuts #study-open');await p.locator('#study-body').waitFor();
   await p.evaluate(()=>window.dispatchEvent(new Event('offline')));
   assert.equal(await p.isVisible('#dashboard'),false);
   assert.equal(await p.textContent('#dash-today'),'');
