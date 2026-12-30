@@ -3,7 +3,7 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const base='http://localhost:8765/';
-const supabase='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+const supabase='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0';
 const sizes=[320,390,768,1280];
 const mock=signed=>`window.supabase={createClient:()=>({auth:{
  getSession:async()=>({data:{session:${signed?"{user:{id:'qa-admin'}}":"null"}}}),onAuthStateChange(){}

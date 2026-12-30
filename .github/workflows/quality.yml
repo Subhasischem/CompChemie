@@ -27,6 +27,10 @@ jobs:
           python3 tests/test_legacy_artifact.py
           bash -n scripts/legacy-artifact-cleanup.sh
           bash -n scripts/post-cutover-verify.sh
+      - name: Tracked credential and dependency pin regression
+        run: |
+          python3 tests/test_release_credential_scan.py
+          python3 scripts/release-credential-scan.py
       - name: Final workflow safeguards regression
         run: python3 tests/test_workflow_safeguards.py
       - name: AI, assessment and lab regression tests
@@ -70,6 +74,9 @@ jobs:
 
       - name: Membership entry-point checks
         run: node tests/access-gate-source.cjs
+
+      - name: AI Edge Function request-boundary security
+        run: node --test tests/chemistry-ai-security.test.mjs tests/ai-global-quota.cjs tests/workspace-role.cjs
 
       - name: Private content reader authorization checks
         run: node tests/private-reader.cjs

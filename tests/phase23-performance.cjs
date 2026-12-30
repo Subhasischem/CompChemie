@@ -1,7 +1,7 @@
 'use strict';
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),{PNG}=require('pngjs');
-const base='http://localhost:8765/',version='compchemie-shell-2.8.1';
-const mock=signed=>"window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:"+ (signed?"{access_token:'qa-token',user:{id:'qa-student'}}":"null")+"}}),onAuthStateChange(){}},rpc:async name=>({data:name==='cc_paid_track'?'12':name==='cc_visible_notices'?[]:'active'})})};";
+const base='http://localhost:8765/',version='compchemie-shell-2.8.2';
+const mock=signed=>"window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:"+ (signed?"{access_token:'qa-token',user:{id:'qa-student'}}":"null")+"}}),onAuthStateChange(){}},rpc:async name=>({data:name==='cc_workspace_role'?'reviewed_student':name==='cc_paid_track'?'12':name==='cc_visible_notices'?[]:'active'})})};";
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 async function browserRoute(c,signed,privateHandler){
  await c.route('**/*',r=>{
