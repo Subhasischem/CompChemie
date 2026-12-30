@@ -1,13 +1,18 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CompChemie | Account</title><link rel="stylesheet" href="./premium.css"><link rel="icon" href="./icon-192.png"><script src="./premium.js"></script><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="./worksheet-qr.js"></script><script defer src="./cloud.js?v=subjects1"></script><link rel="stylesheet" href="./mobile.css"><script defer src="./mobile.js"></script></head><body class="cc-app" data-module="account"><header class="cc-header"><div class="cc-header-inner"><a class="cc-brand" href="./index.html"><img src="./icon-192.png" width="42" height="42" alt="">CompChemie</a><button class="cc-theme" type="button"><span>Theme</span></button></div></header><main><a href="./membership.html">← Membership home</a><h1 id="portal-title">Student account</h1><nav id="portals"><a href="./account.html">Student sign in</a> · <a href="./account.html?role=teacher">Teacher sign in</a></nav><p><a href="./membership.html">Membership home / My dashboard</a></p><p id="status" role="status" aria-live="polite">Connecting securely…</p><section id="payment" hidden aria-labelledby="payment-heading" style="max-width:32rem;margin:1rem auto;padding:1rem;border:1px solid var(--cc-line);border-radius:18px;text-align:center;overflow-wrap:anywhere">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CompChemie Studio | Account</title><link rel="stylesheet" href="./premium.css"><link rel="icon" href="./icon-192.png"><script src="./premium.js"></script><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="./worksheet-qr.js"></script><script defer src="./cloud.js?v=plans210"></script><link rel="stylesheet" href="./mobile.css"><script defer src="./mobile.js"></script></head><body class="cc-app" data-module="account"><header class="cc-header"><div class="cc-header-inner"><a class="cc-brand" href="./index.html"><svg class="studio-atom" width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+<ellipse cx="20" cy="20" rx="19" ry="7.4" transform="rotate(-35 20 20)"/>
+<ellipse cx="20" cy="20" rx="19" ry="7.4" transform="rotate(35 20 20)"/>
+<ellipse cx="20" cy="20" rx="7.4" ry="19"/><circle cx="20" cy="20" r="3" fill="currentColor"/></svg><span>CompChemie <b class="studio-word">Studio</b></span></a><button class="cc-theme" type="button"><span>Theme</span></button></div></header><main><a href="./membership.html">← My dashboard</a><h1 id="portal-title">Student account</h1><nav id="portals" aria-label="Choose account type"><a href="./account.html">Student</a><a href="./account.html?role=teacher">Teacher</a></nav><p id="status" role="status" aria-live="polite">Connecting securely…</p><section id="payment" hidden aria-labelledby="payment-heading" style="max-width:32rem;margin:1rem auto;padding:1rem;border:1px solid var(--cc-line);border-radius:18px;text-align:center;overflow-wrap:anywhere">
 <h2 id="payment-heading">CompChemie membership</h2>
-<p id="teacher-offer" hidden><strong>Teacher · ₹999 per year</strong><br>Teachers of all subjects are welcome for Classes 6–12 across all boards. Once approved, you can teach private lessons in your subject to students an administrator assigns to you. These lessons are separate from the weekly Chemistry class. Get all six learning modules, worksheet creation and sharing, mock exams, the virtual lab, AI Studio, classroom tools, all notes, question banks and Booster solutions. Opt in for weekly Google Meet invitations across classes. Verify your email and sign in to submit the required teaching details and PDF CV. Payment opens after your application is approved.</p><p id="student-offer"><strong>Student · ₹99 per month or ₹999 per year</strong><br>Save ₹189 with the annual plan. No automatic renewal.</p>
-<p id="weekly-welcome"><strong>Weekly live Chemistry class</strong><br>After verifying your email, <a href="./account.html#weekly">sign in and add a WhatsApp number</a>. Once your payment is approved, we’ll send the time and Google Meet link for your class each week. WhatsApp is optional.</p>
-<p id="plan-summary">Both student plans include a weekly live Chemistry class on Google Meet and English revision material for one class across all boards. It includes five topics with notes, worked examples and 25 practice questions with answers. Classes 10 and 12 also include 18 Final Exam Booster papers each with solutions. For students, the six older learning modules are excluded.</p>
+<p id="teacher-offer" hidden><strong>Teacher · ₹999 per year</strong><br>Teachers of all subjects are welcome for Classes 6–12 across all boards. Once approved, you can teach private lessons in your subject to students an administrator assigns to you. These lessons are separate from weekly subject classes. Get all six learning modules, worksheet creation and sharing, mock exams, the virtual lab, Chemistry AI, classroom tools, all notes, question banks and Booster solutions. Opt in for weekly Google Meet invitations across classes. Verify your email and sign in to submit the required teaching details and PDF CV. Payment opens after your application is approved.</p><p id="student-offer"><strong>One subject · ₹99 per month or ₹999 per year</strong><br>One online class per week. Save ₹189 with the yearly plan.</p>
+<p id="weekly-welcome"><strong>All subjects · ₹999 per month</strong><br>One online class per week for each listed subject in your class. Your schedule includes the Google Meet link. WhatsApp reminders are optional.</p>
+<p id="plan-summary">All student plans cover one school class across boards. English revision material includes five topics, worked examples and 25 questions with answers. Classes 10 and 12 also include 18 Final Exam Booster papers each with solutions. The six older learning modules are excluded. No automatic renewal.</p>
 <p id="payment-help" role="status">Checking available courses…</p>
 <div id="course-choice" hidden>
 <label for="payment-course">Choose a student class</label><select id="payment-course"></select>
 <label for="payment-plan">Choose your plan</label>
-<select id="payment-plan"><option value="">Select duration</option><option value="teacher" hidden disabled>Teacher · ₹999 · 1 year</option><option value="month">₹99 · 1 month</option><option value="year">₹999 · 1 year · Save ₹189</option></select>
+<select id="payment-plan"><option value="">Select coverage and duration</option><option value="month">One subject · ₹99 per month</option><option value="year">One subject · ₹999 per year</option><option value="all">All subjects · ₹999 per month</option></select>
+<div id="subject-choice" hidden><label for="payment-subject">Weekly subject</label><select id="payment-subject"></select></div>
+<p id="subject-included" role="status"></p>
 </div>
 <div id="application" hidden style="text-align:left;margin:1rem 0">
 <h3>Online teacher application</h3>
@@ -15,20 +20,30 @@
 <a id="teacher-login" hidden href="./account.html#teacher">Sign in after email verification</a>
 <form id="teacher-form" autocomplete="off" method="post" hidden>
 <fieldset id="teacher-fields" style="min-width:0;border:0;padding:0">
-<label for="teacher-cv">Attach your CV (required PDF, up to 2 MB)</label>
-<input type="file" id="teacher-cv" required accept=".pdf,application/pdf" aria-describedby="cv-note">
-<p id="cv-note">Only administrators can download your CV for review. Leave out identity documents and bank details. Attach a new copy when editing.</p>
+<p id="application-step" tabindex="-1" aria-live="polite">Step 1 of 3 · Teaching subjects</p>
+<div id="teaching-step" class="application-page">
 <label for="expertise">Subject expertise</label><input id="expertise" required minlength="2" maxlength="120" placeholder="e.g. Mathematics, English, Bengali" aria-describedby="expertise-help"><small id="expertise-help">List the subjects you teach, separated by commas. We use these to match you with students.</small>
 <label for="boards">Boards you can teach online</label><input id="boards" required minlength="2" maxlength="160" placeholder="e.g. CBSE, WBBSE, ICSE, ISC">
 <fieldset style="min-width:0;margin:.8rem 0"><legend>Classes you want to teach online · select all that apply</legend><label style="display:inline-flex;align-items:center;padding:.55rem"><input type="checkbox" name="grades" value="6" style="width:auto;min-height:auto"> 6</label><label style="display:inline-flex;align-items:center;padding:.55rem"><input type="checkbox" name="grades" value="7" style="width:auto;min-height:auto"> 7</label><label style="display:inline-flex;align-items:center;padding:.55rem"><input type="checkbox" name="grades" value="8" style="width:auto;min-height:auto"> 8</label><label style="display:inline-flex;align-items:center;padding:.55rem"><input type="checkbox" name="grades" value="9" style="width:auto;min-height:auto"> 9</label><label style="display:inline-flex;align-items:center;padding:.55rem"><input type="checkbox" name="grades" value="10" style="width:auto;min-height:auto"> 10</label><label style="display:inline-flex;align-items:center;padding:.55rem"><input type="checkbox" name="grades" value="11" style="width:auto;min-height:auto"> 11</label><label style="display:inline-flex;align-items:center;padding:.55rem"><input type="checkbox" name="grades" value="12" style="width:auto;min-height:auto"> 12</label></fieldset>
+</div>
+<div id="contact-step" class="application-page" hidden>
 <fieldset style="min-width:0;margin:.8rem 0"><legend>Devices available for live lessons · select all that apply</legend><label style="display:inline-flex;align-items:center;padding:.55rem"><input type="checkbox" name="devices" value="Tablet" style="width:auto;min-height:auto"> Tablet</label><label style="display:inline-flex;align-items:center;padding:.55rem"><input type="checkbox" name="devices" value="Laptop" style="width:auto;min-height:auto"> Laptop</label><label style="display:inline-flex;align-items:center;padding:.55rem"><input type="checkbox" name="devices" value="Desktop" style="width:auto;min-height:auto"> Desktop</label><label style="display:inline-flex;align-items:center;padding:.55rem"><input type="checkbox" name="devices" value="Smartphone" style="width:auto;min-height:auto"> Smartphone</label></fieldset>
 <p>Use 10 digits for India or include + and your country code.</p>
 <label for="calling">Calling number</label><input id="calling" type="tel" maxlength="24" required>
 <label style="display:block;padding:.4rem 0"><input type="checkbox" id="same-phone" style="width:auto;min-height:auto"> Use my calling number for WhatsApp</label>
 <label for="teacher-wa">WhatsApp number</label><input id="teacher-wa" type="tel" maxlength="24" required>
 <p>Only you and the membership administrator can view these details here. Weekly invitations require a separate opt-in.</p>
+</div>
+<div id="cv-step" class="application-page" hidden>
+<label for="teacher-cv">Attach your CV (required PDF, up to 2 MB)</label>
+<input type="file" id="teacher-cv" required accept=".pdf,application/pdf" aria-describedby="cv-note">
+<p id="cv-note">Only administrators can download your CV for review. Leave out identity documents and bank details. Attach a new copy when editing.</p>
 <label style="display:block;padding:.4rem 0"><input type="checkbox" id="teacher-ready" style="width:auto;min-height:auto"> I have the listed equipment, internet access and a working microphone for online classes. I agree to be contacted about teaching by phone and WhatsApp.</label>
-<button>Submit for review</button>
+</div>
+<div class="step-actions">
+<button type="button" id="teacher-back" hidden>Back</button>
+<button type="submit" id="teacher-next">Continue</button>
+</div>
 </fieldset></form>
 <button type="button" id="edit-teacher" hidden>Edit application</button>
 <button type="button" id="refresh-teacher" hidden>Check review status</button>
@@ -38,14 +53,17 @@
 <p>Payee <strong id="payee"></strong><br><span id="upi-id"></span></p>
 <p><a id="upi-link">Open UPI app</a></p>
 </div>
-<p>Already paid? Keep your transaction reference and share it with the administrator along with your registered email and plan. Students should include their class. Please don’t pay twice.</p>
+<p>Already paid? Keep your transaction reference and share it with the administrator along with your registered email and plan. Students should include class, subject coverage and duration. Please don’t pay twice.</p>
 <p>Verify your email and wait for the administrator to confirm payment. Once approved, sign in to <a href="./account.html#share-paid">share your membership details via WhatsApp</a>. Then open Notes &amp; question bank on Membership home.</p>
 </section><section id="auth"><form id="login" method="post"><div id="login-fields"><h2 id="auth-heading">Sign in</h2>
-<p id="signup-help" hidden>Registration is free. Student revision membership costs ₹99 per month or ₹999 per year for one class across all boards. Students get one weekly Google Meet Chemistry class for their paid class. Opt in to receive the time and link on WhatsApp while your membership is active. Use an email you can check. After verification, administrator approval is required to open the workspace.</p><label for="email">Email</label><input id="email" type="email" autocomplete="email" required><label for="password">Password (minimum 8 characters)</label><input id="password" type="password" autocomplete="current-password" minlength="8" required><p><button id="submit-account" type="submit" disabled>Sign in</button> <button type="button" id="reset">Reset password</button></p>
+<p id="signup-help" hidden>Registration is free. Choose one subject for ₹99 per month or ₹999 per year, or all subjects for ₹999 per month. Each included subject has one class per week.</p>
+<ol id="signup-path" hidden><li>Create account</li><li>Verify email</li><li id="signup-final">Choose plan</li></ol>
+<label for="email">Email</label><input id="email" type="email" autocomplete="email" required><label for="password">Password (minimum 8 characters)</label><input id="password" type="password" autocomplete="current-password" minlength="8" required><label class="show-password"><input type="checkbox" id="show-password"> Show password</label>
+<p><button id="submit-account" type="submit" disabled>Sign in</button> <button type="button" id="reset">Reset password</button></p>
 </div><p><a id="switch-account" href="./account.html?mode=register">New here? Create an account</a></p></form></section><section id="recovery" hidden><form id="newpass"><label for="newpassword">New password</label><input id="newpassword" type="password" minlength="8" autocomplete="new-password" required><button>Save new password</button></form></section><section id="profile" hidden><h2>Account profile</h2><p id="identity"></p><p id="paid-course"></p>
 <section id="my-lessons" hidden aria-labelledby="lesson-title">
 <h3 id="lesson-title">My scheduled classes</h3>
-<p>CompChemie assigns private lessons by subject. These are separate from the weekly Chemistry class. All times are in India (IST). Keep meeting links private.</p>
+<p>CompChemie assigns private lessons by subject. These are separate from weekly subject classes. All times are in India (IST). Keep meeting links private.</p>
 <button type="button" id="refresh-lessons">Refresh classes</button>
 <div id="my-schedule" aria-live="polite"></div>
 <details id="class-history"><summary>Past classes and teacher attendance</summary>
@@ -66,7 +84,7 @@
 </form></details>
 <details id="weekly" style="margin:1rem 0">
 <summary style="cursor:pointer;padding:12px 0"><strong>Weekly class · WhatsApp settings</strong></summary>
-<p>Students receive weekly Google Meet invitations for their paid class. Teachers who opt in receive invitations for all classes from 6 to 12.</p>
+<p>Students receive weekly Google Meet invitations for the subjects in their paid plan. Teachers who opt in receive invitations for all classes from 6 to 12.</p>
 <p>Only you and the membership administrator can view your saved number here. Remove it anytime to stop future invitations. If you’re under 18, ask a parent or guardian to complete this step.</p>
 <form id="contact" autocomplete="off">
 <label for="phone">WhatsApp number</label>

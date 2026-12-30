@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "CompChemie – Chemistry Learning",
+  "name": "CompChemie Studio",
   "short_name": "CompChemie",
-  "description": "Chemistry practice, PYQs, numericals and bilingual school worksheets",
+  "description": "Chemistry learning for Classes 6–12, with private lessons and classrooms for all subjects.",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

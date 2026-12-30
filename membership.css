@@ -189,3 +189,52 @@
 /* Keep the molecular illustration stable and reduce mobile raster filter work. */
 .landing .model svg{aspect-ratio:520/370;height:auto}
 @media(max-width:600px){.landing .model svg{filter:none}}
+
+/* Studio entry and membership comparison */
+.landing .brand b {color:var(--mint);font-weight:600}
+.landing .brand span {line-height:1.05}
+.landing #guest-actions {display:block;max-width:465px;text-align:left}
+.landing .role-picker {display:flex;background:#041e21;border:1px solid #497571;border-radius:15px;padding:5px;gap:6px}
+.landing .role-picker button {flex:1;border-radius:10px;min-height:46px;font-weight:700;color:#daeee9;cursor:pointer}
+.landing .role-picker button[aria-pressed=true] {background:var(--mint);color:var(--ink)}
+.landing #role-description {font-size:15px;color:#ddf5ed;margin:14px 0}
+.landing #guest-actions .actions {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.landing #guest-actions .actions a {min-height:50px;padding:10px;border-radius:12px;font-size:15px;text-align:center;line-height:1.3;grid-column:auto}
+.landing #guest-actions .secondary-link {border:1px solid #80aba6}
+.landing #guest-actions a.secondary-link:hover {background:#174344}
+.landing .intro .lead {margin:16px 0 22px}
+.landing #membership {padding-block:clamp(32px,5vw,64px)}
+.landing .plan-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:26px}
+.landing .plan-grid article {display:flex;flex-direction:column;gap:14px}
+.landing .plan-grid h3 {margin:0;color:var(--pine)}
+.landing .plan-grid p {max-width:none}
+.landing .plan-grid .plan-price {color:var(--ink);font-weight:700;font-size:1.45rem}
+.plan-price span {display:inline-block;font-size:1rem}
+.landing #membership summary,.landing #dash-today summary {padding-block:12px;min-height:46px;color:#086255;cursor:pointer;font-weight:650}
+.landing .plan-grid details {border-top:1px solid var(--line)}
+.landing .plan-grid .primary {margin-top:auto}
+.landing .plan-help {margin-top:12px}
+.landing #membership li {max-width:65ch}
+.landing .dash-card a.meet-now {background:var(--pine);color:white;border-radius:10px;padding:12px 14px;text-align:center;margin-top:12px}
+.landing #dash-today>div>div {padding-block:14px;border-top:1px solid #91caba}
+#dash-shortcuts {display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.landing #dash-shortcuts>* {display:flex;align-items:center;justify-content:center;min-height:46px;padding:10px 14px;border-radius:11px;color:#effffb;border:1px solid #83b8ad;font-size:15px;font-weight:650}
+.landing #dash-shortcuts #study-open {color:var(--ink);background:var(--mint);margin:0}
+.landing #dash-shortcuts>*:hover {background:#28534e}
+@media(max-width:850px){
+ .landing #guest-actions {margin-inline:auto;width:100%}
+ .landing .plan-grid {grid-template-columns:1fr}
+ .landing #role-description {text-align:center}
+ .landing .brand b {display:block;font-size:14px;letter-spacing:.05em}
+ .landing #guest-actions .actions a {font-size:14px;padding-inline:4px}
+ .landing #guest-actions .actions a.secondary-link {border:1px solid #80aba6}
+}
+
+.landing #dash-refresh {padding:8px 14px}
+.landing #guest-actions .actions a {align-self:stretch}
+.landing #guest-actions .actions a.secondary-link {border:1px solid #80aba6}
+@media(max-width:570px){
+ .landing #dash-shortcuts {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .landing #dash-shortcuts>* {text-align:center;padding:9px 6px;font-size:14px}
+ .landing #dash-shortcuts #study-open {grid-column:1/-1}
+}

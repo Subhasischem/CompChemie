@@ -52,7 +52,7 @@ async function dimensions(page,label,width){
   assert.equal(await count.innerText(),'12 modules available');
   await search.fill('virtual lab');
   assert.equal(await page.locator('.cc-course:visible').count(),1);
-  assert.match(await page.locator('.cc-course:visible').innerText(),/Interactive Chemistry Laboratory/);
+  assert.match(await page.locator('.cc-course:visible').innerText(),/Virtual Chemistry Lab/);
   await search.fill('no-such-module-qa');
   assert.equal(await page.locator('.cc-course:visible').count(),0);
   assert.match(await count.innerText(),/No matching modules/);

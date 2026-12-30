@@ -1,5 +1,5 @@
 'use strict';
-(()=>{const links=[['Home','index.html'],['Practice','index.html#practice'],['Progress','index.html#progress'],['Worksheets','worksheet.html'],['Examination Centre','exam.html'],['Virtual Laboratory','lab.html'],['Offline Intelligence','offline.html'],['AI Chemistry Studio','ai.html'],['Classroom Studio','classroom.html'],['Account and backup','account.html'],['Offline downloads','pwa.html']];
+(()=>{const links=[['Home','index.html'],['Practice','index.html#practice'],['Progress','index.html#progress'],['Worksheets','worksheet.html'],['Exam Studio','exam.html'],['Virtual Chemistry Lab','lab.html'],['Offline Learning Tools','offline.html'],['Chemistry AI','ai.html'],['Classroom Studio','classroom.html'],['Account and backup','account.html'],['Offline downloads','pwa.html']];
 const groups=[
  ['Workspace',[links[0],links[1],links[2]]],
  ['Practice & exams',[links[3],['Final Exam Booster','booster.html'],['Interactive PYQs','pyq.html'],['NCERT Xtract','ncert.html'],['Advanced Organic Chemistry','organic.html'],['Physical Numericals','physical.html'],['Entrance Practice MCQs','worksheet.html?tab=entrance8'],links[4]]],

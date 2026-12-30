@@ -27,7 +27,7 @@ async function landing(){
     signInWithPassword:async()=>{calls.push('login');return {error:{message:'Synthetic login'}}},
     resetPasswordForEmail:async()=>{calls.push('reset');return {data:{}}}
    },from:()=>({select:()=>({eq:(key,grade)=>({order:async()=>({data:Array.from({length:5},(_,i)=>({grade,unit:i+1,title:'Unit '+(i+1),notes:'Notes',example:'Example',items:Array.from({length:5},()=>['Question','Answer'])}))})})})}),
-   rpc:async name=>({data:name==="cc_my_term"?{track:access==='teacher'?'teacher':'10',seconds_left:access==='expired'?-100:access==='teacher'?700000:604800,expires_at:'2030-02-01T12:00:00Z'}:name==="cc_lesson_schedule"?[{grade:10,topic:'Atoms',starts:'2030-01-01T12:00:00Z',minutes:60,meet:'https://meet.google.com/abc-defg-hij'}]:name==="cc_class_history"?[{outcome:'completed',can_rate:access==='active'}]:name==="cc_visible_notices"?[{id:"notice1",audience:"public",title:"Exam notice",body:"Practice <b>today</b>",posted_at:"2026-12-28T04:00:00Z"}]:name==="cc_paid_track"?(access==='teacher'?'teacher':'10'):name==="cc_study_classes"?(window.courses||["7","10"]):name==="cc_open_courses"?[]:access==="teacher"?"active":access})})}`
+   rpc:async name=>({data:name==="cc_subject_catalog"?['7','10'].flatMap(grade=>['English','Bengali','Physics','Chemistry','Biology','Hindi','History','Geography','Computer'].map(subject=>({grade,subject}))):name==="cc_subject_plans"||name==="cc_weekly_schedule"?[]:name==="cc_my_term"?{track:access==='teacher'?'teacher':'10',seconds_left:access==='expired'?-100:access==='teacher'?700000:604800,expires_at:'2030-02-01T12:00:00Z'}:name==="cc_lesson_schedule"?window.qaSessions||[{grade:10,topic:'Atoms',starts:'2030-01-01T12:00:00Z',minutes:60,meet:'https://meet.google.com/abc-defg-hij'}]:name==="cc_class_history"?[{outcome:'completed',can_rate:access==='active'}]:name==="cc_visible_notices"?[{id:"notice1",audience:"public",title:"Exam notice",body:"Practice <b>today</b>",posted_at:"2026-12-28T04:00:00Z"}]:name==="cc_paid_track"?(access==='teacher'?'teacher':'10'):name==="cc_study_classes"?(window.courses||["7","10"]):name==="cc_open_courses"?window.qaOpen||[]:access==="teacher"?"active":access})})}`
   }));
   await p.goto(base+'membership.html?next=lab.html');
   await p.getByText(/Verify your email and get administrator approval/).waitFor();
@@ -54,19 +54,29 @@ async function landing(){
   assert.match(await p.locator('#explain').innerText(),/Correct/);
   assert.match(await p.locator('.download').getAttribute('href'),/android-v1\.7\.9\/CompChemie-Studio-1\.7\.9-release\.apk$/);
   assert.match(await p.innerText('.lead'),/Teachers of all subjects are welcome/);
-  await p.getByRole('link',{name:'Teacher registration',exact:true}).click();
+  assert.equal(await p.getAttribute('#role-student','aria-pressed'),'true');
+  await p.click('#role-teacher');
+  assert.equal(await p.getAttribute('#role-teacher','aria-pressed'),'true');
+  assert.equal(await p.getAttribute('#role-login','href'),'./account.html?role=teacher');
+  await p.getByRole('link',{name:'Register for a teacher account',exact:true}).click();
   await p.waitForURL('**/account.html?mode=register&role=teacher');
   await p.locator('#signup-help').waitFor();
   assert.match(await p.innerText('#signup-help'),/Teachers of all subjects are welcome/);
   assert.match(await p.innerText('#signup-help'),/more than one subject/);
+  assert.equal(await p.getAttribute('#portals [aria-current]','href'),'./account.html?mode=register&role=teacher');
+  await p.screenshot({path:'qa-output/phase210-registration.png'});
   await p.goBack();
-  await p.locator('#guest-actions .primary').click();
+  await p.click('#role-student');
+  await p.locator('#role-signup').click();
   await p.waitForURL('**/account.html?mode=register');
   assert.equal(await p.locator('#payment').isVisible(),false);
   assert.match(await p.locator('#signup-help').innerText(),/₹99 per month/);
   await p.locator('#email').fill('synthetic@example.invalid');
   await p.locator('#password').fill('ExampleOnly');
+  await p.check('#show-password');
+  assert.equal(await p.getAttribute('#password','type'),'text');
   await p.locator('#password').press('Enter');
+  assert.equal(await p.getAttribute('#password','type'),'password');
   await p.getByText(/Check your inbox/).waitFor();
   assert.deepEqual(await p.evaluate(()=>window.calls),['signup']);
   assert.equal(await p.locator('#password').inputValue(),'');
@@ -79,12 +89,17 @@ async function landing(){
   await p.selectOption('#payment-course','7');
   assert.equal(await p.locator('#upi-qr').isVisible(),false);
   await p.selectOption('#payment-plan','month');
+  assert.equal(await p.getAttribute('#upi-link','href'),null);
+  await p.selectOption('#payment-subject','Physics');
   assert(!(await p.locator('#payment-help').innerText()).includes('Booster'));
   await p.selectOption('#payment-course','10');
+  assert.equal(await p.getAttribute('#upi-link','href'),null);
+  await p.selectOption('#payment-subject','English');
   assert.match(await p.locator('#payment-help').innerText(),/18 Booster papers/);
   await p.locator('#upi-qr').waitFor();
   const uri=new URL(await p.locator('#upi-link').getAttribute('href'));
   assert.equal(uri.searchParams.get('am'),'99.00');
+  assert.equal(uri.searchParams.get('tn'),'CompChemie Class 10 English monthly');
   assert.equal(uri.searchParams.get('cu'),'INR');
   assert.equal(uri.searchParams.get('pa'),"9635614109@ibl");
   const monthlyQR=await p.getAttribute('#upi-qr','src');
@@ -92,8 +107,16 @@ async function landing(){
   const annual=new URL(await p.getAttribute('#upi-link','href'));
   assert.equal(annual.searchParams.get('am'),'999.00');
   assert.equal(annual.searchParams.get('pa'),uri.searchParams.get('pa'));
-  assert.equal(annual.searchParams.get('tn'),'CompChemie Class 10 year');
+  assert.equal(annual.searchParams.get('tn'),'CompChemie Class 10 English annual');
   assert.notEqual(await p.getAttribute('#upi-qr','src'),monthlyQR);
+  await p.selectOption('#payment-plan','all');
+  const bundle=new URL(await p.getAttribute('#upi-link','href'));
+  assert.equal(bundle.searchParams.get('am'),'999.00');
+  assert.equal(bundle.searchParams.get('tn'),'CompChemie Class 10 All subjects monthly');
+  assert.equal(await p.isVisible('#payment-subject'),false);
+  assert.match(await p.innerText('#subject-included'),/9 online classes.*Bengali.*Geography.*Computer/);
+  assert.notEqual(await p.getAttribute('#upi-qr','src'),monthlyQR);
+  console.log('PASS one-subject monthly, one-subject annual and nine-subject monthly UPI separation');
   await p.selectOption('#payment-plan','');
   assert.equal(await p.getAttribute('#upi-link','href'),null);
   assert.equal(await p.getAttribute('#upi-qr','src'),null);
@@ -131,8 +154,13 @@ async function landing(){
     }
     if(['active','teacher'].includes(state)){
      await p.locator('#dash-renew').waitFor();
-     assert.equal(await p.innerText('#dash-title'),state==='active'?'Student dashboard':'Teacher dashboard');
+     assert.equal(await p.innerText('#dash-title'),state==='active'?'Student Studio':'Teacher Studio');
      assert.match(await p.innerText('#dash-next'),/Atoms/);
+     assert.equal(await p.isVisible('#dash-worksheet'),state==='teacher');
+     assert.equal(await p.isVisible('#dash-classroom'),state==='teacher');
+     assert.equal(await p.isVisible('#dash-progress'),false);
+     assert.equal(await p.getAttribute('#dash-next a','href'),'https://meet.google.com/abc-defg-hij');
+     await p.screenshot({path:'qa-output/phase210-'+state+'.png'});
      assert.match(await p.innerText('#dash-history'),state==='active'?/awaiting your feedback/:/1 present/);
      assert.equal(await p.isVisible('#dash-term.due'),state==='active');
      assert.equal(await p.getAttribute('#dash-renew','href'),state==='active'?'./account.html#renew':'./account.html?role=teacher#renew');
@@ -156,7 +184,27 @@ async function landing(){
     assert.equal(await p.locator('#study-lesson h3').innerText(),'Unit 2');
     assert.equal(await p.locator('#study-questions details[open]').count(),0);
   }
-  console.log('PASS role dashboards and seven-day renewal reminder');
+  state='active';
+  await p.addInitScript(()=>{
+   Date.now=()=>Date.parse('2030-01-01T17:00:00Z');
+   window.qaOpen=['10'];
+   const lesson=(topic,starts,eligible=true)=>({topic,starts:'2030-01-01T'+starts+':00Z',grade:10,minutes:30,eligible,meet:'https://example.invalid/'});
+   window.qaSessions=[lesson('Tomorrow','18:35'),lesson('Later','18:15'),lesson('Ended','14:00'),lesson('Revoked','16:55',false),lesson('Current','16:50')];
+  });
+  await p.goto(base+'membership.html');
+  await p.locator('#dash-today').waitFor();
+  assert.match(await p.innerText('#dash-next'),/Current/);
+  assert.match(await p.innerText('#dash-next'),/In progress/);
+  assert.equal(await p.locator('#dash-next a').count(),0);
+  await p.click('#dash-today summary');
+  assert.match(await p.innerText('#dash-today'),/Later/);
+  assert.doesNotMatch(await p.innerText('#dashboard'),/Ended|Tomorrow|Revoked/);
+  assert.equal(await p.isVisible('#dash-progress'),true);
+  await p.click('#dash-shortcuts #study-open');await p.locator('#study-body').waitFor();
+  await p.evaluate(()=>window.dispatchEvent(new Event('offline')));
+  assert.equal(await p.isVisible('#dashboard'),false);
+  assert.equal(await p.textContent('#dash-today'),'');
+  console.log('PASS role dashboards, IST day boundary, link checks, offline cleanup and renewal reminder');
   assert.deepEqual(errors,[]);
   console.log('PASS: responsive landing, sample questions, molecule controls, separate signup/login, membership states');
  }finally{await browser.close()}
@@ -245,6 +293,12 @@ async function weekly(){
  await p.addInitScript(()=>{
  let session={user:{id:'test',email:'test@example.invalid'}};
  window.supabase={createClient:()=>({auth:{onAuthStateChange:f=>{window.eventFn=f;f('INITIAL_SESSION',session)},getSession:async()=>({data:{session}})},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:null})})})}),rpc:async(fn,args)=>{
+ if(fn==='cc_subject_catalog')return {data:['English','Bengali','Physics','Chemistry','Biology','Hindi','History','Geography','Computer'].map(subject=>({grade:'10',subject}))};
+ if(fn==='cc_subject_plans')return {data:[]};
+ if(fn==='cc_book_weekly'){window.weekly=args;return {data:'weekly-id'}}
+ if(fn==='cc_weekly_schedule')return {data:window.weekly?[{id:'weekly-id',topic:window.weekly.p_subject,grade:'10',starts:window.weekly.p_starts,meet:window.weekly.p_meet,minutes:60}]:[]};
+ if(fn==='cc_weekly_recipients'){window.recipientSlot=args.p_slot;return {data:window.optout?[]:[{user_id:'test',email:'test@example.invalid',digits:'919000000001'}]}}
+ if(fn==='cc_confirm_student_plan'){window.verified=args;return {data:null}}
  if(fn==='cc_visible_notices')return {data:window.post?[{id:'notice1',audience:window.post.p_audience,title:window.post.p_title,body:window.post.p_body,posted_at:'2026-12-28T04:00:00Z'}]:[]};
  if(fn==='cc_post_notice'){window.post=args;return {data:null}}
  if(fn==='cc_withdraw_notice'){window.post=null;return {data:null}}
@@ -264,7 +318,7 @@ async function weekly(){
  if(fn==='cc_teacher_application')return {data:window.form?{grades:[10],devices:['Laptop'],expertise:window.form.p_expertise,boards:'CBSE',calling:'919000000001',whatsapp:'919000000001',reviewed_at:window.reviewed}:null};
  if(fn==='cc_paid_track'&&location.hash==='#teacher')return {data:null};
  if(fn==='cc_membership_status')return {data:'pending'};
- return {data:({cc_my_whatsapp:null,cc_paid_track:window.expired?null:'10',cc_study_classes:['10'],cc_paid_list:[],cc_class_recipients:window.optout?[]:[{user_id:'test',email:'test@example.invalid',digits:'919000000001'}]})[fn]};
+ return {data:({cc_my_whatsapp:null,cc_paid_track:window.expired?null:'10',cc_study_classes:['10'],cc_paid_list:[{user_id:'test',email:'test@example.invalid',verified:true,approved:false}]})[fn]};
  }})};
  });
  await p.goto('http://localhost:8765/account.html#weekly');
@@ -298,15 +352,23 @@ async function weekly(){
  console.log('PASS paid sharing, expiry, cancellation and intercepted student message');
  await p.goto('http://localhost:8765/account.html?test=application#teacher');
  await p.fill('#expertise','Mathematics, English');await p.fill('#boards','CBSE');
- await p.fill('#calling','9000000001');await p.check('#same-phone');await p.check('#teacher-ready');
- await p.click('#teacher-form button');assert.equal(await p.evaluate(()=>window.form),undefined);
- await p.check('input[value="10"][name="grades"]');await p.check('input[value="Laptop"]');
- await p.click('#teacher-form button');assert.equal(await p.evaluate(()=>window.form),undefined);
+ await p.click('#teacher-next');assert.equal(await p.evaluate(()=>window.form),undefined);
+ assert.equal(await p.isVisible('#contact-step'),false);
+ await p.check('input[value="10"][name="grades"]');
+ await p.click('#teacher-next');
+ await p.fill('#calling','9000000001');await p.check('#same-phone');
+ await p.click('#teacher-next');assert.equal(await p.isVisible('#cv-step'),false);
+ await p.check('input[value="Laptop"]');
+ await p.click('#teacher-back');assert.equal(await p.inputValue('#expertise'),'Mathematics, English');
+ await p.click('#teacher-next');await p.click('#teacher-next');
+ assert.equal(await p.isVisible('#cv-step'),true);
+ await p.check('#teacher-ready');
+ await p.click('#teacher-next');assert.equal(await p.evaluate(()=>window.form),undefined);
  await p.setInputFiles('#teacher-cv',{name:'cv.pdf',mimeType:'application/pdf',buffer:Buffer.from('fake')});
- await p.click('#teacher-form button');await p.getByText('Attach a PDF CV up to 2 MB.').waitFor();
+ await p.click('#teacher-next');await p.getByText('Attach a PDF CV up to 2 MB.').waitFor();
  assert.equal(await p.evaluate(()=>window.form),undefined);
  await p.setInputFiles('#teacher-cv',{name:'cv.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 test %%EOF')});
- await p.click('#teacher-form button');await p.locator('#refresh-teacher').waitFor();
+ await p.click('#teacher-next');await p.locator('#refresh-teacher').waitFor();
  assert.equal(await p.evaluate(()=>window.form.p_expertise),'Mathematics, English');
  assert.equal(await p.evaluate(()=>window.form.p_whatsapp),'919000000001');
  assert.equal(await p.getAttribute('#upi-link','href'),null);
@@ -363,10 +425,23 @@ async function weekly(){
  p.once('dialog',d=>d.accept());await p.click('#published button');
  await p.getByText(/Notice withdrawn.*0 published/).waitFor();
  console.log('PASS mobile notice board, class audience, IST expiry and withdrawal');
+ await p.selectOption('#rows [aria-label="Paid class"]','10');
+ const all=p.getByRole('button',{name:'All 9 subjects · ₹999 for one month'});
+ assert.equal(await all.isEnabled(),true);
+ await p.selectOption('#rows [aria-label="Paid weekly subject"]','Biology');
+ assert.equal(await all.isEnabled(),false);
+ await p.selectOption('#rows [aria-label="Paid weekly subject"]','');
+ p.once('dialog',d=>d.accept());await all.click();
+ await p.waitForFunction(()=>window.verified);
+ assert.deepEqual(await p.evaluate(()=>window.verified),{p_user:'test',p_track:'10',p_plan:'all',p_subject:null,p_expected_expiry:null});
  await p.click('#invites summary');
- await p.selectOption('#grade','10');await p.fill('#when','2030-02-01T17:30');await p.fill('#meet','https://meet.google.com.evil.invalid/abc-defg-hij');await p.click('#meeting button');assert.equal(await p.locator('#recipients button').count(),0);
- await p.fill('#meet','https://meet.google.com/abc-defg-hij');await p.click('#meeting button');await p.evaluate(()=>window.optout=true);await p.click('#recipients button');assert(!draft);assert.equal(await p.locator('#recipients button').count(),0);
- await p.evaluate(()=>window.optout=false);await p.click('#meeting button');await p.click('#recipients button');await p.waitForTimeout(250);assert.equal(draft.pathname,'/919000000001');assert.match(draft.searchParams.get('text'),/Class 10.*Weekly Chemistry class/);
+ await p.selectOption('#grade','10');await p.selectOption('#weekly-subject','Chemistry');await p.fill('#when','2030-02-01T17:30');await p.fill('#meet','https://meet.google.com.evil.invalid/abc-defg-hij');await p.click('#meeting button');assert.equal(await p.locator('#recipients button').count(),0);
+ await p.fill('#meet','https://meet.google.com/abc-defg-hij');p.once('dialog',d=>d.accept());await p.click('#meeting button');
+ await p.click('#weekly-list button:first-of-type');
+ assert.equal(await p.evaluate(()=>window.recipientSlot),'weekly-id');
+ assert.equal(await p.evaluate(()=>window.weekly.p_subject),'Chemistry');
+ await p.evaluate(()=>window.optout=true);await p.click('#recipients button');assert(!draft);assert.equal(await p.locator('#recipients button').count(),0);
+ await p.evaluate(()=>window.optout=false);await p.click('#weekly-list button:first-of-type');await p.click('#recipients button');await p.waitForTimeout(250);assert.equal(draft.pathname,'/919000000001');assert.match(draft.searchParams.get('text'),/Class 10.*Weekly Chemistry class/);
  console.log('PASS weekly opt-in, removal, URL validation, withdrawal and intercepted WhatsApp draft');
  }finally{await b.close()}
 }

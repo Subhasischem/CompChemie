@@ -70,3 +70,9 @@ On a signed-out phone, open Teacher registration and check that the invitation c
 As an administrator, open Assign a teacher to a student. Choose an eligible class, the approved test teacher and a test student. Confirm that both subjects are suggested and that the subject can be typed if the mobile keyboard hides suggestions. Changing teachers should clear the old subject and topic. Book Mathematics with the topic Quadratic equations.
 
 In separate test profiles, verify that both participants see Mathematics · Quadratic equations in My scheduled classes. Confirm that another student in the same class cannot see the lesson or its meeting link. Cancel the test lesson as the administrator.
+
+### Studio plans and weekly classes
+
+On Android Chrome at 320 px and on the installed web app, open CompChemie Studio and choose each role. Check that students can pick any of the nine subjects for ₹99/month or ₹999/year and that ₹999/month shows all nine subjects with one online class per subject each week. Verify the payment summary distinguishes both ₹999 options before opening a payment app. Stop before sending money.
+
+Using synthetic accounts in staging, confirm that the teacher application keeps the selected subjects through the CV and consent steps. Book separate weekly Physics and Bengali sessions for one grade. Check that a Physics student sees only Physics, a bundle student sees both in IST, and a different grade sees neither. Cancel one session, refresh, and check that its Meet link disappears. Verify sign-out clears the timetable.

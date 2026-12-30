@@ -10,12 +10,15 @@ window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{u
 `;
 (async()=>{const browser=await chromium.launch({headless:true});try{
 const c=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});await c.route('**/*',r=>{const u=r.request().url();if(u.startsWith('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@'))return r.fulfill({body:mock,contentType:'application/javascript'});if(u.startsWith(base))return r.continue();return r.abort()});
-const p=await c.newPage();await p.goto(base+'classroom.html');await p.waitForFunction(()=>document.documentElement.dataset.ccAccess==='granted');await p.getByRole('button',{name:/Synthetic chemistry class/}).click();await p.getByRole('heading',{name:'Teacher dashboard'}).waitFor();await p.getByRole('heading',{name:'Daily attendance'}).waitFor();
+const p=await c.newPage();await p.goto(base+'classroom.html');await p.waitForFunction(()=>document.documentElement.dataset.ccAccess==='granted');await p.getByRole('button',{name:/Synthetic chemistry class/}).click();await p.getByRole('heading',{name:'Teacher Studio'}).waitFor();await p.getByRole('heading',{name:'Daily attendance'}).waitFor();
 await p.getByRole('button',{name:'Save attendance'}).first().waitFor();await p.getByRole('button',{name:'Save attendance'}).first().click();await p.waitForFunction(()=>qaWrites.some(w=>w.name==='cc_record_attendance'));assert.equal(await p.evaluate(()=>qaWrites.find(w=>w.name==='cc_record_attendance').args.sid),'student');
 await p.getByRole('heading',{name:'Assignments',exact:true}).waitFor();await p.getByLabel('Filter assignments').selectOption('Scheduled');assert.equal(await p.getByRole('heading',{name:'Future private question'}).isVisible(),true);assert.equal(await p.getByRole('heading',{name:'Equilibrium',exact:true}).isVisible(),false);await p.getByLabel('Filter assignments').selectOption('All');
 await p.screenshot({path:'qa-output/phase25-teacher.png',fullPage:true});
 await p.evaluate(()=>{qaHold=true});await p.locator('#refresh').click();await p.waitForFunction(()=>typeof qaRelease==='function');
 await p.evaluate(()=>qaSwitch('student'));await p.getByRole('button',{name:/Synthetic chemistry class/}).waitFor();await p.getByRole('button',{name:/Synthetic chemistry class/}).click();await p.getByRole('heading',{name:'My attendance'}).waitFor();await p.getByText('Own published feedback',{exact:false}).first().waitFor();await p.evaluate(()=>qaRelease());await p.waitForTimeout(100);
-const text=await p.locator('#classBody').innerText();for(const secret of ['Future private question','Other private answer','Other private draft','private-invitation','Teacher dashboard'])assert.ok(!text.includes(secret),secret);
+assert.match(await p.innerText('#student-tasks'),/to do · .* submitted/);
+await p.locator('.assignment-link').click();
+assert.equal(await p.evaluate(()=>location.hash),'#assignment-list');
+const text=await p.locator('#classBody').innerText();for(const secret of ['Future private question','Other private answer','Other private draft','private-invitation','Teacher Studio'])assert.ok(!text.includes(secret),secret);
 await p.screenshot({path:'qa-output/phase25-student.png',fullPage:true});console.log('PASS classroom dashboard, attendance write, schedule filtering, student isolation and stale teacher response');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
