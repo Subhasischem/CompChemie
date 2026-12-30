@@ -5,7 +5,7 @@ const mock=`
 window.qaUser='A';window.qaCallbacks=[];window.qaSent=[];window.qaHold=false;
 const sess=()=>({user:{id:qaUser},access_token:'token-'+qaUser});
 window.qaSwitch=id=>{window.qaUser=id;for(const cb of qaCallbacks)cb('SIGNED_IN',sess())};
-window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:sess()}}),onAuthStateChange(cb){qaCallbacks.push(cb);queueMicrotask(()=>cb('INITIAL_SESSION',sess()))}},rpc:async name=>({data:name==='cc_membership_status'?'active':[]}),functions:{invoke:async(name,options)=>{qaSent.push(options);if(qaHold){qaHold=false;return new Promise(resolve=>window.qaRelease=()=>resolve({data:{answer:'Secret account A answer'}}))}return {data:{answer:'Synthetic chemistry response',truncated:false}}}}})};
+window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:sess()}}),onAuthStateChange(cb){qaCallbacks.push(cb);queueMicrotask(()=>cb('INITIAL_SESSION',sess()))}},rpc:async name=>({data:name==='cc_workspace_role'?'reviewed_student':name==='cc_membership_status'?'active':[]}),functions:{invoke:async(name,options)=>{qaSent.push(options);if(qaHold){qaHold=false;return new Promise(resolve=>window.qaRelease=()=>resolve({data:{answer:'Secret account A answer'}}))}return {data:{answer:'Synthetic chemistry response',truncated:false}}}}})};
 `;
 (async()=>{const b=await chromium.launch({headless:true});try{
  const c=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
