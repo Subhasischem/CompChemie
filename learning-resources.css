@@ -1,0 +1,48 @@
+#cc-study-guide {
+  margin: 1rem 0;
+  padding: .8rem 1rem;
+  border-inline-start: .25rem solid #168478;
+  background: rgba(38,163,142,.08);
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+#cc-study-guide > p { margin: 0 0 .35rem; font-weight: 600 }
+#cc-study-guide ol { padding-inline-start: 1.4rem }
+#cc-study-guide li { margin-block: .45rem }
+#cc-study-guide summary, #cc-print-options summary {
+  cursor: pointer;
+  padding-block: .65rem;
+  font-weight: bold;
+}
+#cc-study-guide summary:focus-visible, #cc-print-options summary:focus-visible,
+#cc-student-preview button:focus-visible { outline: 3px solid currentColor; outline-offset: 3px }
+.cc-formula { padding: .65rem; border: 1px solid currentColor; border-radius: .5rem; font-size: 1.08em }
+#cc-student-preview {
+  width: min(46rem,94vw);
+  max-height: 86vh;
+  padding: 1rem;
+  border: 0;
+  border-radius: .8rem;
+  background: white;
+  color: #143444;
+  overflow: auto;
+  box-sizing: border-box;
+}
+#cc-student-preview::backdrop { background: rgba(10,30,45,.58) }
+#cc-student-preview button { margin: .3rem; min-height: 44px; background: #125758; color: white }
+.cc-student-paper { text-align: start; overflow-wrap: anywhere; line-height: 1.5 }
+.cc-student-paper section { display: block; padding-block: .7rem; break-inside: avoid; border-top: 1px solid #aaa }
+.cc-student-paper .cc-question-marks { float: right; margin-inline-start: .6rem }
+.cc-student-paper hr { border: 0; border-bottom: 1px solid #aaa; margin: 0; height: 8mm }
+body > .cc-student-paper { display: none }
+@media print {
+  body.cc-print-student > :not(.cc-student-paper), #cc-student-preview::backdrop { display: none !important }
+  html[data-cc-access="granted"] body.cc-print-student > .cc-student-paper {
+    display: block !important;
+    color: #111 !important;
+    background: white !important;
+    font: 11pt/1.45 sans-serif;
+  }
+  body.cc-print-student { overflow: visible !important; height: auto !important }
+  .cc-student-paper * { color: inherit !important; background: transparent !important }
+}
