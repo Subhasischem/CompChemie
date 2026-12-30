@@ -1,0 +1,55 @@
+name: Publish approved CompChemie PR 63
+on:
+  push:
+    branches: ['release/pages-35a54df']
+    paths: ['.github/workflows/publish-approved-63.yml']
+permissions: {}
+jobs:
+  publish:
+    if: github.repository == 'Subhasischem/CompChemie' && github.actor == 'Subhasischem' && github.event.before == '35a54dfb9856ed0d6e9617a8a4295f9ab679a85d' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Dispatch the existing Pages workflow for the approved release only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/Subhasischem/CompChemie/commits/main --jq '.sha')" = "35a54dfb9856ed0d6e9617a8a4295f9ab679a85d"
+          # Private backup and publication of PR 63 confirmed by the owner.
+          gh workflow run public-shell-pages.yml --repo Subhasischem/CompChemie --ref main -f confirm=true
+  verify:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions: {}
+    steps:
+      - name: Compare the public website to the approved release
+        run: |
+          set -euo pipefail
+          cat > checksums <<'SUMS'
+          a5228599bf071f9de82cbcd1d5d17a92eef31b4ebc1ada3f147e13f8142576fd  lab.html
+          9adda015bf0d322992d2501bd04f9dd641f431e2b0cd642fdb0cfcc03b7482bf  sw.js
+          6dd3ccb1450a3332ad866cf1abaca1c370bf58bd78a5abe00b9a4da6485fadda  lab-models.js
+          1c74b36f38840dfe793b6e45211f6a52ebe1036a90e719cb549d65cf3b5e7556  lab-equilibrium.js
+          b28267dc4c3b6c7aa67874030d36669499f17e8acc5af0ba5a0f7c70cf7b32b9  lab-mechanisms.js
+          9bfbd0c5f2204dcdb564763b699657a11571a37a06439055c43d9061bbf816d0  index.html
+          2a5e363c1f0a9b62e6a9943b018adb8ea7f4dd453d584efd6fe5c478c79c61bd  premium.js
+          2d6aa4077fafaf3d8ffcc77ee42bc6012fb660858a90dcafe6bc8f66226c1af9  ai.js
+          af056f9e2884dcb69c926aec9ae4b62701494045d0a178a4a0517e11d7dd2319  exam.js
+          db15b5cb4d89d7d9603c98d0ff4580cf71c5bbebd26838ae7a6ccbc14fe1fb1e  classroom.js
+          3a5e777d8c4f51b5fd9c29ba6a45440cba900ce5c8960a9cb651f34135d0b10e  learning-progress.js
+          SUMS
+          for i in {1..22}; do
+            sleep 12
+            if curl -fsS --max-time 10 'https://subhasischem.github.io/CompChemie/sw.js?release=35a54df' -o sw.js && grep -q 'compchemie-shell-2.8.1' sw.js; then
+              while read -r hash file; do
+                curl -fsS --max-time 15 "https://subhasischem.github.io/CompChemie/$file?release=35a54df" -o "$file"
+              done < checksums
+              if sha256sum -c checksums; then exit 0; fi
+            fi
+          done
+          exit 1
