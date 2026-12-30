@@ -1,0 +1,49 @@
+name: Publish approved CompChemie PR 66
+on:
+  push:
+    branches: ['release/pages-8112f87']
+    paths: ['.github/workflows/publish-approved-66.yml']
+permissions: {}
+jobs:
+  publish:
+    if: github.repository == 'Subhasischem/CompChemie' && github.actor == 'Subhasischem' && github.event.before == '8112f87081ce4e89125071e8850a4c57de17c1ee' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Dispatch the existing Pages workflow for the approved release only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/Subhasischem/CompChemie/commits/main --jq '.sha')" = "8112f87081ce4e89125071e8850a4c57de17c1ee"
+          # Private question bank backup and publication of PR 66 confirmed by the owner.
+          gh workflow run public-shell-pages.yml --repo Subhasischem/CompChemie --ref main -f confirm=true
+  verify:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions: {}
+    steps:
+      - name: Compare the public website to the approved release
+        run: |
+          set -euo pipefail
+          cat > checksums <<'SUMS'
+          a30c127ef16e083e70bdc0ef54aab1f8ec930ed2559492ba3547983cf9c68926  membership.html
+          b173456c289d2c1e070dc8a09ddbaa75b1eb61f31a0ee0de5bba174fe5378f05  account.html
+          5cbc78a89cfa904432bccd1770d30f797bf241206e860b9d1ea1c7d14cbab884  membership-admin.html
+          fe6fc4a6de013901ed513dbfda7096ed361621d2161e9841cd2266a513e33ab1  membership-admin.js
+          eb3ed19a1d53bf85786e87ce2e885e80be5b0488163c2b145876ead20c8c9403  cloud.js
+          SUMS
+          for i in {1..22}; do
+            sleep 12
+            if curl -fsS --max-time 10 'https://subhasischem.github.io/CompChemie/membership.html?release=8112f87' -o membership.html && grep -q 'Teachers of all subjects are welcome' membership.html; then
+              while read -r hash file; do
+                curl -fsS --max-time 15 "https://subhasischem.github.io/CompChemie/$file?release=8112f87" -o "$file"
+              done < checksums
+              if sha256sum -c checksums; then exit 0; fi
+            fi
+          done
+          exit 1
