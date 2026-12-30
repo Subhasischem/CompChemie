@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self'; connect-src https://xocwzadyaiqqoavdfwtr.supabase.co; base-uri 'none'; form-action 'none'">
-<title>CompChemie Studio | Chemistry for Classes 6–12 and entrance exams</title>
-<meta name="description" content="Try a chemistry question, explore molecules and discover worksheets, mock tests and virtual experiments for Classes 6–12, NEET, JEE and WBJEE.">
+<title>CompChemie Studio | Live online classes in 9 subjects for Classes 6–12</title>
+<meta name="description" content="Choose weekly live online classes for Classes 6–12 in one or all nine subjects. Student plans start at ₹99/month for one subject. Try a free chemistry question.">
 <meta name="theme-color" content="#08272b">
 <link rel="icon" href="./icon-192.png">
-<link rel="stylesheet" href="./membership.css?v=studio210">
+<link rel="stylesheet" href="./membership.css?v=studio210a">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script defer src="./membership.js?v=studio210"></script>
+<script defer src="./membership.js?v=studio210a"></script>
 </head>
 <body class="landing">
 <a class="landing-skip" href="#public-main">Skip to content</a>
@@ -28,18 +28,23 @@
 <main id="public-main" tabindex="-1">
 <section class="hero"><div class="bound hero-grid">
 <div class="intro">
-<p class="kicker"><span></span> Chemistry · Classes 6–12</p>
-<h1>Learn. Explore.<br><em>Master.</em></h1>
-<p class="lead">Practise chemistry, explore the virtual lab and prepare for exams. <strong>Teachers of all subjects are welcome.</strong></p>
+<a class="kicker live-classes" href="#membership">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+<rect x="2" y="5" width="13" height="14" rx="3"/><path d="M15 10l7-4v12l-7-4z"/></svg>
+Live online classes · Classes 6–12 <span aria-hidden="true">→</span></a>
+<h1>9 subjects.<br><em>One platform.</em></h1>
+<p class="lead">English, Bengali, Physics, Chemistry, Biology, Hindi, History, Geography and Computer. <strong>Teachers of all subjects are welcome.</strong></p>
 <div id="guest-actions">
 <div class="role-picker" role="group" aria-label="Choose your role">
 <button type="button" id="role-student" aria-pressed="true" aria-controls="role-actions">Student</button>
 <button type="button" id="role-teacher" aria-pressed="false" aria-controls="role-actions">Teacher</button>
 </div>
 <div id="role-actions">
-<p id="role-description" aria-live="polite">Study your class notes and join your weekly online classes.</p>
-<div class="actions"><a id="role-login" class="primary" href="./account.html" aria-label="Student sign in">Sign in</a>
-<a id="role-signup" class="secondary-link" href="./account.html?mode=register" aria-label="Register for a student account">Register</a></div>
+<p id="role-description" aria-live="polite" aria-atomic="true">
+<strong id="role-price">Starting at ₹99/month</strong>
+<span id="role-detail">One weekly class in your chosen subject.</span></p>
+<div class="actions"><a id="role-signup" class="primary" href="./account.html?mode=register" aria-label="Register for a student account">Register</a>
+<a id="role-login" class="secondary-link" href="./account.html" aria-label="Student sign in">Sign in</a></div>
 </div></div>
 <section id="dashboard" hidden aria-labelledby="dash-title">
 <div class="dash-top"><div><p class="kicker" id="dash-track"></p><h1 id="dash-title"></h1></div>

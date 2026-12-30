@@ -30,8 +30,18 @@ async function dimensions(page,label,width){
   await p.goto(base+'index.html');
   await p.waitForURL('**/membership.html?next=index.html');
   await p.locator('#guest-actions').waitFor();
-  for(const width of sizes){
+  const banner=p.locator('.live-classes'),register=p.locator('#role-signup');
+  assert.equal(await banner.getAttribute('href'),'#membership');
+  assert.match(await banner.innerText(),/Live online classes.*Classes 6–12/);
+  assert.equal(await register.evaluate(a=>a.matches('.actions > .primary:first-child')),true);
+  for(const subject of ['English','Bengali','Physics','Chemistry','Biology','Hindi','History','Geography','Computer']){
+   assert.ok((await p.innerText('.intro .lead')).includes(subject),subject);
+  }
+  for(const width of [...sizes,360,412]){
    await dimensions(p,'public landing',width);
+   const price=await p.locator('#role-price').boundingBox(),cta=await register.boundingBox();
+   assert.ok(price.y+price.height<=cta.y && cta.y+cta.height<=844,'student price and registration visible at '+width);
+   assert.ok((await banner.boundingBox()).height>=44);
    for(const link of await p.locator('nav[aria-label="Explore"] a').all()){
     assert.equal(await link.isVisible(),true);assert.ok((await link.boundingBox()).height>=44);
    }
@@ -39,11 +49,18 @@ async function dimensions(page,label,width){
    if(width===390||width===1280)await p.screenshot({path:'qa-output/phase21-landing-'+width+'.png'});
   }
   await p.setViewportSize({width:320,height:844});
+  await p.click('#role-teacher');
+  assert.match(await p.innerText('#role-description'),/₹999\/year after approval/);
+  assert.equal(await register.getAttribute('href'),'./account.html?mode=register&role=teacher');
+  await p.click('#role-student');
+  assert.match(await p.innerText('#role-description'),/Starting at ₹99\/month/);
+  await banner.click();
+  assert.equal(await p.evaluate(()=>location.hash),'#membership');
   await p.locator('nav[aria-label="Explore"] a[href="#tools"]').click();
   assert.equal(await p.evaluate(()=>location.hash),'#tools');
   assert.equal(await p.locator('#guest-actions a[href="./account.html?mode=register"]').count(),1);
   await guest.close();
-  console.log('PASS: public section navigation, guest actions and membership boundary at four viewport widths');
+  console.log('PASS: public section navigation, guest actions and membership boundary at six viewport widths');
   const member=await context(browser,true),page=await member.newPage();
   await page.goto(base+'index.html');
   await page.waitForFunction(()=>document.documentElement.dataset.ccAccess==='granted');
