@@ -1,6 +1,7 @@
 'use strict';
-CCLab.modules.titration=({panel,el,show,slider,canvas,plot})=>{
-panel.append(el('p','Strong monoprotic acid titrated with strong base at 25 °C. Ideal dilute solution; activity effects ignored.'));
-const a=slider('Acid concentration',.01,.2,.01,.1,'mol/L',draw),b=slider('Base concentration',.01,.2,.01,.1,'mol/L',draw),v=slider('Initial acid volume',10,50,1,25,'mL',draw),t=slider('Base added',0,100,0.1,0,'mL',draw),c=canvas();
-function draw(){const ca=+a.value,cb=+b.value,va=+v.value,eq=ca*va/cb;const ph=x=>{const d=(ca*va-cb*x)/(va+x);const h=d>=0?(d+Math.sqrt(d*d+4e-14))/2:2e-14/(Math.sqrt(d*d+4e-14)-d);return -Math.log10(h)};plot(c,ph,Math.max(100,eq*1.15),14,'Base added (mL)','pH');show('Current pH: '+ph(+t.value).toFixed(3)+'\nEquivalence volume: '+eq.toFixed(2)+' mL\nEquivalence pH: 7.00\n'+(+t.value<eq?'Acid in excess':+t.value>eq?'Base in excess':'At equivalence'));}draw();
+CCLab.modules.titration=({panel,el,show,slider,select,canvas,plot})=>{
+panel.append(el('p','Monoprotic acid titrated numerically with strong base at 25 °C. Ideal solution, additive volume, water ionisation included; no activity corrections. Weak acid is an illustrative Ka model.'));
+const type=select('Acid model',[['strong','Strong acid'],['weak','Weak acid (Ka = 1.8 × 10⁻⁵)']],draw);
+const a=slider('Acid concentration',.01,.2,.01,.1,'mol/L',draw),b=slider('Base concentration',.01,.2,.01,.1,'mol/L',draw),v=slider('Initial acid volume',10,50,1,25,'mL',draw),t=slider('Base added',0,100,.1,0,'mL',draw),c=canvas();
+function draw(){const ca=+a.value,cb=+b.value,va=+v.value,Ka=type.value==='strong'?null:1.8e-5,eq=ca*va/cb,max=Math.max(100,Math.ceil(eq*1.25));t.max=max;t.refreshLabel();const model=x=>CCLabModels.titration(ca,cb,va,x,Ka),r=model(+t.value);plot(c,x=>model(x).ph,max,14,'Base added (mL)','pH',0,0,+t.value,[eq,eq/2]);show('Current pH: '+r.ph.toFixed(3)+'\nEquivalence volume: '+eq.toFixed(2)+' mL\nEquivalence pH: '+model(eq).ph.toFixed(3)+'\n'+r.region);}draw();
 };

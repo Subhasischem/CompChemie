@@ -2,7 +2,7 @@
 window.CCAnalytics={
 async page(build){let all=[];for(let start=0;;start+=200){const r=await build().range(start,start+199);if(r.error)throw r.error;all.push(...r.data);if(r.data.length<200)return all}},
 async management(db){const r=await db.rpc('cc_class_management');if(r.error){if(['PGRST202','42883'].includes(r.error.code))return null;throw r.error}return new Map(r.data.map(x=>[x.class_id,x]))},
-async topics(db,cid){const r=await db.from('cc_assignments').select('id,topic').eq('class_id',cid);if(r.error){if(['42703','PGRST204'].includes(r.error.code))return null;throw r.error}return new Map(r.data.map(x=>[x.id,x.topic]))},
+async topics(db,cid){try{const rows=await this.page(()=>db.from('cc_assignments').select('id,topic').eq('class_id',cid).order('id'));return new Map(rows.map(x=>[x.id,x.topic]))}catch(e){if(['42703','PGRST204'].includes(e.code))return null;throw e}},
 render({box,assignments,submissions,members,grading,topics,owner,el}){
 if(!grading)return;const root=el('section');root.className='cc-class-item cc-analytics';root.append(el('h3',owner?'Classroom performance analytics':'My performance analytics'));
 const published=grading.grades.filter(g=>g.published&&Number(grading.max.get(g.assignment_id))>0);
@@ -10,7 +10,7 @@ const percent=gs=>{let n=0,d=0;for(const g of gs){n+=Number(g.marks);d+=Number(g
 const fmt=v=>v===null?'No published grades':v.toFixed(1)+'%';
 function bar(parent,label,v,detail){const row=el('div');row.className='cc-analytics-row';row.append(el('strong',label),el('p',fmt(v)+' · '+detail));if(v!==null){const p=el('progress');p.max=100;p.value=Math.max(0,Math.min(100,v));p.setAttribute('aria-label',label+' percentage');row.append(p)}parent.append(row)}
 const expected=assignments.length*(owner?members.length:1);
-root.append(el('p','Submissions: '+submissions.length+'/'+expected+' · Published grades: '+published.length),el('p','Overall weighted marks: '+fmt(percent(published))),el('small','Published grades only. Pending grades and missing submissions do not count toward marks averages. Submission totals use current enrolment and all assignments.'));
+root.append(el('p','Submissions: '+submissions.length+'/'+expected+' · Published grades: '+published.length),el('p','Overall weighted marks: '+fmt(percent(published))),el('small','Published grades only. Pending grades and missing submissions do not count toward marks averages. Submission totals use current enrolment and released assignments only.'));
 root.append(el('h4','Assignment-wise performance'));for(const a of [...assignments].reverse()){const gs=published.filter(g=>g.assignment_id===a.id),ss=submissions.filter(s=>s.assignment_id===a.id);bar(root,a.title,percent(gs),ss.length+'/'+(owner?members.length:1)+' submitted; '+gs.length+' graded')}
 if(owner){root.append(el('h4','Individual student progress'));for(const m of members){const gs=published.filter(g=>g.student_id===m.student_id),ss=submissions.filter(s=>s.student_id===m.student_id);bar(root,'Student '+m.student_id,percent(gs),ss.length+'/'+assignments.length+' submitted; '+gs.length+' graded')}}
 const grouped=new Map();for(const g of published){const t=topics?.get(g.assignment_id);if(!t)continue;const key=t.trim().toLowerCase();if(!grouped.has(key))grouped.set(key,{label:t,grades:[]});grouped.get(key).grades.push(g)}

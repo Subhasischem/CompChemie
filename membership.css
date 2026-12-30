@@ -156,3 +156,36 @@
 .landing .has-dashboard #member-links{justify-content:start;gap:10px 18px}
 .has-dashboard #study-open{order:-1}
 @media(max-width:820px){.dash-grid{grid-template-columns:1fr;gap:10px;margin:18px 0}.dash-card{padding:16px;gap:6px}.dash-card strong{font-size:1.15rem}.landing .dash-card a{padding:6px 0}.dash-card p{margin:3px 0}}
+/* Phase 2.1: keep public navigation reachable on small screens. */
+.landing .landing-skip{position:absolute;inset-block-start:8px;inset-inline-start:8px;padding:12px 16px;
+ background:#fff;color:var(--ink);border-radius:8px;transform:translateY(-150%);z-index:10}
+.landing .landing-skip:focus{transform:none}
+.landing #public-main:focus{outline:none}
+.landing nav a{display:flex;align-items:center;justify-content:center;min-height:44px;text-align:center}
+.landing .signin{min-height:44px;white-space:nowrap}
+@media(max-width:850px){
+ .landing .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding-block:10px;min-height:0}
+ .landing .brand{min-width:0}
+ .landing nav{display:grid;grid-column:1/-1;grid-row:2;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;
+   border-top:1px solid #ffffff20;margin-top:10px;padding-top:4px}
+ .landing nav a{font-size:14px;line-height:1.25;padding:6px 2px;border-radius:8px;overflow-wrap:anywhere}
+ .landing nav a:hover,.landing nav a:focus-visible{background:#ffffff12}
+ .landing .signin{grid-column:2;grid-row:1}
+ .landing #guest-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:min(100%,460px);margin-inline:auto}
+ .landing #guest-actions a{min-width:0;min-height:48px;padding:10px 8px;border-radius:10px;line-height:1.3;border:1px solid #88b5ae80}
+ .landing #guest-actions a:last-child{grid-column:1/-1;border-color:transparent;min-height:44px}
+}
+@media(max-width:360px){
+ .landing .brand{font-size:18px;letter-spacing:-.5px}
+ .landing .brand svg{flex:none;width:29px}
+ .landing .signin{font-size:13px;padding-inline:10px}
+ .landing nav a{font-size:13px}
+}
+@media screen{
+ .landing :focus-visible,body:not(.landing) :focus-visible{outline:3px solid #004e49;outline-offset:3px;box-shadow:0 0 0 3px white}
+ .landing :is(header,footer,.hero) :focus-visible{outline-color:#c1fff4;box-shadow:0 0 0 3px #08272b}
+ @media(forced-colors:active){.landing :focus-visible,body:not(.landing) :focus-visible{outline:3px solid Highlight;box-shadow:none}}
+}
+/* Keep the molecular illustration stable and reduce mobile raster filter work. */
+.landing .model svg{aspect-ratio:520/370;height:auto}
+@media(max-width:600px){.landing .model svg{filter:none}}

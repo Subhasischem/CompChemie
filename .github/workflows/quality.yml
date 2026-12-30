@@ -29,6 +29,8 @@ jobs:
           bash -n scripts/post-cutover-verify.sh
       - name: Final workflow safeguards regression
         run: python3 tests/test_workflow_safeguards.py
+      - name: AI, assessment and lab regression tests
+        run: node --test tests/phase25-classroom-unit.cjs tests/phase26-ai-*.test.mjs tests/phase27-assessment.test.cjs tests/phase28-lab.test.cjs
       - name: Examination scoring
         run: node exam-engine.test.cjs
       - name: Offline chemistry calculations
