@@ -27,7 +27,7 @@ async function landing(){
     signInWithPassword:async()=>{calls.push('login');return {error:{message:'Synthetic login'}}},
     resetPasswordForEmail:async()=>{calls.push('reset');return {data:{}}}
    },from:()=>({select:()=>({eq:(key,grade)=>({order:async()=>({data:Array.from({length:5},(_,i)=>({grade,unit:i+1,title:'Unit '+(i+1),notes:'Notes',example:'Example',items:Array.from({length:5},()=>['Question','Answer'])}))})})})}),
-   rpc:async name=>({data:name==="cc_my_term"?{track:access==='teacher'?'teacher':'10',seconds_left:access==='expired'?-100:access==='teacher'?700000:604800,expires_at:'2030-02-01T12:00:00Z'}:name==="cc_lesson_schedule"?window.qaSessions||[{grade:10,topic:'Atoms',starts:'2030-01-01T12:00:00Z',minutes:60,meet:'https://meet.google.com/abc-defg-hij'}]:name==="cc_class_history"?[{outcome:'completed',can_rate:access==='active'}]:name==="cc_visible_notices"?[{id:"notice1",audience:"public",title:"Exam notice",body:"Practice <b>today</b>",posted_at:"2026-12-28T04:00:00Z"}]:name==="cc_paid_track"?(access==='teacher'?'teacher':'10'):name==="cc_study_classes"?(window.courses||["7","10"]):name==="cc_open_courses"?window.qaOpen||[]:access==="teacher"?"active":access})})}`
+   rpc:async name=>({data:name==="cc_subject_catalog"?['7','10'].flatMap(grade=>['English','Bengali','Physics','Chemistry','Biology','Hindi','History','Geography','Computer'].map(subject=>({grade,subject}))):name==="cc_subject_plans"||name==="cc_weekly_schedule"?[]:name==="cc_my_term"?{track:access==='teacher'?'teacher':'10',seconds_left:access==='expired'?-100:access==='teacher'?700000:604800,expires_at:'2030-02-01T12:00:00Z'}:name==="cc_lesson_schedule"?window.qaSessions||[{grade:10,topic:'Atoms',starts:'2030-01-01T12:00:00Z',minutes:60,meet:'https://meet.google.com/abc-defg-hij'}]:name==="cc_class_history"?[{outcome:'completed',can_rate:access==='active'}]:name==="cc_visible_notices"?[{id:"notice1",audience:"public",title:"Exam notice",body:"Practice <b>today</b>",posted_at:"2026-12-28T04:00:00Z"}]:name==="cc_paid_track"?(access==='teacher'?'teacher':'10'):name==="cc_study_classes"?(window.courses||["7","10"]):name==="cc_open_courses"?window.qaOpen||[]:access==="teacher"?"active":access})})}`
   }));
   await p.goto(base+'membership.html?next=lab.html');
   await p.getByText(/Verify your email and get administrator approval/).waitFor();
@@ -89,12 +89,17 @@ async function landing(){
   await p.selectOption('#payment-course','7');
   assert.equal(await p.locator('#upi-qr').isVisible(),false);
   await p.selectOption('#payment-plan','month');
+  assert.equal(await p.getAttribute('#upi-link','href'),null);
+  await p.selectOption('#payment-subject','Physics');
   assert(!(await p.locator('#payment-help').innerText()).includes('Booster'));
   await p.selectOption('#payment-course','10');
+  assert.equal(await p.getAttribute('#upi-link','href'),null);
+  await p.selectOption('#payment-subject','English');
   assert.match(await p.locator('#payment-help').innerText(),/18 Booster papers/);
   await p.locator('#upi-qr').waitFor();
   const uri=new URL(await p.locator('#upi-link').getAttribute('href'));
   assert.equal(uri.searchParams.get('am'),'99.00');
+  assert.equal(uri.searchParams.get('tn'),'CompChemie Class 10 English monthly');
   assert.equal(uri.searchParams.get('cu'),'INR');
   assert.equal(uri.searchParams.get('pa'),"9635614109@ibl");
   const monthlyQR=await p.getAttribute('#upi-qr','src');
@@ -102,8 +107,16 @@ async function landing(){
   const annual=new URL(await p.getAttribute('#upi-link','href'));
   assert.equal(annual.searchParams.get('am'),'999.00');
   assert.equal(annual.searchParams.get('pa'),uri.searchParams.get('pa'));
-  assert.equal(annual.searchParams.get('tn'),'CompChemie Class 10 year');
+  assert.equal(annual.searchParams.get('tn'),'CompChemie Class 10 English annual');
   assert.notEqual(await p.getAttribute('#upi-qr','src'),monthlyQR);
+  await p.selectOption('#payment-plan','all');
+  const bundle=new URL(await p.getAttribute('#upi-link','href'));
+  assert.equal(bundle.searchParams.get('am'),'999.00');
+  assert.equal(bundle.searchParams.get('tn'),'CompChemie Class 10 All subjects monthly');
+  assert.equal(await p.isVisible('#payment-subject'),false);
+  assert.match(await p.innerText('#subject-included'),/9 online classes.*Bengali.*Geography.*Computer/);
+  assert.notEqual(await p.getAttribute('#upi-qr','src'),monthlyQR);
+  console.log('PASS one-subject monthly, one-subject annual and nine-subject monthly UPI separation');
   await p.selectOption('#payment-plan','');
   assert.equal(await p.getAttribute('#upi-link','href'),null);
   assert.equal(await p.getAttribute('#upi-qr','src'),null);
@@ -280,6 +293,12 @@ async function weekly(){
  await p.addInitScript(()=>{
  let session={user:{id:'test',email:'test@example.invalid'}};
  window.supabase={createClient:()=>({auth:{onAuthStateChange:f=>{window.eventFn=f;f('INITIAL_SESSION',session)},getSession:async()=>({data:{session}})},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:null})})})}),rpc:async(fn,args)=>{
+ if(fn==='cc_subject_catalog')return {data:['English','Bengali','Physics','Chemistry','Biology','Hindi','History','Geography','Computer'].map(subject=>({grade:'10',subject}))};
+ if(fn==='cc_subject_plans')return {data:[]};
+ if(fn==='cc_book_weekly'){window.weekly=args;return {data:'weekly-id'}}
+ if(fn==='cc_weekly_schedule')return {data:window.weekly?[{id:'weekly-id',topic:window.weekly.p_subject,grade:'10',starts:window.weekly.p_starts,meet:window.weekly.p_meet,minutes:60}]:[]};
+ if(fn==='cc_weekly_recipients'){window.recipientSlot=args.p_slot;return {data:window.optout?[]:[{user_id:'test',email:'test@example.invalid',digits:'919000000001'}]}}
+ if(fn==='cc_confirm_student_plan'){window.verified=args;return {data:null}}
  if(fn==='cc_visible_notices')return {data:window.post?[{id:'notice1',audience:window.post.p_audience,title:window.post.p_title,body:window.post.p_body,posted_at:'2026-12-28T04:00:00Z'}]:[]};
  if(fn==='cc_post_notice'){window.post=args;return {data:null}}
  if(fn==='cc_withdraw_notice'){window.post=null;return {data:null}}
@@ -299,7 +318,7 @@ async function weekly(){
  if(fn==='cc_teacher_application')return {data:window.form?{grades:[10],devices:['Laptop'],expertise:window.form.p_expertise,boards:'CBSE',calling:'919000000001',whatsapp:'919000000001',reviewed_at:window.reviewed}:null};
  if(fn==='cc_paid_track'&&location.hash==='#teacher')return {data:null};
  if(fn==='cc_membership_status')return {data:'pending'};
- return {data:({cc_my_whatsapp:null,cc_paid_track:window.expired?null:'10',cc_study_classes:['10'],cc_paid_list:[],cc_class_recipients:window.optout?[]:[{user_id:'test',email:'test@example.invalid',digits:'919000000001'}]})[fn]};
+ return {data:({cc_my_whatsapp:null,cc_paid_track:window.expired?null:'10',cc_study_classes:['10'],cc_paid_list:[{user_id:'test',email:'test@example.invalid',verified:true,approved:false}]})[fn]};
  }})};
  });
  await p.goto('http://localhost:8765/account.html#weekly');
@@ -406,10 +425,23 @@ async function weekly(){
  p.once('dialog',d=>d.accept());await p.click('#published button');
  await p.getByText(/Notice withdrawn.*0 published/).waitFor();
  console.log('PASS mobile notice board, class audience, IST expiry and withdrawal');
+ await p.selectOption('#rows [aria-label="Paid class"]','10');
+ const all=p.getByRole('button',{name:'All 9 subjects · ₹999 for one month'});
+ assert.equal(await all.isEnabled(),true);
+ await p.selectOption('#rows [aria-label="Paid weekly subject"]','Biology');
+ assert.equal(await all.isEnabled(),false);
+ await p.selectOption('#rows [aria-label="Paid weekly subject"]','');
+ p.once('dialog',d=>d.accept());await all.click();
+ await p.waitForFunction(()=>window.verified);
+ assert.deepEqual(await p.evaluate(()=>window.verified),{p_user:'test',p_track:'10',p_plan:'all',p_subject:null,p_expected_expiry:null});
  await p.click('#invites summary');
- await p.selectOption('#grade','10');await p.fill('#when','2030-02-01T17:30');await p.fill('#meet','https://meet.google.com.evil.invalid/abc-defg-hij');await p.click('#meeting button');assert.equal(await p.locator('#recipients button').count(),0);
- await p.fill('#meet','https://meet.google.com/abc-defg-hij');await p.click('#meeting button');await p.evaluate(()=>window.optout=true);await p.click('#recipients button');assert(!draft);assert.equal(await p.locator('#recipients button').count(),0);
- await p.evaluate(()=>window.optout=false);await p.click('#meeting button');await p.click('#recipients button');await p.waitForTimeout(250);assert.equal(draft.pathname,'/919000000001');assert.match(draft.searchParams.get('text'),/Class 10.*Weekly Chemistry class/);
+ await p.selectOption('#grade','10');await p.selectOption('#weekly-subject','Chemistry');await p.fill('#when','2030-02-01T17:30');await p.fill('#meet','https://meet.google.com.evil.invalid/abc-defg-hij');await p.click('#meeting button');assert.equal(await p.locator('#recipients button').count(),0);
+ await p.fill('#meet','https://meet.google.com/abc-defg-hij');p.once('dialog',d=>d.accept());await p.click('#meeting button');
+ await p.click('#weekly-list button:first-of-type');
+ assert.equal(await p.evaluate(()=>window.recipientSlot),'weekly-id');
+ assert.equal(await p.evaluate(()=>window.weekly.p_subject),'Chemistry');
+ await p.evaluate(()=>window.optout=true);await p.click('#recipients button');assert(!draft);assert.equal(await p.locator('#recipients button').count(),0);
+ await p.evaluate(()=>window.optout=false);await p.click('#weekly-list button:first-of-type');await p.click('#recipients button');await p.waitForTimeout(250);assert.equal(draft.pathname,'/919000000001');assert.match(draft.searchParams.get('text'),/Class 10.*Weekly Chemistry class/);
  console.log('PASS weekly opt-in, removal, URL validation, withdrawal and intercepted WhatsApp draft');
  }finally{await b.close()}
 }

@@ -5,36 +5,40 @@ const roster=$('recipients'),notice=$('notice');
 function invalidate(){
  version++;roster.replaceChildren();notice.textContent='';
 }
+let catalog=[],weeklyTicket=0;
+const weeklySubject=$('weekly-subject'),weeklyList=$('weekly-list');
+function populate(select,grade){
+ select.replaceChildren(new Option('Choose subject',''));
+ for(const row of catalog)if(row.grade===grade)select.add(new Option(row.subject,row.subject));
+ select.disabled=select.options.length<2;
+}
+$('grade').onchange=()=>{invalidate();populate(weeklySubject,$('grade').value)};
 $('meeting').oninput=invalidate;
-$('invites').ontoggle=()=>{if(!$('invites').open)invalidate()};
-async function eligible(grade){
- const {data,error}=await c.rpc('cc_class_recipients',{p_class:grade});
- if(error||!Array.isArray(data))throw new Error();
+$('invites').ontoggle=()=>{invalidate();if($('invites').open)listWeekly()};
+$('weekly-reload').onclick=()=>{invalidate();listWeekly()};
+async function eligible(slot){
+ const {data,error}=await c.rpc('cc_weekly_recipients',{p_slot:slot});
+ if(error||!Array.isArray(data))throw Error();
  return data;
 }
-$('meeting').onsubmit=async e=>{
- e.preventDefault();invalidate();
- const grade=$('grade').value,link=$('meet').value.trim(),time=new Date($('when').value+'+05:30');
- if(!/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(link)||!(time>Date.now())){
-  notice.textContent='Use a standard Google Meet link and a future date and time in India.';return;
- }
- const label=time.toLocaleString('en-IN',{dateStyle:'full',timeStyle:'short',timeZone:'Asia/Kolkata'});
- const message='CompChemie | Class '+grade+' • Weekly Chemistry class\n'+label+' IST\nJoin on Google Meet\n'+link+'\nPlease keep the link private. You can stop invitations in Account → Weekly class.';
- const ticket=version;
+async function recipients(item){
+ invalidate();
+ const ticket=version,label=timeLabel(item.starts);
+ const message='CompChemie | Class '+item.grade+' • Weekly '+item.topic+' class\n'+label+'\nJoin on Google Meet\n'+item.meet+'\nPlease keep the link private. You can stop invitations in Account → Weekly class.';
  notice.textContent='Checking memberships…';
  try{
-  const people=await eligible(grade);
+  const people=await eligible(item.id);
   if(ticket!==version)return;
-  notice.textContent=people.length+' eligible contacts · '+label+' IST';
+  notice.textContent=item.topic+' · '+people.length+' eligible contacts · '+label;
   for(const person of people){
    const row=el('div','','member-row'),button=el('button','Open WhatsApp draft');
    row.append(el('strong',person.email),el('p','+'+person.digits),button);roster.append(row);
    button.onclick=async()=>{
     button.disabled=true;
     try{
-     const fresh=await eligible(grade);
+     const fresh=await eligible(item.id);
      if(ticket!==version)return;
-     if(!(time>Date.now())||!fresh.some(x=>x.user_id===person.user_id&&x.digits===person.digits)){
+     if(Date.parse(item.starts)<=Date.now()||!fresh.some(x=>x.user_id===person.user_id&&x.digits===person.digits)){
       invalidate();notice.textContent='Time or eligibility changed. Check the recipients again.';return;
      }
      location.assign('https://wa.me/'+person.digits+'?text='+encodeURIComponent(message));
@@ -43,6 +47,51 @@ $('meeting').onsubmit=async e=>{
    };
   }
  }catch{if(ticket===version)notice.textContent='Unable to load recipients. Check administrator access.'}
+}
+async function listWeekly(){
+ const ticket=++weeklyTicket;
+ weeklyList.textContent='Checking schedule…';
+ try{
+  const {data,error}=await c.rpc('cc_weekly_schedule');
+  if(ticket!==weeklyTicket)return;
+  if(error||!Array.isArray(data))throw Error();
+  weeklyList.textContent=data.length?'':'No upcoming weekly classes.';
+  for(const item of data){
+   const row=el('div','','member-row'),title='Class '+item.grade+' · '+item.topic+' · '+timeLabel(item.starts);
+   const invite=el('button','Show recipients'),cancel=el('button','Cancel weekly class','danger');
+   row.append(el('strong',title),el('p',item.meet));
+   if(Date.parse(item.starts)>Date.now())row.append(invite,cancel);
+   weeklyList.append(row);
+   invite.onclick=()=>recipients(item);
+   cancel.onclick=async()=>{
+    if(ticket!==weeklyTicket||!confirm('Cancel '+title+' for everyone?'))return;
+    invalidate();cancel.disabled=true;
+    try{
+     const r=await c.rpc('cc_cancel_weekly',{p_slot:item.id});
+     if(ticket!==weeklyTicket)return;
+     if(r.error)throw Error();
+     invalidate();notice.textContent='Weekly class cancelled.';listWeekly();
+    }catch{if(ticket===weeklyTicket){cancel.disabled=false;notice.textContent='Unable to cancel. Refresh the schedule.'}}
+   };
+  }
+ }catch{if(ticket===weeklyTicket)weeklyList.textContent='Unable to load weekly classes.'}
+}
+$('meeting').onsubmit=async e=>{
+ e.preventDefault();invalidate();
+ const grade=$('grade').value,subject=weeklySubject.value,link=$('meet').value.trim(),time=new Date($('when').value+'+05:30');
+ if(!subject||!/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(link)||!(time>Date.now())){
+  notice.textContent='Choose a subject, standard Google Meet link and a future time in India.';return;
+ }
+ if(!confirm('Schedule Class '+grade+' · '+subject+' on '+timeLabel(time)+' for covered students?'))return;
+ const button=$('meeting').querySelector('button'),ticket=rev;
+ button.disabled=true;
+ try{
+  const r=await c.rpc('cc_book_weekly',{p_class:grade,p_subject:subject,p_starts:time.toISOString(),p_meet:link,p_minutes:Number($('weekly-minutes').value)});
+  if(ticket!==rev)return;
+  if(r.error){notice.textContent=r.error.code==='23505'?'Already scheduled this week. Cancel the existing future session to move it.':'Unable to schedule. Refresh and check the list.';return}
+  invalidate();notice.textContent='Class scheduled. Select Show recipients to prepare invitations.';listWeekly();
+ }catch{if(ticket===rev)notice.textContent='Refresh the schedule before retrying.'}
+ finally{button.disabled=false}
 };
 const booking=$('booking'),gradeInput=$('lesson-grade'),teacher=$('lesson-teacher'),student=$('lesson-student');
 const feedback=$('booking-status'),schedule=$('lesson-list');
@@ -236,7 +285,7 @@ noticeForm.onsubmit=async e=>{
  }catch{if(ticket===rev)noticeResult.textContent='Could not confirm publication. Refresh before retrying.'}
  finally{submit.disabled=false}
 };
-function clear(){clearPublished();noticeForm.reset();clearRecords();$('record-search').value='';$('record-filter').value='';invalidate();clearChoices();booking.reset();scheduleId++;schedule.replaceChildren();feedback.textContent='';rows.replaceChildren();$('members').hidden=true}async function load(){const n=++rev;clear();status.textContent='Checking administrator access…';try{const {data:s,error:e}=await c.auth.getSession();if(n!==rev)return;if(e||!s.session){status.textContent='Sign in first.';return}const list=await c.rpc('cc_study_classes');
+function clear(){weeklyTicket++;catalog=[];weeklyList.replaceChildren();$('meeting').reset();populate(weeklySubject,'');clearPublished();noticeForm.reset();clearRecords();$('record-search').value='';$('record-filter').value='';invalidate();clearChoices();booking.reset();scheduleId++;schedule.replaceChildren();feedback.textContent='';rows.replaceChildren();$('members').hidden=true}async function load(){const n=++rev;clear();status.textContent='Checking administrator access…';try{const {data:s,error:e}=await c.auth.getSession();if(n!==rev)return;if(e||!s.session){status.textContent='Sign in first.';return}const list=await c.rpc('cc_study_classes');
 if(list.error||!Array.isArray(list.data))throw list.error||new Error();
 const {data,error}=await c.rpc('cc_paid_list',{p_offset:offset});if(n!==rev)return;if(error)throw error;
 const result=await c.rpc('cc_teacher_applicants',{p_ids:data.map(u=>u.user_id)});
@@ -244,6 +293,10 @@ if(n!==rev)return;
 const roles=await c.rpc('cc_teacher_accounts_for_admin',{p_ids:data.map(u=>u.user_id)});
 if(n!==rev)return;
 if(roles.error){status.textContent='Cannot verify account types. Refresh to try again.';return}
+const [available,plans]=await Promise.all([c.rpc('cc_subject_catalog'),c.rpc('cc_subject_plans',{p_users:data.map(u=>u.user_id)})]);
+if(n!==rev)return;
+if(!available.error&&Array.isArray(available.data))catalog=available.data;
+const plansReady=!plans.error&&Array.isArray(plans.data)&&catalog.length>0;
 const teachers=new Set(roles.data||[]);
 const applicants=new Set(Array.isArray(result.data)?result.data:[]);
 for(const u of data){const d=el('div','','member-row');d.append(el('strong',u.email||'No email'),el('p',u.is_admin?'Administrator':!u.verified?'Email unverified':u.approved?(u.expires_at&&Date.parse(u.expires_at)<=Date.now()?'Expired':'Approved · '+(u.expires_at?new Date(u.expires_at).toLocaleString():'No expiry')):'Not approved'));if(!u.is_admin){const actions=el('div','','member-actions');
@@ -259,6 +312,11 @@ for(let i=6;i<=12;i++)grade.add(new Option('Class '+i,String(i)));
 grade.value=teachers.has(u.user_id)?'teacher':u.paid_track||'';
 const current=u.approved&&(!u.expires_at||Date.parse(u.expires_at)>Date.now());
 const keep=el('button','Assign only · keep expiry'),pay=el('button','Confirm ₹99 · add one month'),annual=el('button','Confirm ₹999 · add one year'),revoke=el('button','Revoke','danger');
+const subject=el('select',''),bundle=el('button','All 9 subjects · ₹999 for one month');
+subject.setAttribute('aria-label','Paid weekly subject');
+const coverage=plansReady&&plans.data.find(x=>x.user_id===u.user_id);
+if(coverage)d.append(el('p',coverage.plan==='all'?'All subjects · monthly':coverage.subject+' · '+({legacy:'Existing plan',year:'Annual',month:'Monthly'}[coverage.plan])));
+if(!plansReady&&!teachers.has(u.user_id))d.append(el('p','Subject plans unavailable. Student payment confirmation is paused.'));
 let reviewed=false;
 if(applicants.has(u.user_id)){
  const review=el('button','Review teacher application'),info=el('div','');
@@ -316,29 +374,44 @@ if(applicants.has(u.user_id)){
 function check(){
  const teacher=grade.value==='teacher';
  const switching=current&&(u.paid_track==='teacher')!==teacher;
- annual.textContent=teacher?'Confirm teacher payment · ₹999 for one year':'Confirm student ₹999 · add one year';
- keep.disabled=switching||!list.data.includes(grade.value)||!current||!u.verified||!grade.value;
- pay.disabled=switching||!list.data.includes(grade.value)||!u.verified||!grade.value;
+ const valid=plansReady&&list.data.includes(grade.value)&&u.verified&&!switching&&!teacher&&!!grade.value;
+ const locked=current&&(!coverage||coverage.grade!==grade.value||!u.expires_at);
+ pay.textContent='One subject · ₹99 for one month';
+ annual.textContent=teacher?'Confirm teacher payment · ₹999 for one year':'One subject · ₹999 for one year';
+ keep.disabled=!valid||!current;
+ pay.disabled=!valid||locked||!subject.value||coverage?.plan==='all';
  annual.disabled=teacher?!reviewed||switching||!u.verified:pay.disabled;
+ bundle.disabled=!valid||locked||subject.options.length!==10||!!subject.value||!!coverage&&coverage.plan!=='all';
 }
-grade.onchange=check;check();
+grade.onchange=()=>{
+ populate(subject,grade.value);
+ if(coverage){subject.value=coverage.subject||'';subject.disabled=true}
+ check();
+};
+subject.onchange=check;grade.onchange();
 async function set(mode){
  if(busy||n!==rev)return;
  const track=grade.value;
  if(track==='teacher'&&mode!=='revoke'&&!reviewed)return;
- const action=mode==='revoke'?'Revoke access':track==='teacher'?'I verified teacher eligibility and a new ₹999 Teacher payment. Grant all classes and teaching tools for one year':(mode==='keep'?'Keep current expiry':mode==='annual'?'I verified a new ₹999 annual payment. Add one year':'I verified a new ₹99 revision payment. Add one month')+
-  ' and allow only Class '+grade.value+' (replaces any previous class)';
+ const plan=mode==='annual'?'year':mode==='pay'?'month':mode;
+ const chosen=plan==='all'||plan==='keep'?null:subject.value;
+ const action=mode==='revoke'?'Revoke access':track==='teacher'?'I verified eligibility and a new ₹999 teacher payment for one year':
+  'Class '+track+' · '+(mode==='keep'?'Change class only and keep the current expiry and coverage':
+  plan==='all'?'I verified ₹999 for ALL 9 subjects for ONE MONTH':
+  'I verified '+(plan==='year'?'₹999 for ONE YEAR':'₹99 for ONE MONTH')+' for '+chosen+' only');
  if(!confirm(action+' for '+u.email+'?'))return;
  busy=true;
  try{
   const {error}=mode==='revoke'?await c.rpc('cc_revoke_paid',{p_user:u.user_id}):
     mode==='annual'&&track==='teacher'?await c.rpc('cc_confirm_teacher',{p_user:u.user_id,p_teacher_verified:true}):
-    mode==='annual'?await c.rpc('cc_confirm_annual',{p_user:u.user_id,p_track:track}):
-    await c.rpc('cc_confirm_payment',{p_user:u.user_id,p_track:track,p_keep_expiry:mode==='keep'});
+    await c.rpc('cc_confirm_student_plan',{p_user:u.user_id,p_track:track,p_plan:plan,p_subject:chosen,p_expected_expiry:u.expires_at||null});
   if(error)throw error;
   await load();
  }catch{if(n===rev)status.textContent='Could not confirm the change. Refresh and check the expiry before retrying.'}
  finally{busy=false}
 }
 keep.onclick=()=>set('keep');pay.onclick=()=>set('pay');annual.onclick=()=>set('annual');revoke.onclick=()=>set('revoke');
-actions.append(grade,keep,pay,annual,revoke);d.append(actions)}rows.append(d)}$('prev').disabled=offset===0;$('next').disabled=data.length<100;$('members').hidden=false;if($('lessons').open)listLessons();if(records.open)loadRecords();if(noticePanel.open)loadPublished();status.textContent=(result.error?'Teacher applications unavailable. Refresh. ':'')+'Administrator verified · '+data.length+' accounts shown. Classes ready for payment · '+(list.data.join(', ')||'None. Check the study sets and offer settings.')}catch(e){if(n===rev)status.textContent=e.code==='42501'?'Administrator access required.':e.code==='PGRST202'?'Membership migration required.':'Unable to load memberships.'}}$('refresh').onclick=load;$('prev').onclick=()=>{offset=Math.max(0,offset-100);load()};$('next').onclick=()=>{offset+=100;load()};let owner=null;c.auth.onAuthStateChange((event,session)=>{const id=session?.user?.id;if(!id||id!==owner)$('meeting').reset();owner=id;rev++;clear();offset=0;setTimeout(load,0)});load()})();
+bundle.onclick=()=>set('all');
+if(teachers.has(u.user_id))actions.append(grade,annual,revoke);
+else actions.append(grade,el('p','Choose a subject for single-subject access. Leave it blank for all nine.'),subject,pay,annual,bundle,keep,revoke);
+d.append(actions)}rows.append(d)}$('prev').disabled=offset===0;$('next').disabled=data.length<100;$('members').hidden=false;if($('lessons').open)listLessons();if($('invites').open)listWeekly();if(records.open)loadRecords();if(noticePanel.open)loadPublished();status.textContent=(result.error?'Teacher applications unavailable. Refresh. ':'')+'Administrator verified · '+data.length+' accounts shown. Classes ready for payment · '+(list.data.join(', ')||'None. Check the study sets and offer settings.')}catch(e){if(n===rev)status.textContent=e.code==='42501'?'Administrator access required.':e.code==='PGRST202'?'Membership migration required.':'Unable to load memberships.'}}$('refresh').onclick=load;$('prev').onclick=()=>{offset=Math.max(0,offset-100);load()};$('next').onclick=()=>{offset+=100;load()};let owner=null;c.auth.onAuthStateChange((event,session)=>{const id=session?.user?.id;if(!id||id!==owner)$('meeting').reset();owner=id;rev++;clear();offset=0;setTimeout(load,0)});load()})();

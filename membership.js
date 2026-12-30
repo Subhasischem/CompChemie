@@ -80,7 +80,7 @@ function chooseRole(teaching){
  const label=teaching?'Teacher':'Student';
  $('role-student').setAttribute('aria-pressed',String(!teaching));
  $('role-teacher').setAttribute('aria-pressed',String(teaching));
- $('role-description').textContent=teaching?'Teach your subject to assigned students. Apply with a PDF CV.':'Study your class notes and join your weekly Chemistry lesson.';
+ $('role-description').textContent=teaching?'Teach your subject to assigned students. Apply with a PDF CV.':'Study your class notes and join your weekly online classes.';
  $('role-login').setAttribute('aria-label',label+' sign in');
  $('role-login').href=teaching?'./account.html?role=teacher':'./account.html';
  $('role-signup').setAttribute('aria-label','Register for a '+label.toLowerCase()+' account');
@@ -284,7 +284,8 @@ async function showDashboard(n,track){
  const next=$('dash-next'),history=$('dash-history'),expiry=$('dash-expiry');
  if(!next.childElementCount)next.textContent=history.textContent=expiry.textContent='Loading…';
  const read=async name=>{try{const r=await c.rpc(name);return r.error?null:r.data}catch{return null}};
- const [sessions,rows,term]=await Promise.all(['cc_lesson_schedule','cc_class_history','cc_my_term'].map(read));
+ const [privateRows,rows,term,weekly]=await Promise.all(['cc_lesson_schedule','cc_class_history','cc_my_term','cc_weekly_schedule'].map(read));
+ const sessions=[...(Array.isArray(privateRows)?privateRows:[]),...(Array.isArray(weekly)?weekly.map(x=>({...x,topic:x.topic+' · Weekly'})):[])];
  if(n!==rev||ticket!==dashVersion)return;
  if(!term?.track){
   const status=await read('cc_membership_status');
@@ -306,9 +307,10 @@ async function showDashboard(n,track){
    const node=part('div','');sessionInfo(node,item,isTeacher,now);return node;
   }));
  }
- if(!Array.isArray(sessions))next.textContent='Schedule unavailable. Try refreshing.';
+ if(!Array.isArray(privateRows)&&!Array.isArray(weekly))next.textContent='Schedule unavailable. Try refreshing.';
  else if(!upcoming.length)show(next,'No upcoming classes','Assigned sessions will appear here.');
  else sessionInfo(next,upcoming[0],isTeacher,now);
+ if(!Array.isArray(privateRows)||!Array.isArray(weekly))next.append(part('p','Some sessions could not load. Refresh to retry.'));
  if(!Array.isArray(rows))history.textContent='History unavailable. Try refreshing.';
  else{
   const count=outcome=>rows.filter(x=>x.outcome===outcome).length;

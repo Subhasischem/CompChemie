@@ -41,6 +41,16 @@ function hidePayment(){
   $('upi-link').removeAttribute('href');
   $('upi-qr').removeAttribute('src');
 }
+async function mySubjects(id){
+ const rows=check(await client.rpc('cc_subject_plans',{p_users:[id]}));
+ if(!Array.isArray(rows))throw Error();
+ return rows.find(x=>x.user_id===id);
+}
+function coverage(row){
+ if(!row)return 'Subject plan unavailable';
+ if(row.plan==='all')return 'All 9 subjects · monthly · 9 classes per week';
+ return row.subject+' · '+(row.plan==='year'?'annual · ':row.plan==='month'?'monthly · ':'')+'1 class per week';
+}
 async function showPayment(existing=''){
   clearApplication();clearQR();$('course-choice').hidden=true;
   $('payment-plan').value='';
@@ -52,8 +62,15 @@ async function showPayment(existing=''){
   const help=$('payment-help'),select=$('payment-course');
   help.textContent='Checking available courses…';
   if(teacherPage){application();return}
-  let courses=[];
-  try{courses=check(await client.rpc('cc_study_classes'))}catch{}
+  let courses=[],catalog=[],active;
+  const subjects=$('payment-subject'),choice=$('subject-choice'),included=$('subject-included');
+  choice.hidden=true;subjects.replaceChildren();included.textContent='';
+  try{
+   catalog=check(await client.rpc('cc_subject_catalog'));
+   if(!Array.isArray(catalog))throw Error();
+   if(user?.id)active=await mySubjects(user.id);
+   courses=check(await client.rpc('cc_study_classes'));
+  }catch{courses=[]}
   if(current!==requestNo)return;
   if(!Array.isArray(courses)||!courses.length){
     help.textContent='Registration received. Payments are paused until course materials are ready. Please do not pay yet.';
@@ -72,34 +89,44 @@ async function showPayment(existing=''){
   $('course-choice').hidden=false;
   help.textContent='Choose your class and plan to see the payment QR. If your class is missing, please do not pay.';
   const duration=$('payment-plan');
-  function setOptions(){
-    const teacher=select.value==='teacher';
-    for(const o of duration.options)o.hidden=o.disabled=teacher!==(o.value==='teacher');
-    duration.value=teacher?'teacher':duration.value==='teacher'?'':duration.value;
-    duration.disabled=teacher;
+  function update(){
+    if(current!==requestNo)return;
+    clearQR();
+    const names=catalog.filter(row=>row.grade===select.value).map(row=>row.subject);
+    const plan=duration.value,all=plan==='all';
+    included.textContent='';choice.hidden=true;
+    if(!select.value){help.textContent='Choose your class to continue.';return}
+    if(!['month','year','all'].includes(plan)){help.textContent='Select a subject plan and duration.';return}
+    if(new Set(names).size!==9){help.textContent='Subject list unavailable. Please do not pay.';return}
+    if(active&&(active.grade!==select.value||(active.plan==='all')!==all)){
+     help.textContent='Renew with the same subject coverage. You can change coverage after the current term ends.';return;
+    }
+    if(!all){
+     choice.hidden=false;
+     if(!names.includes(subjects.value)){help.textContent='Choose one subject to see the payment QR.';return}
+    }
+    included.textContent=all?'9 online classes each week, one each for '+names.join(', ')+'.':subjects.value+' · 1 online class per week.';
+    renderPayment(select.value,plan,all?null:subjects.value);
   }
-  setOptions();
-  select.onchange=()=>{setOptions();duration.onchange()};
-  duration.onchange=()=>{
-    clearApplication();
-    $('upi-details').hidden=true;
-    $('upi-link').removeAttribute('href');
-    $('upi-qr').removeAttribute('src');
-    if(!select.value||current!==requestNo){help.textContent='Choose your class to continue.';return}
-    const plan=$('payment-plan').value;
-    if(select.value==='teacher'){if(plan==='teacher')application();return}
-    if(!['month','year'].includes(plan)){help.textContent='Select a monthly or annual plan.';return}
-    renderPayment(select.value,plan);
+  select.onchange=()=>{
+    subjects.replaceChildren(new Option('Choose a subject',''));
+    for(const row of catalog)if(row.grade===select.value)subjects.add(new Option(row.subject,row.subject));
+    subjects.disabled=!!active;
+    if(active?.subject)subjects.value=active.subject;
+    update();
   };
-  if(existing==='teacher')duration.onchange();
+  duration.onchange=subjects.onchange=update;
+  if(existing)select.onchange();
 }
-function renderPayment(track,plan){
+function renderPayment(track,plan,subject){
   const teacher=plan==='teacher';
-  const amount=teacher||plan==='year'?'999':'99';
-  const label=teacher?'₹999 for one year · Teacher':'₹'+amount+' for one '+plan;
+  if(!teacher&&(!['month','year','all'].includes(plan)||(!subject&&plan!=='all')))return;
+  const amount=plan==='month'?'99':'999';
+  const scope=plan==='all'?'All subjects':subject;
+  const label=teacher?'₹999 for one year · Teacher':'₹'+amount+' for one '+(plan==='year'?'year':'month')+' · '+scope;
   if(!paymentId || !payeeName || typeof window.qrcode!=='function')return;
   const uri='upi://pay?pa='+encodeURIComponent(paymentId)+'&pn='+encodeURIComponent(payeeName)+'&am='+amount+'.00&cu=INR&tn='+
-    encodeURIComponent(teacher?'CompChemie Teacher annual':'CompChemie Class '+track+' '+plan);
+    encodeURIComponent(teacher?'CompChemie Teacher annual':'CompChemie Class '+track+' '+scope+' '+(plan==='year'?'annual':'monthly'));
   try{
     const qr=window.qrcode(0,'M');
     qr.addData(uri);
@@ -297,7 +324,9 @@ $('share-form').onsubmit=async e=>{
   const track=check(await client.rpc('cc_paid_track'));
   if(user?.id!==id||recovery||$('share-paid').hidden)return;
   if(!user.email||track!=='teacher'&&!/^([6-9]|1[012])$/.test(track))throw Error();
-  const message=['CompChemie · My membership details','Email · '+user.email,'WhatsApp · '+phone,track==='teacher'?'Teacher · All classes':'Class · '+track].join('\n');
+  const detail=track==='teacher'?null:await mySubjects(id);
+  if(user?.id!==id||recovery||$('share-paid').hidden)return;
+  const message=['CompChemie · My membership details','Email · '+user.email,'WhatsApp · '+phone,track==='teacher'?'Teacher · All classes':'Class · '+track+' · '+coverage(detail)].join('\n');
   if(!confirm('Share these details with the CompChemie administrator at +91 96356 14109?\n\n'+message+'\n\nWhatsApp will receive this draft. Tap Send in WhatsApp to deliver it.'))return;
   location.assign('https://wa.me/919635614109?text='+encodeURIComponent(message));
  }catch{status.textContent='Could not verify active membership. Refresh and check your access.'}
@@ -360,15 +389,21 @@ async function refreshClasses(){
  const version=++scheduleVersion;
  mySchedule.textContent='Checking your schedule…';
  try{
-  const rows=check(await client.rpc('cc_lesson_schedule'));
+  const [privateResult,weeklyResult]=await Promise.all([client.rpc('cc_lesson_schedule'),client.rpc('cc_weekly_schedule')]);
+  const rows=check(privateResult);
+  if(Array.isArray(weeklyResult.data)&&!weeklyResult.error&&Array.isArray(rows)){
+   rows.push(...weeklyResult.data.map(x=>({...x,weekly:true})));
+   rows.sort((a,b)=>Date.parse(a.starts)-Date.parse(b.starts));
+  }
   if(version!==scheduleVersion)return;
   if(!Array.isArray(rows))throw Error();
   mySchedule.textContent=rows.length?'':'No sessions scheduled.';
+  if(!Array.isArray(weeklyResult.data)||weeklyResult.error)mySchedule.append(' Weekly schedule unavailable. Refresh to retry.');
   for(const item of rows){
    const card=document.createElement('article'),heading=document.createElement('h4'),details=document.createElement('p');
    heading.textContent='Class '+item.grade+' · '+item.topic;
    const time=new Date(item.starts).toLocaleString('en-IN',{dateStyle:'full',timeStyle:'short',timeZone:'Asia/Kolkata'});
-   const person=teacherPage?(item.student_label?'Student · '+item.student_label:'Individual session'):'Teacher expertise · '+item.teacher_label;
+   const person=item.weekly?'Weekly subject class':teacherPage?(item.student_label?'Student · '+item.student_label:'Individual session'):'Teacher expertise · '+item.teacher_label;
    details.textContent=time+' IST · '+item.minutes+' minutes · '+person;
    card.append(heading,details);
    if(/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(item.meet)){
@@ -492,7 +527,11 @@ if(track==='teacher'){
  openWeekly();
  $('class').value=track;
  if(location.hash==='#renew')showPayment(track);
- $('paid-course').textContent='Paid access · Class '+track+' · All boards';
+ let currentPlan;
+ try{currentPlan=await mySubjects(id)}catch{}
+ if(user?.id!==id||recovery)return;
+ $('paid-course').textContent='Paid access · Class '+track+' · '+coverage(currentPlan);
+ $('share-preview').textContent+=' · '+coverage(currentPlan);
 }
 const b=check(await client.from('cc_learning_backup').select('updated_at').eq('user_id',id).maybeSingle());if(user?.id!==id||recovery)return;$('stamp').textContent=b?'Cloud snapshot: '+new Date(b.updated_at).toLocaleString():'No cloud snapshot yet';say('Signed in. Cloud records are private to your account.')}
 client.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(event==='TOKEN_REFRESHED')return;if(event==='PASSWORD_RECOVERY')recovery=true;if(event==='SIGNED_OUT')recovery=false;view();if(!busy&&(event==='SIGNED_IN'||event==='INITIAL_SESSION'))setTimeout(()=>{if(user&&!recovery)run(load);else if(!recovery)say(registering?'Enter your email and choose a password.':'Sign in to check your membership.')},0)});
