@@ -81,6 +81,6 @@ jobs:
           assert.ok(feed.some(r=>r.title==='Released')&&!feed.some(r=>r.title==='Scheduled'));
           console.log('PASS scheduled assignment and private notification filtering');
           await call('admin','rpc/cc_revoke_paid',{p_user:sid},204);
-          for(const t of ['cc_assignments','cc_classrooms','cc_class_attendance'])assert.equal((await call('member',t+'?select=*')).length,0);
+          for(const path of ['cc_assignments?select=title','cc_classrooms?select=id','cc_class_attendance?select=status'])assert.equal((await call('member',path)).length,0);
           console.log('PASS access revocation on an existing session');
           JS
