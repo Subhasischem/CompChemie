@@ -1,21 +1,67 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self'; connect-src https://xocwzadyaiqqoavdfwtr.supabase.co; base-uri 'none'; form-action 'none'"><title>Membership management · CompChemie</title><link rel="stylesheet" href="./membership.css?v=notices1"><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="./membership-admin.js?v=plans210"></script></head><body><header><img src="./icon-192.png" alt=""><div>CompChemie<small>Administrator workspace</small></div></header><main><a href="./membership.html">Membership home</a> · <a href="./account.html">Account</a><h1>Membership management</h1><p>Verify the class, subject coverage, duration and UPI reference. One subject costs ₹99 monthly or ₹999 annually. All subjects cost ₹999 monthly. Never confirm the same payment twice. Subject coverage changes after the current term ends. Open Review teacher application to check teaching details and approve eligibility. Confirm ₹999 only after verifying payment. Active student accounts must finish their current term before switching. A teacher membership never grants administrator access.</p><p id="status" role="status">Checking administrator access…</p><button id="refresh">Refresh</button><section class="member-card" id="members" hidden><details id="notice-admin"><summary>Notice board · Publish or withdraw</summary>
-<p>Choose who can read this notice on Membership home. Public notices are visible without signing in. Leave out personal details and private meeting links.</p>
-<form id="post-notice" autocomplete="off">
-<label for="audience">Audience</label><select id="audience" required>
-<option value="">Choose audience</option><option value="public">Public · everyone</option>
-<option value="teacher">Active teachers</option>
-<option value="6">Active students · Class 6</option><option value="7">Active students · Class 7</option><option value="8">Active students · Class 8</option><option value="9">Active students · Class 9</option><option value="10">Active students · Class 10</option><option value="11">Active students · Class 11</option><option value="12">Active students · Class 12</option>
-</select>
-<label for="notice-title">Title</label><input id="notice-title" maxlength="100" required>
-<label for="notice-body">Message</label><textarea id="notice-body" rows="5" maxlength="1500" required></textarea>
-<label for="notice-expiry">Expires in India (IST) · optional</label><input id="notice-expiry" type="datetime-local">
-<button id="publish-notice">Publish notice</button></form>
-<p id="notice-result" role="status"></p>
-<button class="secondary" type="button" id="reload-notices">Refresh published notices</button>
-<div id="published"></div></details>
-<details id="lessons">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self'; connect-src https://xocwzadyaiqqoavdfwtr.supabase.co; base-uri 'none'; form-action 'none'"><title>Admin Studio · CompChemie</title><link rel="stylesheet" href="./admin-studio.css?v=1"><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="./membership-admin.js?v=studio1"></script></head>
+<body>
+<header><a href="./membership.html"><img src="./icon-192.png" alt="" width="34" height="34">CompChemie <span>Admin Studio</span></a>
+<a href="./account.html">Account</a></header>
+<main>
+<div class="heading"><div><small id="today"></small><h1 id="view-title" tabindex="-1">Admin Studio</h1></div><button id="refresh" class="secondary">Refresh</button></div>
+<p id="status" role="status">Checking administrator access…</p>
+<div id="studio" hidden>
+<nav aria-label="Admin Studio"><a href="#overview"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Overview</a>
+<a href="#members"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20v-2a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v2M13 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M17 4a3.5 3.5 0 0 1 0 7m1 3a5 5 0 0 1 3 5"/></svg>People</a>
+<a href="#calendar"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v16H3zM3 10h18M8 3v4m8-4v4M8 14h1m4 0h1m-6 3h1"/></svg>Calendar</a>
+<a href="#payments"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 10h18M7 15h3"/></svg>Payments</a>
+<a href="#records"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v17H5zM9 3h6v4H9zM9 14l2 2 5-5"/></svg>Attendance</a>
+<a href="#analytics"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v17h17M8 16v-4m5 4V6m5 10V9"/></svg>Analytics</a>
+<a href="#notice-admin"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h5l12-6v16L8 14H3zM8 14l2 6H7l-2-6"/></svg>Notices</a>
+<a href="#more"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h.1M12 12h.1M20 12h.1"/></svg>More</a>
+</nav>
+<section data-view="overview">
+<div class="metrics">
+<a href="#students"><span>Active students</span><b id="students-total"></b>View students →</a>
+<a href="#teachers"><span>Active teachers</span><b id="teachers-total"></b>View teachers →</a>
+<a href="#review"><span>Teacher reviews</span><b id="review-total"></b>Review applications →</a>
+<a href="#payments"><span>Confirmed this month</span><b id="income">—</b>Payment history →</a>
+</div>
+<div class="split">
+<section class="card"><h2>Next classes</h2><p>Weekly and private sessions · IST</p><div id="next-events"></div><a href="#calendar">View calendar →</a></section>
+<section class="card"><h2>Memberships</h2>
+<a class="line" href="#pending">Pending students <b id="pending-total"></b></a>
+<a class="line" href="#review">Teacher applications to review <b id="review-count"></b></a>
+<a class="line" href="#expiring">Expiring in 7 days <b id="expiring-total"></b></a>
+<p>Pending student accounts may still be awaiting payment. Check the UPI receipt before approval.</p></section>
+</div>
+<h2>Quick actions</h2><div class="actions">
+<a href="#invites">Schedule a class</a><a href="#lessons">Assign a teacher</a><a href="#notice-admin">Publish a notice</a><a href="#records">Record attendance</a></div>
+</section>
+<section data-view="members" hidden>
+<form id="filters" class="card">
+<label>Find by email<input type="search" id="search" maxlength="200" autocomplete="off" placeholder="Email address"></label>
+<label>Role<select id="kind"><option value="">All roles</option><option value="student">Students</option><option value="teacher">Teachers</option><option value="unassigned">No role yet</option></select></label>
+<label>Status<select id="state"><option value="">All statuses</option><option value="review">Review application</option><option value="pending">Pending</option><option value="active">Active</option><option value="expiring">Expiring soon</option><option value="expired">Expired</option><option value="revoked">Revoked</option><option value="unassigned">Class needed</option><option value="unverified">Unverified or blocked</option></select></label>
+<label>Class<select id="filter-grade"><option value="">All classes</option><option value="6">Class 6</option><option value="7">Class 7</option><option value="8">Class 8</option><option value="9">Class 9</option><option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option></select></label>
+<button>Search</button><button type="reset" class="secondary">Reset</button></form>
+<p id="verified-note" role="status" hidden></p>
+<p id="result-count" role="status"></p>
+<div id="rows"></div><div class="pager"><button id="prev" class="secondary">Previous</button><button id="next" class="secondary">Next</button></div>
+</section>
+<section data-view="calendar" hidden>
+<div class="actions"><a href="#invites">Weekly classes</a><a href="#lessons">Private lessons</a></div>
+<div class="split">
+<section class="card"><div class="month"><button class="secondary" aria-label="Previous month" id="earlier">‹</button><h2 id="month"></h2><button class="secondary" aria-label="Next month" id="later">›</button></div>
+<div id="dates"></div><p>Days with dots have sessions. All times are in India (IST).</p><button class="secondary" id="today-button">Today</button></section>
+<section class="card"><h2 id="agenda-title"></h2><div id="agenda" aria-live="polite"></div></section>
+</div><details id="invites"><summary>Weekly subject classes · Schedule and invite</summary>
+<p>Create a Google Meet link first. Schedule one session per subject and class each week (Monday to Sunday, India time). Students see covered sessions in My account. WhatsApp drafts are optional and require consent.</p>
+<form id="meeting" autocomplete="off">
+<label for="grade">Paid class</label><select id="grade" required><option value="">Choose class</option><option value="6">Class 6</option><option value="7">Class 7</option><option value="8">Class 8</option><option value="9">Class 9</option><option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option></select>
+<label for="weekly-subject">Subject</label><select id="weekly-subject" required disabled></select>
+<label for="weekly-minutes">Minutes</label><input id="weekly-minutes" type="number" min="5" max="240" value="60" required>
+<label for="when">Date and time in India (IST)</label><input id="when" type="datetime-local" required>
+<label for="meet">Private Google Meet link</label><input type="url" required id="meet" placeholder="https://meet.google.com/abc-defg-hij">
+<button>Schedule weekly class</button></form><button type="button" id="weekly-reload">Refresh weekly schedule</button><div id="weekly-list"></div>
+<p id="notice" role="status"></p><div id="recipients"></div></details><details id="lessons">
 <summary>Assign a teacher to a student</summary>
-<p>Choose a paid class to see approved teachers who teach it and students enrolled in it. Match the student with a teacher who lists the requested subject. Each booking is one private session, separate from the weekly Chemistry class. Both participants can see it in My account. No messages are sent automatically.</p>
+<p>Choose a paid class to see approved teachers who teach it and students enrolled in it. Match the student with a teacher who lists the requested subject. Each booking is one private session, separate from weekly subject classes. Both participants can see it in My account. No messages are sent automatically.</p>
 <form id="booking" autocomplete="off">
 <label for="lesson-grade">Class</label><select id="lesson-grade" required><option value="">Choose class</option><option value="6">Class 6</option><option value="7">Class 7</option><option value="8">Class 8</option><option value="9">Class 9</option><option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option></select>
 <label for="lesson-teacher">Teacher and subject expertise</label><select id="lesson-teacher" required disabled></select>
@@ -31,7 +77,8 @@
 <p id="booking-status" role="status"></p>
 <h2>Scheduled sessions</h2><button type="button" id="reload-lessons">Refresh schedule</button>
 <div id="lesson-list" aria-live="polite"></div></details>
-<details id="records">
+</section>
+<section data-view="records" hidden><details id="records">
 <summary>Teacher attendance, completed classes and feedback</summary>
 <p>Sessions appear here after their scheduled end. Confirm attendance manually. Students can rate completed sessions. Only the student and administrators can see their feedback.</p>
 <label for="record-search">Find a teacher, student, class, subject or topic</label>
@@ -40,14 +87,53 @@
 <select id="record-filter"><option value="">All past sessions</option><option value="pending">Awaiting attendance</option><option value="completed">Completed</option><option value="incomplete">Present but incomplete</option><option value="absent">Teacher absent</option><option value="rated">With feedback</option></select>
 <button id="record-refresh" type="button">Refresh records</button>
 <p id="record-status" role="status"></p><p id="record-counts"></p><div id="record-list"></div>
-</details>
-<details id="invites"><summary>Weekly subject classes · Schedule and invite</summary>
-<p>Create a Google Meet link first. Schedule one session per subject and class each week (Monday to Sunday, India time). Students see covered sessions in My account. WhatsApp drafts are optional and require consent.</p>
-<form id="meeting" autocomplete="off">
-<label for="grade">Paid class</label><select id="grade" required><option value="">Choose class</option><option value="6">Class 6</option><option value="7">Class 7</option><option value="8">Class 8</option><option value="9">Class 9</option><option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option></select>
-<label for="weekly-subject">Subject</label><select id="weekly-subject" required disabled></select>
-<label for="weekly-minutes">Minutes</label><input id="weekly-minutes" type="number" min="5" max="240" value="60" required>
-<label for="when">Date and time in India (IST)</label><input id="when" type="datetime-local" required>
-<label for="meet">Private Google Meet link</label><input type="url" required id="meet" placeholder="https://meet.google.com/abc-defg-hij">
-<button>Schedule weekly class</button></form><button type="button" id="weekly-reload">Refresh weekly schedule</button><div id="weekly-list"></div>
-<p id="notice" role="status"></p><div id="recipients"></div></details><div id="rows"></div><button id="prev" class="secondary">Previous</button><button id="next" class="secondary">Next</button></section></main></body></html>
+</details></section>
+<section data-view="notice-admin" hidden><details id="notice-admin"><summary>Notice board · Publish or withdraw</summary>
+<p>Choose who can read this notice on Membership home. Public notices are visible without signing in. Leave out personal details and private meeting links.</p>
+<form id="post-notice" autocomplete="off">
+<label for="audience">Audience</label><select id="audience" required>
+<option value="">Choose audience</option><option value="public">Public · everyone</option>
+<option value="teacher">Active teachers</option>
+<option value="6">Active students · Class 6</option><option value="7">Active students · Class 7</option><option value="8">Active students · Class 8</option><option value="9">Active students · Class 9</option><option value="10">Active students · Class 10</option><option value="11">Active students · Class 11</option><option value="12">Active students · Class 12</option>
+</select>
+<label for="notice-title">Title</label><input id="notice-title" maxlength="100" required>
+<label for="notice-body">Message</label><textarea id="notice-body" rows="5" maxlength="1500" required></textarea>
+<label for="notice-expiry">Expires in India (IST) · optional</label><input id="notice-expiry" type="datetime-local">
+<button id="publish-notice">Publish notice</button></form>
+<p id="notice-result" role="status"></p>
+<button class="secondary" type="button" id="reload-notices">Refresh published notices</button>
+<div id="published"></div></details></section>
+<section data-view="payments" hidden>
+<div class="actions"><a href="#members">Verify a payment</a></div>
+<section class="card">
+<label>Confirmation month (IST)<input type="month" id="period" required pattern="[0-9]{4}-[0-9]{2}"></label>
+<p>Gross payments manually confirmed in Admin Studio only. Earlier payments and refunds are excluded.</p>
+<h2 id="gross" aria-live="polite"></h2><div id="receipts"></div>
+<div class="pager"><button id="pay-prev" class="secondary">Previous</button><button id="pay-next" class="secondary">Next</button></div>
+</section></section>
+<section data-view="analytics" hidden>
+<section class="card"><h2>Six months of activity</h2>
+<p>Registrations exclude administrators. Payments count Studio confirmations. Renewals extend active memberships. The current month is in progress.</p>
+<div id="trend"></div></section>
+<div class="split"><section class="card"><h2>Active student plans</h2><div id="mix"></div></section>
+<section class="card"><h2>Private lesson attendance</h2><p>Last six calendar months · IST</p><div id="attendance"></div><h3>By teacher</h3><div id="by-teacher"></div><a href="#records">Teacher records and feedback →</a></section></div>
+</section>
+<section data-view="more" class="card" hidden>
+<a href="#records" class="line">Attendance and feedback →</a>
+<a href="#analytics" class="line">Analytics →</a>
+<a href="#notice-admin" class="line">Notices →</a>
+<a href="#teachers" class="line">Teachers →</a>
+<a href="#students" class="line">Students →</a>
+<a href="./membership.html" class="line">Membership home →</a>
+</section>
+</div>
+</main>
+<dialog id="verify" aria-labelledby="confirm-title"><form id="confirm-form" autocomplete="off">
+<h2 id="confirm-title">Confirm payment</h2><p id="confirm-info"></p>
+<p>Check the amount and reference in your UPI records. This grants access immediately.</p>
+<label>Verified UPI reference<input id="reference" required minlength="6" maxlength="64" autocomplete="off" spellcheck="false"></label>
+<small>Enter 6–64 letters, digits or hyphens. We store a fingerprint to detect duplicate confirmations.</small>
+<p id="payment-error" role="alert"></p>
+<div class="pager"><button class="secondary" type="button" id="dismiss">Cancel</button><button id="confirm-pay">Confirm payment</button></div>
+</form></dialog>
+</body></html>

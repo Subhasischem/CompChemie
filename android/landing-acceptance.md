@@ -80,3 +80,11 @@ In separate test profiles, verify that both participants see Mathematics · Quad
 On Android Chrome at 320 px and on the installed web app, open CompChemie Studio and choose each role. Check that students can pick any of the nine subjects for ₹99/month or ₹999/year and that ₹999/month shows all nine subjects with one online class per subject each week. Verify the payment summary distinguishes both ₹999 options before opening a payment app. Stop before sending money.
 
 Using synthetic accounts in staging, confirm that the teacher application keeps the selected subjects through the CV and consent steps. Book separate weekly Physics and Bengali sessions for one grade. Check that a Physics student sees only Physics, a bundle student sees both in IST, and a different grade sees neither. Cancel one session, refresh, and check that its Meet link disappears. Verify sign-out clears the timetable.
+
+### Admin Studio
+
+Use staging accounts and synthetic payment references. Verify a signed-out visitor and a student cannot open Admin Studio through a direct link. As an administrator, test the bottom navigation at 320 and 390 CSS pixels and at larger text sizes. Open More for attendance, analytics and notices. Check that the last control in each view scrolls clear of the bottom navigation and keyboard.
+
+Filter People by student, teacher, class and status. Confirm that the teacher CV review remains available only to administrators. Test a duplicate payment reference with a different account and check that expiry and revenue are unchanged. Compare the selected month's payment report with the synthetic confirmations. Confirm that a change of class without a renewal creates no payment record.
+
+Book weekly and private sessions on different days across a month boundary in India. Compare the calendar with the two schedules. Use only opt-in test recipients and close WhatsApp without sending. Check that sign-out, back navigation and switching to a student clear records, drafts and meeting links.
