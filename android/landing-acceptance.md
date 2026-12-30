@@ -2,13 +2,17 @@
 
 Open the website from a signed-out Chrome tab on Android. Confirm the page scrolls vertically, the molecule arrows and sample questions work, and the APK button links to the official signed 1.7.9 GitHub asset. No installation is necessary.
 
-Choose Create account and confirm that the keyboard submits registration. Use Sign in for existing users. A pending account must remain outside the workspace. An approved account should be able to return to the requested module. Use separate browser profiles for different accounts to preserve saved records.
+At 320 and 390 CSS pixels wide, check that the opening section lists all nine subjects without horizontal scrolling. Tap “Live online classes · Classes 6–12” and confirm it takes you to “Choose your plan”. Return to the top and verify that Register is the first and most prominent action beside Sign in.
+
+With Student selected, check that “Starting at ₹99/month” appears above Register and that the page describes one weekly class in the chosen subject. Switch to Teacher and check for ₹999/year after approval and the PDF CV requirement. Confirm that Register and Sign in open the teacher forms. Switch back to Student and check that the student price and both student links return.
+
+Choose Register and confirm that the keyboard submits registration. Use Sign in for existing users. A pending account must remain outside the workspace. An approved account should be able to return to the requested module. Use separate browser profiles for different accounts to preserve saved records.
 
 ## Returning visitors after a deployment
 
 Keep a signed-out Chrome profile that opened the previous membership page. After deployment, open the ordinary homepage in that profile without clearing site data. Check that the School question offers four choices. Choose Oxygen, then Hydrogen, and confirm the feedback changes. Switch to Class 12 and Entrance and check that the old feedback clears.
 
-Use Next to move from ethanol to water to carbon dioxide and back to ethanol. Use Previous to return to carbon dioxide. Verify that the drawing, name and formula change together. Open Create account and verify that the form says Register before entering any details. Repeat in an incognito tab to compare with a fresh visit.
+Use Next to move from ethanol to water to carbon dioxide and back to ethanol. Use Previous to return to carbon dioxide. Verify that the drawing, name and formula change together. Open Register and verify that the form says Register before entering any details. Repeat in an incognito tab to compare with a fresh visit.
 
 ## Final Exam Booster 2027
 
