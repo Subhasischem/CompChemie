@@ -229,3 +229,10 @@ do $check$ begin
  assert not exists(select from public.cc_booster_2027);
 end $check$;
 rollback;
+
+-- Check private lessons using synthetic teacher and student accounts.
+alter table auth.users add column raw_user_meta_data jsonb;
+\ir ../supabase/phase12.sql
+\ir ../supabase/teacher-portals.sql
+\ir ../supabase/private-lessons.sql
+\ir ../supabase/private-lessons-test.sql
