@@ -7,7 +7,7 @@
   getItem:key=>root.localStorage.getItem(key),setItem:(key,value)=>root.localStorage.setItem(key,value),removeItem:key=>root.localStorage.removeItem(key)
  },()=>root.CCAccess?.account()||null));
 })(typeof window==='object'?window:globalThis,()=>{
- const modules={pyq:['Interactive PYQs','pyq.html'],organic:['Advanced Organic Chemistry','organic.html'],ncert:['NCERT Xtract','ncert.html'],physical:['Physical Numericals','physical.html'],exam:['Examination Centre','exam.html']};
+ const modules={pyq:['Interactive PYQs','pyq.html'],organic:['Advanced Organic Chemistry','organic.html'],ncert:['NCERT Xtract','ncert.html'],physical:['Physical Numericals','physical.html'],exam:['Exam Studio','exam.html']};
  const goals=[10,20,30,50,100],limit=200;
  const text=(v,n=160)=>typeof v==='string'&&v.trim().length<=n?v.trim():'';
  const count=v=>Number.isSafeInteger(v)&&v>=0&&v<=10000;

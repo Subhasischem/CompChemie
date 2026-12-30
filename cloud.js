@@ -6,7 +6,21 @@ const teacherPage=query.get('role')==='teacher'||location.hash==='#teacher';
 const portal=teacherPage?'teacher':'student';
 const label=teacherPage?'Teacher':'Student';
 const explicit=teacherPage||query.has('role')||registering;
-$('portal-title').textContent=label+' account';
+$('portal-title').textContent=label+' Studio';
+const portals=$('portals').querySelectorAll('a');
+portals[teacherPage?1:0].setAttribute('aria-current','page');
+if(registering){
+ portals[0].href='./account.html?mode=register';
+ portals[1].href='./account.html?mode=register&role=teacher';
+ $('signup-path').hidden=false;
+ if(teacherPage)$('signup-final').textContent='Apply for review';
+}
+function concealPassword(){
+ $('show-password').checked=false;
+ $('password').type='password';
+}
+$('show-password').onchange=()=>{$('password').type=$('show-password').checked?'text':'password'};
+window.addEventListener('pagehide',concealPassword);
 $('teacher-offer').hidden=!teacherPage;
 $('student-offer').hidden=teacherPage;
 $('weekly-welcome').hidden=teacherPage;
@@ -113,7 +127,7 @@ if(registering){
 $('auth-heading').textContent=label+(registering?' registration':' sign in');
 if(teacherPage){
  $('switch-account').href=registering?'./account.html?role=teacher':'./account.html?mode=register&role=teacher';
- $('signup-help').textContent='Teachers of all subjects are welcome. You can list more than one subject and teach students assigned to you after approval. Use a separate email for your teacher account. After email verification, sign in and attach a PDF CV (up to 2 MB) with your teaching details. Pay ₹999 per year only after approval.';
+ $('signup-help').textContent='Teachers of all subjects are welcome. You can list more than one subject and teach students assigned to you after approval. Use a separate email. After verification, sign in and attach a PDF CV (up to 2 MB). Pay ₹999 per year only after approval.';
 }
 if(!window.supabase){say('Account service unavailable. Retry online.');return}
 const client=window.supabase.createClient('https://xocwzadyaiqqoavdfwtr.supabase.co','sb_publishable_PHdWh-OsGkPZtietctKbBA_SGaXJmbi');
@@ -123,7 +137,22 @@ const check=r=>{if(r.error)throw r.error;return r.data};
 const run=async fn=>{if(busy)return;busy=true;try{await fn()}catch(e){say(e.message||'Request failed. Try online again.')}finally{busy=false}};
 let applicationVersion=0;
 const teacherForm=$('teacher-form'),teacherState=$('application-state');
+const steps=[$('teaching-step'),$('contact-step'),$('cv-step')];
+let stepIndex=0;
+function setStep(index,focus=false){
+ stepIndex=index;
+ steps.forEach((page,i)=>{page.hidden=i!==index});
+ $('application-step').textContent='Step '+(index+1)+' of 3 · '+['Subjects and classes','Devices and contact','CV and consent'][index];
+ $('teacher-back').hidden=index===0;
+ $('teacher-next').textContent=index===2?'Submit for review':'Continue';
+ if(focus){
+  teacherState.textContent='';
+  $('application-step').focus();
+ }
+}
+$('teacher-back').onclick=()=>setStep(Math.max(0,stepIndex-1),true);
 function clearApplication(){
+ setStep(0);
  ++applicationVersion;
  teacherForm.reset();
  $('teacher-wa').readOnly=false;
@@ -164,7 +193,7 @@ async function application(){
   const a=check(await client.rpc('cc_teacher_application',{p_user:user.id}));
   if(version!==applicationVersion)return;
   if(!a){
-   teacherState.textContent='Complete all fields. You may list more than one subject or board.';
+   teacherState.textContent='You may list more than one subject or board. Have your PDF CV ready for the final step.';
    teacherForm.hidden=false;return;
   }
   $('expertise').value=a.expertise;$('boards').value=a.boards;
@@ -190,9 +219,37 @@ $('edit-teacher').onclick=()=>{
  teacherForm.hidden=false;
 };
 $('teacher-ready').required=true;
+// Validate the visible page first, then recheck every page before uploading a CV.
+teacherForm.noValidate=true;
+function validStep(index){
+ for(const field of steps[index].querySelectorAll('input')){
+  if(!field.checkValidity()){
+   if(stepIndex!==index)setStep(index,true);
+   field.reportValidity();return false;
+  }
+ }
+ const problem=index===0?
+  ($('expertise').value.trim().length<2?['#expertise','Enter your subject.']:
+   $('boards').value.trim().length<2?['#boards','Enter your school board.']:
+   !selected('grades').length?['[name="grades"]','Choose at least one class.']:null):
+  index===1?(!selected('devices').length?['[name="devices"]','Choose at least one device.']:
+   !teacherPhone('calling')?['#calling','Check your calling number.']:
+   !teacherPhone('teacher-wa')?['#teacher-wa','Check your WhatsApp number.']:null):null;
+ if(!problem)return true;
+ if(stepIndex!==index)setStep(index,true);
+ const field=steps[index].querySelector(problem[0]);
+ teacherState.textContent=problem[1];
+ field.setCustomValidity(problem[1]);field.reportValidity();field.setCustomValidity('');
+ return false;
+}
 teacherForm.onsubmit=async e=>{
  e.preventDefault();
  if(!user||recovery||teacherForm.hidden||$('teacher-fields').disabled)return;
+ if(stepIndex<2){
+  if(validStep(stepIndex))setStep(stepIndex+1,true);
+  return;
+ }
+ for(let i=0;i<steps.length;i++)if(!validStep(i))return;
  const version=applicationVersion;
  const grades=selected('grades').map(Number),devices=selected('devices');
  const calling=teacherPhone('calling'),wa=teacherPhone('teacher-wa');
@@ -374,7 +431,7 @@ async function loadPast(message=''){
 }
 pastClasses.ontoggle=()=>loadPast();
 $('history-refresh').onclick=()=>loadPast();
-function view(){clearPast();pastClasses.open=false;scheduleVersion++;mySchedule.replaceChildren();$('my-lessons').hidden=true;hidePayment();syncContact(); $('auth').hidden=!!user||recovery;$('profile').hidden=true;$('backup').hidden=true;$('recovery').hidden=!recovery;$('identity').textContent=user?.email||'';openWeekly(); }
+function view(){concealPassword();$('portals').hidden=!!user||recovery;clearPast();pastClasses.open=false;scheduleVersion++;mySchedule.replaceChildren();$('my-lessons').hidden=true;hidePayment();syncContact(); $('auth').hidden=!!user||recovery;$('profile').hidden=true;$('backup').hidden=true;$('recovery').hidden=!recovery;$('identity').textContent=user?.email||'';openWeekly(); }
 async function load(afterLogin=false){if(!user||recovery)return;const id=user.id;
  let role=check(await client.rpc('cc_account_portal',{p_choose:null}));
  if(user?.id!==id||recovery)return;
@@ -444,7 +501,7 @@ $('login').onsubmit=e=>{
   if(busy||recovery||user||!$('login').reportValidity())return;
   run(async()=>{
     hidePayment();
-    $('submit-account').disabled=true;
+    concealPassword();$('submit-account').disabled=true;
     say(registering?'Creating account…':'Signing in…');
     try{
       const email=$('email').value.trim(), password=$('password').value;

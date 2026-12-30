@@ -76,7 +76,22 @@
   draw(0);
 })();
 (()=>{const $=id=>document.getElementById(id),status=$('member-status');const guestNote='Verify your email and get administrator approval for revision access.';
+function chooseRole(teaching){
+ const label=teaching?'Teacher':'Student';
+ $('role-student').setAttribute('aria-pressed',String(!teaching));
+ $('role-teacher').setAttribute('aria-pressed',String(teaching));
+ $('role-description').textContent=teaching?'Teach your subject to assigned students. Apply with a PDF CV.':'Study your class notes and join your weekly Chemistry lesson.';
+ $('role-login').textContent=label+' sign in';
+ $('role-login').href=teaching?'./account.html?role=teacher':'./account.html';
+ $('role-signup').textContent=label+' registration';
+ $('role-signup').href='./account.html?mode=register'+(teaching?'&role=teacher':'');
+ if(!$('guest-actions').hidden)$('account-link').href=$('role-login').href;
+}
+$('role-student').onclick=()=>chooseRole(false);
+$('role-teacher').onclick=()=>chooseRole(true);
 function display(signedIn,approved){
+ $('teacher-join').hidden=signedIn;
+ if(!signedIn)$('account-link').href=$('role-login').href;
   $('guest-actions').hidden=signedIn;
   $('member-links').hidden=!approved;
   $('member-retry').hidden=!signedIn||approved;
@@ -214,7 +229,30 @@ window.addEventListener('pagehide',resetNotices);
 window.addEventListener('pageshow',e=>{if(e.persisted)refreshNotices()});
 const hero=document.querySelector('.hero');
 let termTimer,refreshTimer,dashVersion=0;
+const indiaDay=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'short'});
+function sessionInfo(node,lesson,teaching,now){
+ const start=Date.parse(lesson.starts);
+ const when=start<=now?'In progress':indiaDay.format(start)===indiaDay.format(now)?'Today':'Upcoming';
+ node.replaceChildren(part('strong','Class '+lesson.grade+' · '+lesson.topic),
+  part('p',when+' · '+stamp(lesson.starts)+' · '+lesson.minutes+' min'));
+ if(teaching&&lesson.student_label)node.append(part('p','Student · '+lesson.student_label));
+ if(/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(lesson.meet)){
+  const join=part('a','Join Google Meet ↗');
+  join.href=lesson.meet;join.target='_blank';join.rel='noopener noreferrer';join.className='meet-now';
+  join.setAttribute('aria-label','Join Google Meet for '+lesson.topic+' at '+stamp(lesson.starts));
+  node.append(join);
+ }
+}
+function clearToday(){
+ const today=$('dash-today');
+ today.open=false;today.hidden=true;
+ today.querySelector('summary').textContent='';
+ today.querySelector('div').replaceChildren();
+}
+$('dash-notes').onclick=()=>$('study-open').click();
 function resetDashboard(){
+ clearToday();
+ for(const id of ['dash-classroom','dash-progress','dash-worksheet'])$(id).hidden=true;
  dashVersion++;clearTimeout(termTimer);clearTimeout(refreshTimer);
  hero.classList.remove('has-dashboard');
  $('dashboard').hidden=true;$('expired-renew').hidden=true;
@@ -230,7 +268,11 @@ async function showDashboard(n,track){
  const isTeacher=track==='teacher',account=accountFor(track);
  hero.classList.add('has-dashboard');$('dashboard').hidden=false;
  $('dash-track').textContent=isTeacher?'Classes 6–12 · All boards':'Class '+track+' · All boards';
- $('dash-title').textContent=isTeacher?'Teacher dashboard':'Student dashboard';
+ $('dash-title').textContent=isTeacher?'Teacher Studio':'Student Studio';
+ $('dash-notes').textContent=isTeacher?'Browse class notes':'Study Class '+track+' notes';
+ $('dash-worksheet').hidden=!isTeacher;
+ $('dash-progress').hidden=isTeacher||$('enter').hidden;
+ $('dash-classroom').hidden=$('enter').hidden;
  $('dash-actions').textContent=isTeacher?'Teaching tools':'Study tools';
  $('dash-records').textContent=isTeacher?'View attendance →':'Review classes and give feedback →';
  $('account-link').href=account;
@@ -249,17 +291,22 @@ async function showDashboard(n,track){
  }
  if(term?.track&&term.track!==track){load();return}
  const show=(node,title,info)=>node.replaceChildren(part('strong',title),part('p',info));
- const first=Array.isArray(sessions)&&sessions[0];
- if(!Array.isArray(sessions))next.textContent='Schedule unavailable. Try refreshing.';
- else if(!first)show(next,'No upcoming classes','Assigned sessions will appear here.');
+ const now=Date.now();
+ const upcoming=Array.isArray(sessions)?sessions.filter(x=>x.eligible!==false&&Date.parse(x.starts)+x.minutes*60000>now)
+  .sort((a,b)=>Date.parse(a.starts)-Date.parse(b.starts)):[];
+ const later=upcoming.slice(1).filter(x=>indiaDay.format(Date.parse(x.starts))===indiaDay.format(now));
+ if(!later.length)clearToday();
  else{
-  const live=Date.parse(first.starts)<=Date.now();
-  show(next,'Class '+first.grade+' · '+first.topic,(live?'In progress · ':'')+stamp(first.starts)+' · '+first.minutes+' min');
-  if(isTeacher&&first.student_label)next.append(part('p','Student · '+first.student_label));
-  if(/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(first.meet)){
-   const join=part('a','Join Google Meet ↗');join.href=first.meet;join.target='_blank';join.rel='noopener noreferrer';next.append(join);
-  }
+  const today=$('dash-today');
+  today.hidden=false;
+  today.querySelector('summary').textContent=later.length+' more today';
+  today.querySelector('div').replaceChildren(...later.map(item=>{
+   const node=part('div','');sessionInfo(node,item,isTeacher,now);return node;
+  }));
  }
+ if(!Array.isArray(sessions))next.textContent='Schedule unavailable. Try refreshing.';
+ else if(!upcoming.length)show(next,'No upcoming classes','Assigned sessions will appear here.');
+ else sessionInfo(next,upcoming[0],isTeacher,now);
  if(!Array.isArray(rows))history.textContent='History unavailable. Try refreshing.';
  else{
   const count=outcome=>rows.filter(x=>x.outcome===outcome).length;
@@ -283,7 +330,7 @@ async function showDashboard(n,track){
 $('dash-refresh').onclick=()=>load();
 window.addEventListener('pagehide',resetDashboard);
 window.addEventListener('offline',resetDashboard);
-const clear=()=>{resetDashboard();resetNotices();closeStudy();$('share-membership').hidden=true;$('study-booster').hidden=true;$('enter').hidden=true;$('member-links').hidden=true;$('manage').hidden=true;$('guest-actions').hidden=true;$('join').hidden=true};async function load(){const n=++rev;clear();refreshNotices();status.textContent='Checking membership…';try{const {data:s,error:e}=await c.auth.getSession();if(n!==rev)return;if(e||!s.session){display(false,false);status.textContent=guestNote;return}display(true,false);const {data,error}=await c.rpc('cc_membership_status');if(n!==rev)return;if(error)throw error;const messages={unassigned:'Ask your administrator to assign your paid class.',admin:'Administrator access confirmed.',active:'Membership active.',pending:'Your account is awaiting administrator approval.',unverified:'Verify your email before requesting access.',revoked:'Your membership has been suspended.',expired:'Your membership has expired.'};status.textContent=messages[data]||'Access unavailable.';if(data==='expired'){
+const clear=()=>{resetDashboard();resetNotices();closeStudy();$('share-membership').hidden=true;$('study-booster').hidden=true;$('enter').hidden=true;$('member-links').hidden=true;$('manage').hidden=true;$('guest-actions').hidden=true;$('join').hidden=true;$('teacher-join').hidden=true};async function load(){const n=++rev;clear();refreshNotices();status.textContent='Checking membership…';try{const {data:s,error:e}=await c.auth.getSession();if(n!==rev)return;if(e||!s.session){display(false,false);status.textContent=guestNote;return}display(true,false);const {data,error}=await c.rpc('cc_membership_status');if(n!==rev)return;if(error)throw error;const messages={unassigned:'Ask your administrator to assign your paid class.',admin:'Administrator access confirmed.',active:'Membership active.',pending:'Your account is awaiting administrator approval.',unverified:'Verify your email before requesting access.',revoked:'Your membership has been suspended.',expired:'Your membership has expired.'};status.textContent=messages[data]||'Access unavailable.';if(data==='expired'){
  const term=await c.rpc('cc_my_term');
  if(n!==rev)return;
  if(!term.error&&term.data?.track){

@@ -6,3 +6,7 @@
 .cc-teacher-overview h3{grid-column:1/-1;margin:0}
 .cc-teacher-overview p{display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid var(--cc-line);border-radius:10px;margin:0}
 .cc-teacher-overview strong{font-size:1.3rem}
+
+.cc-app .assignment-link {display:inline-flex;align-items:center;min-height:44px;font-weight:700}
+.cc-app #assignment-list {scroll-margin-top:6rem}
+.cc-app #student-tasks {border-inline-start:4px solid #16a789;overflow-wrap:anywhere}

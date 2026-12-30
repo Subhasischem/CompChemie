@@ -9,44 +9,49 @@
 <meta name="description" content="Try a chemistry question, explore molecules and discover worksheets, mock tests and virtual experiments for Classes 6–12, NEET, JEE and WBJEE.">
 <meta name="theme-color" content="#08272b">
 <link rel="icon" href="./icon-192.png">
-<link rel="stylesheet" href="./membership.css?v=ui21">
+<link rel="stylesheet" href="./membership.css?v=studio210">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script defer src="./membership.js?v=dashboard1"></script>
+<script defer src="./membership.js?v=studio210"></script>
 </head>
 <body class="landing">
 <a class="landing-skip" href="#public-main">Skip to content</a>
 <header><div class="bound top">
-<a class="brand" href="./membership.html" aria-label="CompChemie home">
+<a class="brand" href="./membership.html" aria-label="CompChemie Studio home">
 <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
 <ellipse cx="20" cy="20" rx="19" ry="7.4" transform="rotate(-35 20 20)"/>
 <ellipse cx="20" cy="20" rx="19" ry="7.4" transform="rotate(35 20 20)"/>
 <ellipse cx="20" cy="20" rx="7.4" ry="19"/><circle cx="20" cy="20" r="3" fill="currentColor"/></svg>
-CompChemie</a>
-<nav aria-label="Explore"><a href="#preview">Sample questions</a><a href="#tools">Tools</a><a href="#membership">Membership</a></nav>
+<span>CompChemie <b>Studio</b></span></a>
+<nav aria-label="Explore"><a href="#preview">Try a question</a><a href="#tools">Tools</a><a href="#membership">Plans</a></nav>
 <a id="account-link" class="signin" href="./account.html">Sign in <span aria-hidden="true">↗</span></a>
 </div></header>
-<a class="booster-link" href="./booster.html"><strong>Final Exam Booster 2027</strong><span>Classes 10 &amp; 12 · Try Paper 1 free →</span></a>
 <main id="public-main" tabindex="-1">
-<section class="bound" id="notice-board" aria-labelledby="notice-heading" hidden>
-<h2 id="notice-heading">Notice board</h2><div id="notice-items"></div>
-</section>
 <section class="hero"><div class="bound hero-grid">
 <div class="intro">
-<p class="kicker"><span></span> Chemistry studio · Classes 6–12</p>
-<h1>Chemistry you<br>can <em>explore.</em></h1>
-<p class="lead">Review class notes, practise questions or run a virtual experiment. <strong>Teachers of all subjects are welcome.</strong> Teach your subject to students assigned to you.</p>
-<div class="actions" id="guest-actions">
-<a class="primary" href="./account.html?mode=register">Student registration <span aria-hidden="true">→</span></a>
-<a class="secondary-link" href="./account.html">Student sign in</a>
-<a class="secondary-link" href="./account.html?role=teacher">Teacher sign in</a>
-<a class="secondary-link" href="./account.html?mode=register&amp;role=teacher">Teacher registration</a>
-<a class="secondary-link" href="#preview">Try a sample ↓</a>
+<p class="kicker"><span></span> Chemistry · Classes 6–12</p>
+<h1>Learn. Explore.<br><em>Master.</em></h1>
+<p class="lead">Practise chemistry, explore the virtual lab and prepare for exams. <strong>Teachers of all subjects are welcome.</strong></p>
+<div id="guest-actions">
+<div class="role-picker" role="group" aria-label="Choose your role">
+<button type="button" id="role-student" aria-pressed="true" aria-controls="role-actions">Student</button>
+<button type="button" id="role-teacher" aria-pressed="false" aria-controls="role-actions">Teacher</button>
 </div>
+<div id="role-actions">
+<p id="role-description" aria-live="polite">Study your class notes and join your weekly Chemistry lesson.</p>
+<div class="actions"><a id="role-login" class="primary" href="./account.html">Student sign in</a>
+<a id="role-signup" class="secondary-link" href="./account.html?mode=register">Student registration</a></div>
+</div></div>
 <section id="dashboard" hidden aria-labelledby="dash-title">
 <div class="dash-top"><div><p class="kicker" id="dash-track"></p><h1 id="dash-title"></h1></div>
 <button type="button" id="dash-refresh">Refresh dashboard</button></div>
+<div id="dash-shortcuts" aria-label="Shortcuts" role="group">
+<button type="button" id="dash-notes">Study notes</button>
+<a id="dash-worksheet" href="./worksheet.html" hidden>Make a worksheet</a>
+<a id="dash-classroom" href="./classroom.html" hidden>Classroom Studio</a>
+<a id="dash-progress" href="./index.html#progress" hidden>My progress</a>
+</div>
 <div class="dash-grid">
-<div class="dash-card"><h2>Next class</h2><div id="dash-next" aria-live="polite"></div><a id="dash-schedule">All scheduled classes →</a></div>
+<div class="dash-card"><h2>Next class</h2><div id="dash-next" aria-live="polite"></div><details id="dash-today" hidden><summary></summary><div></div></details><a id="dash-schedule">All scheduled classes →</a></div>
 <div class="dash-card"><h2>Class history</h2><div id="dash-history"></div><a id="dash-records"></a></div>
 <div class="dash-card" id="dash-term"><h2>Membership</h2><div id="dash-expiry" role="status"></div><a id="dash-renew" hidden>Renew membership →</a></div>
 </div>
@@ -100,6 +105,10 @@ CompChemie</a>
 </div>
 <button id="study-refresh" type="button" hidden>Retry</button>
 </div></section>
+<section class="bound" id="notice-board" aria-labelledby="notice-heading" hidden>
+<h2 id="notice-heading">Notice board</h2><div id="notice-items"></div>
+</section>
+<a class="booster-link" href="./booster.html"><strong>Final Exam Booster 2027</strong><span>Classes 10 &amp; 12 · Try Paper 1 free →</span></a>
 <section id="preview" class="bound split">
 <div><p class="kicker">Practice preview</p><h2>Try a question.</h2><p>Choose an answer to see the reasoning. These samples work without an account.</p>
 <div class="levels" aria-label="Choose a level" role="group"><button aria-pressed="true">School</button><button aria-pressed="false">Class 12</button><button aria-pressed="false">Entrance</button></div></div>
@@ -107,18 +116,33 @@ CompChemie</a>
 </section>
 <section id="tools" class="bound"><p class="kicker">Inside the workspace</p><h2>Tools for study and teaching</h2>
 <div class="tools">
-<article><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 3h12l6 6v20H7zM19 3v7h6M11 15h10M11 20h10M11 25h6"/></svg><h3>Worksheet maker</h3><p>Choose a chapter, set the marks and print a PDF for your class.</p></article>
-<article><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="18" r="11"/><path d="M16 7V3m-4 0h8M16 12v6l5 3M24 10l3-3"/></svg><h3>Mock exams</h3><p>Practise under a time limit and review your results to plan your next session.</p></article>
-<article><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 3h12M13 3v10L4 26q-1 3 3 3h18q4 0 3-3l-9-13V3M9 19h14"/><circle cx="16" cy="23" r="1"/></svg><h3>Virtual lab</h3><p>Explore a titration and see how the indicator changes as you add the solution.</p></article>
+<article><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 3h12l6 6v20H7zM19 3v7h6M11 15h10M11 20h10M11 25h6"/></svg><h3>Worksheet Studio</h3><p>Choose a chapter, set the marks and print a PDF for your class.</p></article>
+<article><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="18" r="11"/><path d="M16 7V3m-4 0h8M16 12v6l5 3M24 10l3-3"/></svg><h3>Exam Studio</h3><p>Practise under a time limit and review your results to plan your next session.</p></article>
+<article><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 3h12M13 3v10L4 26q-1 3 3 3h18q4 0 3-3l-9-13V3M9 19h14"/><circle cx="16" cy="23" r="1"/></svg><h3>Virtual Chemistry Lab</h3><p>Explore a titration and see how the indicator changes as you add the solution.</p></article>
 </div></section>
-<section id="membership" class="bound split">
-<div><p class="kicker">Membership</p><h2>Choose your membership</h2>
-<p><strong>Teacher · ₹999 per year</strong><br>Teachers of all subjects are welcome for Classes 6–12 across all boards. Once approved, you can teach private lessons in your subject to students an administrator assigns to you. These lessons are separate from the weekly Chemistry class. Get all six learning modules, worksheet creation and sharing, mock exams, the virtual lab, AI Studio, classroom tools, all notes, question banks and Booster solutions. Opt in for weekly Google Meet invitations across classes. After registering, verify your email and sign in. List your subject expertise, boards, classes you want to teach online, available devices, calling number and WhatsApp number. Online teaching equipment and a PDF CV (up to 2 MB) are required. Pay after approval.</p><p><a class="secondary-link" href="./account.html?role=teacher#teacher">Teacher application →</a></p><p><strong>Student · ₹99 per month</strong> or <strong>₹999 per year</strong><br>Save ₹189 with the annual plan compared with 12 monthly payments.</p>
-<p><strong>One live Chemistry class every week on Google Meet is included for your paid class. Opt in to receive the time and link on WhatsApp while your membership is active.</strong></p><p>Registration is free. Both student plans include English revision material for one class across all boards. It includes five topics with notes, worked examples and 25 practice questions with answers. Classes 10 and 12 also include 18 Final Exam Booster papers each with solutions. Student plans exclude the six older modules. An administrator verifies each payment. No automatic renewal.</p>
-<a class="primary" id="join" href="./account.html?mode=register">Create student account →</a></div>
-<ol><li><strong>Register with your email</strong><br>Choose a password of at least eight characters.</li>
-<li><strong>Confirm your email</strong><br>Open the confirmation link, then sign in.</li>
-<li><strong>Get administrator approval</strong><br>Share your UPI reference, plan and registered email privately with the administrator. Students should include their class. Return here after approval and choose Notes &amp; question bank.</li></ol>
+<section id="membership" class="bound">
+<p class="kicker">Membership</p><h2>Choose your plan</h2>
+<p>Registration is free. An administrator verifies payments. There is no automatic renewal.</p>
+<div class="plan-grid">
+<article><h3>Student</h3>
+<p class="plan-price">₹99 per month <span>or ₹999 per year</span></p>
+<p>Save ₹189 with the annual plan. Choose one class across all boards.</p>
+<p><strong>One live Chemistry class every week on Google Meet.</strong> Opt in for the time and link on WhatsApp.</p>
+<details><summary>Study materials and access</summary>
+<p>Five topics in English with notes, worked examples and 25 practice questions with answers. Classes 10 and 12 also include 18 Final Exam Booster papers each with solutions. Student plans exclude the six older learning modules.</p></details>
+<a class="primary" id="join" href="./account.html?mode=register">Create student account →</a></article>
+<article><h3>Teacher</h3><p class="plan-price">₹999 per year</p>
+<p>Teach your subject to assigned students in Classes 6–12 across all boards. These private lessons are separate from the weekly Chemistry class.</p>
+<p><strong>Apply with a PDF CV up to 2 MB.</strong> Pay only after your application is approved.</p>
+<details><summary>Teaching tools and requirements</summary>
+<p>Access all six learning modules, worksheets and sharing, Exam Studio, Virtual Chemistry Lab, Chemistry AI, classroom tools, notes, question banks and Booster solutions. Opt in for weekly Google Meet invitations across classes.</p>
+<p>After email verification, sign in and provide your subjects, boards, classes, devices, phone and WhatsApp numbers. Online teaching equipment is required.</p></details>
+<a id="teacher-join" class="primary" href="./account.html?mode=register&amp;role=teacher">Create teacher account →</a></article>
+</div>
+<details class="plan-help"><summary>How to activate your membership</summary>
+<ol><li><strong>Register and verify your email</strong><br>Use a password of at least eight characters. Follow the confirmation link, then sign in.</li>
+<li><strong>Choose your plan</strong><br>Students select a class and plan. Teachers submit their application and wait for approval before paying.</li>
+<li><strong>Confirm your payment</strong><br>Share the UPI reference, plan and registered email privately with the administrator. Students should include their class. Return here after approval.</li></ol></details>
 </section>
 </main>
 <footer><div class="bound"><div><strong>CompChemie Studio</strong><br>Android 1.7.9 · Membership required</div>
