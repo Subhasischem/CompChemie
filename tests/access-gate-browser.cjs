@@ -53,6 +53,13 @@ async function landing(){
   await p.getByRole('button',{name:'XeF₂'}).click();
   assert.match(await p.locator('#explain').innerText(),/Correct/);
   assert.match(await p.locator('.download').getAttribute('href'),/android-v1\.7\.9\/CompChemie-Studio-1\.7\.9-release\.apk$/);
+  assert.match(await p.innerText('.lead'),/Teachers of all subjects are welcome/);
+  await p.getByRole('link',{name:'Teacher registration',exact:true}).click();
+  await p.waitForURL('**/account.html?mode=register&role=teacher');
+  await p.locator('#signup-help').waitFor();
+  assert.match(await p.innerText('#signup-help'),/Teachers of all subjects are welcome/);
+  assert.match(await p.innerText('#signup-help'),/more than one subject/);
+  await p.goBack();
   await p.locator('#guest-actions .primary').click();
   await p.waitForURL('**/account.html?mode=register');
   assert.equal(await p.locator('#payment').isVisible(),false);
@@ -247,14 +254,14 @@ async function weekly(){
  }
  if(fn==='cc_student_feedback'){window.review=args;return {data:null}}
  if(fn==='cc_record_class'){window.mark=args.p_outcome;return {data:null}}
- if(fn==='cc_lesson_choices')return {data:[{kind:'teacher',person:'t',mail:'t@example.invalid'},{kind:'student',person:'s',mail:'s@example.invalid'}]};
+ if(fn==='cc_lesson_choices')return {data:[{kind:'teacher',person:'t',mail:'t@example.invalid',description:'Mathematics, English'},{kind:'teacher',person:'b',mail:'b@example.invalid',description:'Bengali'},{kind:'student',person:'s',mail:'s@example.invalid'}]};
  if(fn==='cc_assign_lesson'){window.booking=args;return {data:null}}
  if(fn==='cc_cancel_lesson'){window.cancelled=args.p_id;return {data:null}}
  if(fn==='cc_lesson_schedule')return {data:window.cancelled?[]:[{id:'slot',topic:'Atoms',grade:10,starts:'2030-02-01T12:00:00Z',minutes:60,eligible:true,teacher_label:'Chemistry',student_label:'Learner',meet:'https://meet.google.com/abc-defg-hij'}]};
  if(fn==='cc_set_whatsapp')window.saved=args;
  if(fn==='cc_account_portal')return {data:location.hash==='#teacher'?'teacher':'student'};
  if(fn==='cc_teacher_apply_cv')window.form=args;
- if(fn==='cc_teacher_application')return {data:window.form?{grades:[10],devices:['Laptop'],expertise:'Chemistry',boards:'CBSE',calling:'919000000001',whatsapp:'919000000001',reviewed_at:window.reviewed}:null};
+ if(fn==='cc_teacher_application')return {data:window.form?{grades:[10],devices:['Laptop'],expertise:window.form.p_expertise,boards:'CBSE',calling:'919000000001',whatsapp:'919000000001',reviewed_at:window.reviewed}:null};
  if(fn==='cc_paid_track'&&location.hash==='#teacher')return {data:null};
  if(fn==='cc_membership_status')return {data:'pending'};
  return {data:({cc_my_whatsapp:null,cc_paid_track:window.expired?null:'10',cc_study_classes:['10'],cc_paid_list:[],cc_class_recipients:window.optout?[]:[{user_id:'test',email:'test@example.invalid',digits:'919000000001'}]})[fn]};
@@ -290,7 +297,7 @@ async function weekly(){
  draft=null;
  console.log('PASS paid sharing, expiry, cancellation and intercepted student message');
  await p.goto('http://localhost:8765/account.html?test=application#teacher');
- await p.fill('#expertise','Chemistry');await p.fill('#boards','CBSE');
+ await p.fill('#expertise','Mathematics, English');await p.fill('#boards','CBSE');
  await p.fill('#calling','9000000001');await p.check('#same-phone');await p.check('#teacher-ready');
  await p.click('#teacher-form button');assert.equal(await p.evaluate(()=>window.form),undefined);
  await p.check('input[value="10"][name="grades"]');await p.check('input[value="Laptop"]');
@@ -300,6 +307,7 @@ async function weekly(){
  assert.equal(await p.evaluate(()=>window.form),undefined);
  await p.setInputFiles('#teacher-cv',{name:'cv.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 test %%EOF')});
  await p.click('#teacher-form button');await p.locator('#refresh-teacher').waitFor();
+ assert.equal(await p.evaluate(()=>window.form.p_expertise),'Mathematics, English');
  assert.equal(await p.evaluate(()=>window.form.p_whatsapp),'919000000001');
  assert.equal(await p.getAttribute('#upi-link','href'),null);
  await p.evaluate(()=>window.reviewed=true);await p.click('#refresh-teacher');
@@ -312,9 +320,27 @@ async function weekly(){
  await p.goto('http://localhost:8765/membership-admin.html');await p.click('#lessons summary');
  await p.selectOption('#lesson-grade','10');
  await p.selectOption('#lesson-teacher','t');await p.selectOption('#lesson-student','s');
- await p.fill('#lesson-topic','Atoms');await p.fill('#lesson-time','2030-02-01T17:30');
- p.once('dialog',d=>d.accept());await p.click('#book');
+ assert.deepEqual(await p.locator('#lesson-subject-options option').allTextContents(),['Mathematics','English']);
+ await p.fill('#lesson-subject','English');await p.fill('#lesson-topic','Poetry');
+ await p.selectOption('#lesson-teacher','b');
+ assert.equal(await p.inputValue('#lesson-subject'),'Bengali');
+ assert.equal(await p.inputValue('#lesson-topic'),'');
+ await p.selectOption('#lesson-teacher','t');
+ assert.equal(await p.inputValue('#lesson-subject'),'');
+ await p.fill('#lesson-time','2030-02-01T17:30');
+ await p.fill('#lesson-subject','Mathematics');await p.fill('#lesson-topic','x'.repeat(90));
+ await p.click('#book');
+ assert.match(await p.innerText('#booking-status'),/100 characters/);
+ assert.equal(await p.evaluate(()=>window.booking?.p_topic),undefined);
+ await p.fill('#lesson-topic','Quadratic equations');
+ let prompt;
+ p.once('dialog',d=>{prompt=d.message();return d.accept()});await p.click('#book');
  await p.getByText(/Session assigned/).waitFor();
+ assert.match(prompt,/Mathematics · Quadratic equations/);
+ assert.deepEqual(await p.evaluate(()=>[window.booking.p_teacher,window.booking.p_student,window.booking.p_topic]),['t','s','Mathematics · Quadratic equations']);
+ assert.equal(await p.inputValue('#lesson-subject'),'');
+ assert.match(await p.innerText('#lesson-list'),/Atoms/);
+ console.log('PASS multi-subject registration, assignment, length limit, teacher change and legacy lesson');
  assert.equal(await p.evaluate(()=>window.booking.p_starts),'2030-02-01T12:00:00.000Z');
  p.once('dialog',d=>d.accept());await p.click('#lesson-list button');
  await p.getByText('Session cancelled.').waitFor();

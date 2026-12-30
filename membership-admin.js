@@ -48,11 +48,22 @@ const booking=$('booking'),gradeInput=$('lesson-grade'),teacher=$('lesson-teache
 const feedback=$('booking-status'),schedule=$('lesson-list');
 const timeLabel=value=>new Date(value).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'})+' IST';
 let choiceId=0,scheduleId=0,saving=false;
+const subject=$('lesson-subject'),topicInput=$('lesson-topic'),suggestions=$('lesson-subject-options');
+function resetSubjects(expertise=''){
+ // Existing applications may contain free-form descriptions. Keep the suggestions editable.
+ const names=[...new Set(expertise.split(/[,;、，]/).map(s=>s.trim()).filter(Boolean))];
+ suggestions.replaceChildren(...names.map(name=>new Option(name,name)));
+ subject.disabled=topicInput.disabled=!teacher.value;
+ subject.value=names.length===1&&names[0].length<=subject.maxLength?names[0]:'';
+ topicInput.value='';
+}
+teacher.onchange=()=>resetSubjects(teacher.selectedOptions[0]?.dataset.expertise);
 function clearChoices(){
  choiceId++;
  for(const select of [teacher,student]){
   select.replaceChildren(new Option(select===teacher?'Choose teacher':'Choose student',''));select.disabled=true;
  }
+ resetSubjects();
  $('book').disabled=true;
 }
 gradeInput.onchange=async()=>{
@@ -66,7 +77,9 @@ gradeInput.onchange=async()=>{
   if(error||!Array.isArray(data))throw Error();
   for(const person of data){
    const select=person.kind==='teacher'?teacher:student;
-   select.add(new Option([person.mail,person.description].filter(Boolean).join(' · '),person.person));
+   const option=new Option([person.mail,person.description].filter(Boolean).join(' · '),person.person);
+   if(select===teacher)option.dataset.expertise=person.description||'';
+   select.add(option);
    select.disabled=false;
   }
   $('book').disabled=teacher.disabled||student.disabled||saving;
@@ -107,11 +120,15 @@ booking.onsubmit=async e=>{
  e.preventDefault();
  if(saving||$('book').disabled)return;
  const start=new Date($('lesson-time').value+'+05:30'),meet=$('lesson-meet').value.trim();
- if(!(start>Date.now())||!$('lesson-topic').value.trim()||(meet&&!/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(meet))){
-  feedback.textContent='Enter a topic, a future time in India and a valid Google Meet URL or leave the link blank.';return;
+ const title=[subject.value.trim(),topicInput.value.trim()].filter(Boolean).join(' · ');
+ if(!subject.value.trim()||[...title].length>100){
+  feedback.textContent='Enter a subject and keep the full lesson title within 100 characters.';return;
  }
- const args={p_grade:Number(gradeInput.value),p_teacher:teacher.value,p_student:student.value,p_topic:$('lesson-topic').value.trim(),p_starts:start.toISOString(),p_minutes:Number($('lesson-minutes').value),p_meet:meet};
- if(!confirm('Assign '+teacher.selectedOptions[0].text+' to '+student.selectedOptions[0].text+' for Class '+args.p_grade+' on '+timeLabel(start)+'?'))return;
+ if(!(start>Date.now())||(meet&&!/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(meet))){
+  feedback.textContent='Enter a future time in India and a valid Google Meet URL or leave the link blank.';return;
+ }
+ const args={p_grade:Number(gradeInput.value),p_teacher:teacher.value,p_student:student.value,p_topic:title,p_starts:start.toISOString(),p_minutes:Number($('lesson-minutes').value),p_meet:meet};
+ if(!confirm('Assign '+teacher.selectedOptions[0].text+' to '+student.selectedOptions[0].text+' for '+title+' in Class '+args.p_grade+' on '+timeLabel(start)+'?'))return;
  const ticket=rev;saving=true;$('book').disabled=true;feedback.textContent='Saving session…';
  try{
   const {error}=await c.rpc('cc_assign_lesson',args);

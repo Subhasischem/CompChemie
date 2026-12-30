@@ -62,3 +62,11 @@ On Android Chrome check that the latest notice opens below the Booster banner an
 ### Member dashboards
 
 On Android Chrome sign in as an active student, then separately as a teacher. Confirm the next session, history, payment links and course tools match the account. Confirm the final seven days show a renewal reminder, expired accounts cannot see class data, and sign-out clears the dashboard. Check contrast and wrapping at 320 and 390 px.
+
+## Teachers of all subjects
+
+On a signed-out phone, open Teacher registration and check that the invitation covers all subjects. Using a test account, list Mathematics and English, separated by a comma. Verify that both subjects remain visible when editing the application and that the weekly Chemistry class remains a separate offer.
+
+As an administrator, open Assign a teacher to a student. Choose an eligible class, the approved test teacher and a test student. Confirm that both subjects are suggested and that the subject can be typed if the mobile keyboard hides suggestions. Changing teachers should clear the old subject and topic. Book Mathematics with the topic Quadratic equations.
+
+In separate test profiles, verify that both participants see Mathematics · Quadratic equations in My scheduled classes. Confirm that another student in the same class cannot see the lesson or its meeting link. Cancel the test lesson as the administrator.

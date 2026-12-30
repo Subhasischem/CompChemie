@@ -113,7 +113,7 @@ if(registering){
 $('auth-heading').textContent=label+(registering?' registration':' sign in');
 if(teacherPage){
  $('switch-account').href=registering?'./account.html?role=teacher':'./account.html?mode=register&role=teacher';
- $('signup-help').textContent='Use a separate email for your teacher account. After email verification, sign in and attach a PDF CV (up to 2 MB) with your teaching details. Pay ₹999 per year only after approval.';
+ $('signup-help').textContent='Teachers of all subjects are welcome. You can list more than one subject and teach students assigned to you after approval. Use a separate email for your teacher account. After email verification, sign in and attach a PDF CV (up to 2 MB) with your teaching details. Pay ₹999 per year only after approval.';
 }
 if(!window.supabase){say('Account service unavailable. Retry online.');return}
 const client=window.supabase.createClient('https://xocwzadyaiqqoavdfwtr.supabase.co','sb_publishable_PHdWh-OsGkPZtietctKbBA_SGaXJmbi');
