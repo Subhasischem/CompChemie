@@ -298,7 +298,22 @@ async function weekly(){
  if(fn==='cc_book_weekly'){window.weekly=args;return {data:'weekly-id'}}
  if(fn==='cc_weekly_schedule')return {data:window.weekly?[{id:'weekly-id',topic:window.weekly.p_subject,grade:'10',starts:window.weekly.p_starts,meet:window.weekly.p_meet,minutes:60}]:[]};
  if(fn==='cc_weekly_recipients'){window.recipientSlot=args.p_slot;return {data:window.optout?[]:[{user_id:'test',email:'test@example.invalid',digits:'919000000001'}]}}
- if(fn==='cc_confirm_student_plan'){window.verified=args;return {data:null}}
+ if(fn==='cc_studio_directory'){
+  window.lastFilter=args;
+  if(window.denied)return {error:{code:'42501'}};
+  const person={user_id:'test',email:'test@example.invalid',verified:true,approved:false,state:'pending',kind:'student'};
+  const people=args.p_search==='missing'?[]:[person];
+  return {data:{people,total:people.length,students:23,teachers:4,pending:1,review:2,expiring:3,mix:{Monthly:20,Annual:3}}};
+ }
+ if(fn==='cc_studio_report'){
+  const month_start=args.p_month;
+  return {data:{trends:[{month_start,payments:1,renewals:0,gross:999,registrations:3}],
+   receipts:[{id:9,amount:999,track:'10',member_email:'example@example.invalid',plan:'all',verified_at:'2026-06-01T15:00:00Z'}]}};
+ }
+ if(fn==='cc_studio_confirm'){
+  if(args.p_reference==='DUPLICATE')return {error:{code:'23505'}};
+  window.verified=args;return {data:null};
+ }
  if(fn==='cc_visible_notices')return {data:window.post?[{id:'notice1',audience:window.post.p_audience,title:window.post.p_title,body:window.post.p_body,posted_at:'2026-12-28T04:00:00Z'}]:[]};
  if(fn==='cc_post_notice'){window.post=args;return {data:null}}
  if(fn==='cc_withdraw_notice'){window.post=null;return {data:null}}
@@ -379,7 +394,27 @@ async function weekly(){
  assert.equal(teacherUri.searchParams.get('tn'),'CompChemie Teacher annual');
  await p.click('#edit-teacher');assert.equal(await p.getAttribute('#upi-link','href'),null);
  console.log('PASS teacher application, equipment, phone copy, review and payment');
- await p.goto('http://localhost:8765/membership-admin.html');await p.click('#lessons summary');
+ await p.goto('http://localhost:8765/membership-admin.html');
+ await p.locator('#next-events .event').waitFor();
+ assert.equal(await p.innerText('#income'),'₹999');
+ assert.equal(await p.innerText('#students-total'),'23');
+ assert.equal(await p.innerText('#review-total'),'2');
+ for(const width of [320,390,768,1280]){
+  await p.setViewportSize({width,height:844});
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'dashboard width '+width);
+  if(width===390||width===1280)await p.screenshot({path:'qa-output/admin-studio-'+width+'.png',fullPage:true});
+ }
+ await p.setViewportSize({width:360,height:780});
+ await p.click('nav a[href="#payments"]');
+ await p.locator('#receipts article').waitFor();
+ assert.match(await p.innerText('#receipts'),/example@example.invalid/);
+ await p.click('nav a[href="#more"]');await p.click('[data-view=more] a[href="#analytics"]');
+ await p.locator('#trend meter').waitFor();assert.match(await p.innerText('#trend'),/₹999/);
+ await p.click('nav a[href="#calendar"]');await p.locator('#dates button[aria-current]').waitFor();
+ const month=await p.innerText('#month');
+ await p.click('#later');assert.notEqual(await p.innerText('#month'),month);
+ await p.click('#today-button');assert.equal(await p.innerText('#month'),month);
+ await p.click('#lessons summary');
  await p.selectOption('#lesson-grade','10');
  await p.selectOption('#lesson-teacher','t');await p.selectOption('#lesson-student','s');
  assert.deepEqual(await p.locator('#lesson-subject-options option').allTextContents(),['Mathematics','English']);
@@ -408,14 +443,14 @@ async function weekly(){
  await p.getByText('Session cancelled.').waitFor();
  assert.equal(await p.evaluate(()=>window.cancelled),'slot');
  console.log('PASS private student schedule, IST booking and cancellation');
- await p.click('#records summary');await p.selectOption('#record-list select','completed');
+ await p.click('nav a[href="#more"]');await p.click('[data-view=more] a[href="#records"]');await p.selectOption('#record-list select','completed');
  p.once('dialog',d=>d.accept());await p.click('#record-list button');
  await p.getByText('Attendance saved.').waitFor();
  assert.match(await p.innerText('#record-list'),/Clear examples/);
  await p.selectOption('#record-filter','absent');assert.equal(await p.locator('#record-list article').count(),0);
  await p.selectOption('#record-filter','rated');assert.match(await p.innerText('#record-counts'),/5.0.5/);
  console.log('PASS mobile attendance, completion, feedback and filtering');
- await p.click('#notice-admin summary');
+ await p.click('nav a[href="#more"]');await p.click('[data-view=more] a[href="#notice-admin"]');
  await p.selectOption('#audience','10');await p.fill('#notice-title','Exam notice');await p.fill('#notice-body','Study today');
  await p.fill('#notice-expiry','2030-02-01T17:30');
  p.once('dialog',d=>d.accept());await p.click('#publish-notice');
@@ -425,16 +460,28 @@ async function weekly(){
  p.once('dialog',d=>d.accept());await p.click('#published button');
  await p.getByText(/Notice withdrawn.*0 published/).waitFor();
  console.log('PASS mobile notice board, class audience, IST expiry and withdrawal');
+ await p.click('nav a[href="#members"]');
+ await p.fill('#search','missing');await p.click('#filters button:first-of-type');
+ await p.getByText(/No matching accounts/).waitFor();
+ await p.fill('#search','example');await p.selectOption('#kind','student');
+ await p.click('#rows summary');
+ assert.equal(await p.evaluate(()=>window.lastFilter.p_role),'student');
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  await p.selectOption('#rows [aria-label="Paid class"]','10');
  const all=p.getByRole('button',{name:'All 9 subjects · ₹999 for one month'});
  assert.equal(await all.isEnabled(),true);
  await p.selectOption('#rows [aria-label="Paid weekly subject"]','Biology');
  assert.equal(await all.isEnabled(),false);
  await p.selectOption('#rows [aria-label="Paid weekly subject"]','');
- p.once('dialog',d=>d.accept());await all.click();
+ await all.click();
+ assert.match(await p.innerText('#confirm-info'),/ALL 9 subjects/);
+ await p.fill('#reference','DUPLICATE');await p.click('#confirm-pay');
+ await p.getByText(/Already recorded/).waitFor();
+ assert.equal(await p.evaluate(()=>window.verified),undefined);
+ await p.fill('#reference','TEST123456');await p.click('#confirm-pay');
  await p.waitForFunction(()=>window.verified);
- assert.deepEqual(await p.evaluate(()=>window.verified),{p_user:'test',p_track:'10',p_plan:'all',p_subject:null,p_expected_expiry:null});
- await p.click('#invites summary');
+ assert.deepEqual(await p.evaluate(()=>window.verified),{p_user:'test',p_track:'10',p_plan:'all',p_subject:null,p_expected_expiry:null,p_reference:'TEST123456'});
+ await p.click('nav a[href="#calendar"]');await p.click('#invites summary');
  await p.selectOption('#grade','10');await p.selectOption('#weekly-subject','Chemistry');await p.fill('#when','2030-02-01T17:30');await p.fill('#meet','https://meet.google.com.evil.invalid/abc-defg-hij');await p.click('#meeting button');assert.equal(await p.locator('#recipients button').count(),0);
  await p.fill('#meet','https://meet.google.com/abc-defg-hij');p.once('dialog',d=>d.accept());await p.click('#meeting button');
  await p.click('#weekly-list button:first-of-type');
@@ -442,6 +489,14 @@ async function weekly(){
  assert.equal(await p.evaluate(()=>window.weekly.p_subject),'Chemistry');
  await p.evaluate(()=>window.optout=true);await p.click('#recipients button');assert(!draft);assert.equal(await p.locator('#recipients button').count(),0);
  await p.evaluate(()=>window.optout=false);await p.click('#weekly-list button:first-of-type');await p.click('#recipients button');await p.waitForTimeout(250);assert.equal(draft.pathname,'/919000000001');assert.match(draft.searchParams.get('text'),/Class 10.*Weekly Chemistry class/);
+ await p.evaluate(()=>window.eventFn('SIGNED_OUT',null));
+ assert.equal(await p.locator('#studio').isVisible(),false);
+ for(const id of ['rows','receipts','agenda','recipients','weekly-list','next-events','record-list'])
+  assert.equal(await p.textContent('#'+id),'');
+ await p.evaluate(()=>{window.denied=true;window.eventFn('SIGNED_IN',{user:{id:'other'}})});
+ await p.getByText('Administrator access required.').waitFor();
+ assert.equal(await p.locator('#studio').isVisible(),false);
+ console.log('PASS admin dashboard, payment history, filters, duplicate handling and sign-out');
  console.log('PASS weekly opt-in, removal, URL validation, withdrawal and intercepted WhatsApp draft');
  }finally{await b.close()}
 }

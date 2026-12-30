@@ -1,0 +1,18 @@
+# CompChemie Admin Studio
+
+The route remains membership-admin.html. Use the existing verified administrator account. Student and teacher memberships confer no administrator access.
+
+## Release order
+
+1. In a disposable test database, run the existing membership fixture including the Admin Studio migration and rollback-only tests. Exercise the Android acceptance checklist in staging.
+2. For a separately approved production release, apply supabase/admin-studio.sql once after weekly-subjects.sql. Keep the current application in place until the database functions exist. No existing grants or membership data are changed by installation.
+3. Use the public shell publisher with the updated allowlist. Check the dashboard, teacher review queue, calendar, reports and sign-out with authorized test accounts. Never deploy the SQL test fixture.
+4. If a rollback is necessary, restore the prior public shell and retain the ledger. Reconcile any confirmations made on the older interface separately.
+
+## Reporting boundaries
+
+The dashboard uses server-wide counts, independent of the 20-account page. It excludes administrator accounts. A student who is verified but has no membership is pending, which does not indicate a payment. Teacher review counts only verified applicants with no review date. Expiring means within the next seven days. Registrations count existing non-admin accounts by creation month, excluding deleted accounts. Attendance uses returned private lesson records only. Weekly group attendance is not inferred.
+
+The ledger begins with the first successful Studio confirmation. Confirm only after independently verifying the UPI transaction. Enter the same bank reference for any retry. The server normalizes case and whitespace and stores a digest, never the original reference. Duplicates in this ledger roll back the access change. Confirmations outside Studio, including older clients, are not captured. Check older records separately. Gross monthly figures use the verification date in India and do not reconcile bank settlements, refunds or chargebacks. Renewals count confirmations made while the prior term was active. Deleting a user clears their ledger identifier and preserves amounts.
+
+The release does not send automatic messages. Notices are published on explicit confirmation. Weekly reminders open individual WhatsApp drafts after rechecking eligibility. No service key, CV, contact list or production export is needed for testing.

@@ -70,7 +70,7 @@ async function listWeekly(){
      const r=await c.rpc('cc_cancel_weekly',{p_slot:item.id});
      if(ticket!==weeklyTicket)return;
      if(r.error)throw Error();
-     invalidate();notice.textContent='Weekly class cancelled.';listWeekly();
+     invalidate();notice.textContent='Weekly class cancelled.';listWeekly();loadAgenda();
     }catch{if(ticket===weeklyTicket){cancel.disabled=false;notice.textContent='Unable to cancel. Refresh the schedule.'}}
    };
   }
@@ -89,7 +89,7 @@ $('meeting').onsubmit=async e=>{
   const r=await c.rpc('cc_book_weekly',{p_class:grade,p_subject:subject,p_starts:time.toISOString(),p_meet:link,p_minutes:Number($('weekly-minutes').value)});
   if(ticket!==rev)return;
   if(r.error){notice.textContent=r.error.code==='23P01'?'This class already has a lesson at that time. Choose another time.':r.error.code==='23505'?'Already scheduled this week. Cancel the existing future session to move it.':'Unable to schedule. Refresh and check the list.';return}
-  invalidate();notice.textContent='Class scheduled. Select Show recipients to prepare invitations.';listWeekly();
+  invalidate();notice.textContent='Class scheduled. Select Show recipients to prepare invitations.';listWeekly();loadAgenda();
  }catch{if(ticket===rev)notice.textContent='Refresh the schedule before retrying.'}
  finally{button.disabled=false}
 };
@@ -157,7 +157,7 @@ async function listLessons(){
      const r=await c.rpc('cc_cancel_lesson',{p_id:item.id});
      if(ticket!==scheduleId)return;
      if(r.error)throw Error();
-     feedback.textContent='Session cancelled.';await listLessons();
+     feedback.textContent='Session cancelled.';await listLessons();loadAgenda();
     }catch{if(ticket===scheduleId){cancel.disabled=false;feedback.textContent='Unable to cancel. Refresh the schedule.'}}
    };
   }
@@ -183,7 +183,7 @@ booking.onsubmit=async e=>{
   const {error}=await c.rpc('cc_assign_lesson',args);
   if(ticket!==rev)return;
   if(error){feedback.textContent=/^(Teacher or student|Both memberships|Choose a future)/.test(error.message)?error.message:'Unable to assign. Refresh the schedule before retrying.';return}
-  booking.reset();clearChoices();feedback.textContent='Session assigned. Both participants can see it in My account.';await listLessons();
+  booking.reset();clearChoices();feedback.textContent='Session assigned. Both participants can see it in My account.';await listLessons();loadAgenda();
  }catch{if(ticket===rev)feedback.textContent='Check the schedule before retrying.'}
  finally{saving=false;$('book').disabled=teacher.disabled||student.disabled}
 };
@@ -285,48 +285,311 @@ noticeForm.onsubmit=async e=>{
  }catch{if(ticket===rev)noticeResult.textContent='Could not confirm publication. Refresh before retrying.'}
  finally{submit.disabled=false}
 };
-function clear(){weeklyTicket++;catalog=[];weeklyList.replaceChildren();$('meeting').reset();populate(weeklySubject,'');clearPublished();noticeForm.reset();clearRecords();$('record-search').value='';$('record-filter').value='';invalidate();clearChoices();booking.reset();scheduleId++;schedule.replaceChildren();feedback.textContent='';rows.replaceChildren();$('members').hidden=true}async function load(){const n=++rev;clear();status.textContent='Checking administrator access…';try{const {data:s,error:e}=await c.auth.getSession();if(n!==rev)return;if(e||!s.session){status.textContent='Sign in first.';return}const list=await c.rpc('cc_study_classes');
-if(list.error||!Array.isArray(list.data))throw list.error||new Error();
-const {data,error}=await c.rpc('cc_paid_list',{p_offset:offset});if(n!==rev)return;if(error)throw error;
-const result=await c.rpc('cc_teacher_applicants',{p_ids:data.map(u=>u.user_id)});
-if(n!==rev)return;
-const roles=await c.rpc('cc_teacher_accounts_for_admin',{p_ids:data.map(u=>u.user_id)});
-if(n!==rev)return;
-if(roles.error){status.textContent='Cannot verify account types. Refresh to try again.';return}
-const [available,plans]=await Promise.all([c.rpc('cc_subject_catalog'),c.rpc('cc_subject_plans',{p_users:data.map(u=>u.user_id)})]);
-if(n!==rev)return;
-if(!available.error&&Array.isArray(available.data))catalog=available.data;
-const plansReady=!plans.error&&Array.isArray(plans.data)&&catalog.length>0;
-const teachers=new Set(roles.data||[]);
-const applicants=new Set(Array.isArray(result.data)?result.data:[]);
-for(const u of data){const d=el('div','','member-row');d.append(el('strong',u.email||'No email'),el('p',u.is_admin?'Administrator':!u.verified?'Email unverified':u.approved?(u.expires_at&&Date.parse(u.expires_at)<=Date.now()?'Expired':'Approved · '+(u.expires_at?new Date(u.expires_at).toLocaleString():'No expiry')):'Not approved'));if(!u.is_admin){const actions=el('div','','member-actions');
+// Studio sections use the existing public links, including #invites and #lessons.
+const titles={overview:'Overview',members:'People',calendar:'Calendar',payments:'Payments',records:'Attendance',analytics:'Analytics','notice-admin':'Notices',more:'More'};
+const aliases={teachers:'members',students:'members',pending:'members',review:'members',expiring:'members',invites:'calendar',lessons:'calendar'};
+const form=$('filters'),panels=['lessons','invites','records','notice-admin'];
+const money=n=>'₹'+Number(n).toLocaleString('en-IN');
+const indiaDate=value=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(value))
+ .filter(x=>['year','month','day'].includes(x.type)).sort((a,b)=>['year','month','day'].indexOf(a.type)-['year','month','day'].indexOf(b.type)).map(x=>x.value).join('-');
+const today=()=>indiaDate(Date.now());
+const formatDay=(day,style)=>new Date(day+'T12:00:00+05:30').toLocaleDateString('en-IN',{...style,timeZone:'Asia/Kolkata'});
+const monthName=day=>formatDay(day,{month:'long',year:'numeric'});
+let ready=false,view='',directory=null,peopleTicket=0,reportTicket=0,agendaTicket=0,attendanceTicket=0;
+let payOffset=0,events=[],selectedDay=today(),request=null;
+const metrics=['students-total','teachers-total','review-total','review-count','pending-total','expiring-total'];
+const link=(label,to)=>{const a=el('a',label);a.href=to;return a};
+function line(label,value){
+ const row=el('div','','line');row.append(el('span',label),el('b',value));return row;
+}
+function resetPayment(){
+ request=null;$('confirm-form').reset();$('payment-error').textContent='';$('confirm-info').textContent='';
+ if($('verify').open)$('verify').close();
+}
+function clearStudio(){
+ ready=false;view='';peopleTicket++;reportTicket++;agendaTicket++;attendanceTicket++;
+ directory=null;events=[];offset=payOffset=0;selectedDay=today();
+ $('studio').hidden=true;document.body.classList.remove('ready');
+ resetPayment();$('period').value='';
+ for(const id of panels)$(id).open=false;
+ for(const id of [...metrics,'next-events','income','mix','month','dates','agenda-title','agenda','receipts','gross','trend','attendance','result-count'])$(id).replaceChildren();
+ $('view-title').textContent='Admin Studio';
+}
+function setFilters(route){
+ form.reset();offset=0;
+ $('kind').value=({students:'student',pending:'student',teachers:'teacher',review:'teacher'})[route]||'';
+ if(['pending','review','expiring'].includes(route))$('state').value=route;
+}
+const routeName=()=>location.hash.slice(1);
+function navigate(initial=false){
+ if(!ready)return;
+ const route=routeName();
+ const name=Object.prototype.hasOwnProperty.call(aliases,route)?aliases[route]:route;
+ const next=Object.prototype.hasOwnProperty.call(titles,name)?name:'overview';
+ const previous=view;
+ view=next;
+ resetPayment();reportTicket++;agendaTicket++;attendanceTicket++;
+ for(const section of document.querySelectorAll('[data-view]'))section.hidden=section.dataset.view!==view;
+ for(const a of document.querySelectorAll('nav a')){
+  const current=a.hash==='#'+view;
+  if(current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+ }
+ $('view-title').textContent=titles[view];$('view-title').focus({preventScroll:true});
+ for(const id of panels)$(id).open=route===id;
+ window.scrollTo(0,0);
+ if(panels.includes(route))$(route).scrollIntoView({block:'start'});
+ if(previous==='calendar'&&view!=='calendar'){invalidate();weeklyTicket++;scheduleId++;weeklyList.replaceChildren();schedule.replaceChildren()}
+ if(previous==='members'&&view!=='members'){peopleTicket++;rows.replaceChildren();form.reset()}
+ if(view==='members'){
+  if(!initial){setFilters(route);getPeople()}
+ }else if(view==='overview'||view==='calendar'){
+  selectedDay=today();loadAgenda();
+  if(view==='overview')loadReport();
+ }else if(view==='payments'){
+  $('period').value=$('period').max=today().slice(0,7);payOffset=0;loadReport();
+ }else if(view==='analytics'){loadReport();loadAttendance()}
+}
+window.addEventListener('hashchange',()=>navigate());
+document.querySelector('nav').onclick=e=>{
+ const item=e.target.closest('a');
+ if(item&&location.hash===item.hash){e.preventDefault();navigate()}
+};
+function showCounts(){
+ for(const key of ['students','teachers','review','pending','expiring'])$(key+'-total').textContent=directory[key];
+ $('review-count').textContent=directory.review;
+ $('mix').replaceChildren(...Object.entries(directory.mix).map(([k,v])=>line(k,v)));
+}
+async function getPeople(){
+ const ticket=++peopleTicket,n=rev;
+ rows.replaceChildren();$('result-count').textContent='Searching…';$('prev').disabled=$('next').disabled=true;
+ try{
+  const result=await fetchDirectory();
+  if(n!==rev||ticket!==peopleTicket)return;
+  directory=result;showCounts();renderPeople(n);
+ }catch(e){
+  if(n!==rev||ticket!==peopleTicket)return;
+  if(e.code==='42501'){rev++;clear();form.reset();status.textContent='Administrator access required.'}
+  else $('result-count').textContent='Unable to load accounts. Retry search.';
+ }
+}
+function search(){offset=0;getPeople()}
+form.onsubmit=e=>{e.preventDefault();search()};
+
+form.querySelector('button[type=reset]').onclick=e=>{e.preventDefault();setFilters('members');search()};
+for(const id of ['kind','state','filter-grade'])$(id).onchange=search;
+$('prev').onclick=()=>{offset=Math.max(0,offset-20);getPeople();form.scrollIntoView()};
+$('next').onclick=()=>{offset+=20;getPeople();form.scrollIntoView()};
+async function fetchDirectory(){
+ const {data,error}=await c.rpc('cc_studio_directory',{p_search:$('search').value.trim(),p_role:$('kind').value,
+  p_state:$('state').value,p_grade:$('filter-grade').value,p_offset:offset});
+ if(error||!Array.isArray(data?.people))throw error||Error();
+ return data;
+}
+
+// No account data is persisted in the browser. Keep only dates and session labels in the agenda.
+function renderDays(){
+ const first=selectedDay.slice(0,7)+'-01';
+ $('month').textContent=monthName(first);
+ const start=new Date(first+'T00:00:00Z'),end=new Date(start);end.setUTCMonth(end.getUTCMonth()+1);
+ const grid=$('dates');grid.replaceChildren(...['Mo','Tu','We','Th','Fr','Sa','Su'].map(day=>el('small',day)));
+ for(let i=0;i<(start.getUTCDay()+6)%7;i++)grid.append(el('span',''));
+ for(let date=start;date<end;date.setUTCDate(date.getUTCDate()+1)){
+  const day=date.toISOString().slice(0,10),count=events.filter(x=>x.day===day).length;
+  const b=el('button',String(date.getUTCDate()),count?'has-event':'');
+  b.setAttribute('aria-pressed',String(day===selectedDay));
+  if(day===today())b.setAttribute('aria-current','date');
+  b.setAttribute('aria-label',formatDay(day,{dateStyle:'long'})+' · '+count+' sessions');
+  b.onclick=()=>{selectedDay=day;renderDays();grid.querySelector('[aria-pressed=true]').focus({preventScroll:true})};
+  grid.append(b);
+ }
+ $('agenda-title').textContent=formatDay(selectedDay,{weekday:'short',day:'numeric',month:'short'});
+ renderEvents($('agenda'),events.filter(x=>x.day===selectedDay));
+}
+function shiftMonth(by){
+ const d=new Date(selectedDay.slice(0,7)+'-01T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+by);
+ selectedDay=d.toISOString().slice(0,10);renderDays();
+}
+$('earlier').onclick=()=>shiftMonth(-1);$('later').onclick=()=>shiftMonth(1);
+$('today-button').onclick=()=>{selectedDay=today();renderDays()};
+function renderEvents(target,list){
+ target.replaceChildren();
+ if(!list.length)target.append(el('p','No upcoming classes.'));
+ for(const item of list){
+  const row=el('article','','event');
+  row.append(el('small',timeLabel(item.starts)+' · '+item.minutes+' min'),
+   el('strong',item.kind+' · Class '+item.grade+' · '+item.topic));
+  if(!item.eligible)row.append(el('p','Check participant eligibility.'));
+  else if(/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(item.meet)){
+   const a=link('Open Google Meet ↗',item.meet);a.target='_blank';a.rel='noopener noreferrer';row.append(a);
+  }
+  target.append(row);
+ }
+}
+async function loadAgenda(){
+ const token=++agendaTicket;
+ events=[];$('dates').replaceChildren();$('month').textContent='';$('agenda-title').textContent='';
+ $('next-events').textContent=$('agenda').textContent='Loading classes…';
+ try{
+  const both=await Promise.all(['cc_weekly_schedule','cc_lesson_schedule'].map(fn=>c.rpc(fn)));
+  if(token!==agendaTicket)return;
+  if(both.some(x=>x.error||!Array.isArray(x.data)))throw Error();
+  events=both.flatMap(({data},i)=>data.map(({grade,topic,starts,minutes,meet,eligible})=>({
+   kind:i?'Private':'Weekly',day:indiaDate(starts),grade,topic,starts,minutes,meet,eligible:eligible!==false
+  }))).sort((a,b)=>Date.parse(a.starts)-Date.parse(b.starts));
+  renderEvents($('next-events'),events.slice(0,3));
+  if(view==='calendar')renderDays();
+ }catch{if(token===agendaTicket)$('next-events').textContent=$('agenda').textContent='Schedule unavailable. Refresh to retry.'}
+}
+function renderTrends(trends){
+ const table=el('table',''),head=table.createTHead().insertRow();
+ const labels=['Month','Registrations','Payments','Renewals','Gross'];
+ for(const title of labels){const th=el('th',title);th.scope='col';head.append(th)}
+ const body=table.createTBody(),max=Math.max(1,...trends.map(x=>x.gross));
+ for(const x of trends){
+  const row=body.insertRow();
+  [monthName(x.month_start),x.registrations,x.payments,x.renewals,money(x.gross)].forEach((value,i)=>{
+   const cell=row.insertCell();cell.textContent=value;if(i)cell.dataset.label=labels[i];
+   if(i===4){const bar=el('meter','');bar.max=max;bar.value=x.gross;bar.setAttribute('aria-hidden','true');cell.append(bar)}
+  });
+ }
+ $('trend').replaceChildren(table);
+}
+async function loadReport(){
+ const token=++reportTicket,month=view==='payments'?$('period').value:today().slice(0,7);
+ const target=$(view==='overview'?'income':view==='payments'?'gross':'trend');
+ $('receipts').replaceChildren();$('pay-next').disabled=$('pay-prev').disabled=true;
+ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)||month>today().slice(0,7)){target.textContent='Choose the current month or an earlier month.';return}
+ target.textContent='…';
+ try{
+  const {data,error}=await c.rpc('cc_studio_report',{p_month:month+'-01',p_offset:view==='payments'?payOffset:0});
+  if(token!==reportTicket)return;
+  if(error||!data?.trends?.length)throw Error();
+  const summary=data.trends[data.trends.length-1];
+  if(view==='overview'){target.textContent=money(summary.gross);return}
+  if(view==='analytics'){renderTrends(data.trends);return}
+  target.textContent=money(summary.gross)+' · '+summary.payments+' confirmations';
+  for(const r of data.receipts){
+   const plan={teacher:'Teacher · annual',month:'One subject · monthly',year:'One subject · annual',all:'All subjects · monthly'}[r.plan];
+   const row=el('article','','member-row');
+   row.append(el('strong',money(r.amount)+' · '+(r.member_email||'Deleted account')),
+    el('p',[plan,r.track==='teacher'?'':'Class '+r.track,r.subject,r.renewal?'Renewal':''].filter(Boolean).join(' · ')),
+    el('small','#'+r.id+' · '+timeLabel(r.verified_at)+' · Verified by '+(r.admin_email||'Former administrator')));
+   $('receipts').append(row);
+  }
+  $('pay-prev').disabled=!payOffset;$('pay-next').disabled=payOffset+20>=summary.payments;
+ }catch{if(token===reportTicket)target.textContent='Unavailable'}
+}
+$('period').onchange=()=>{payOffset=0;loadReport()};
+$('pay-next').onclick=()=>{payOffset+=20;loadReport()};
+$('pay-prev').onclick=()=>{payOffset=Math.max(0,payOffset-20);loadReport()};
+async function loadAttendance(){
+ const token=++attendanceTicket,target=$('attendance');target.textContent='Loading…';
+ try{
+  const {data,error}=await c.rpc('cc_class_history');
+  if(token!==attendanceTicket)return;
+  if(error||!Array.isArray(data))throw Error();
+  const since=new Date(today().slice(0,7)+'-01T00:00:00Z');since.setUTCMonth(since.getUTCMonth()-5);
+  const recent=data.filter(x=>indiaDate(x.starts)>=since.toISOString().slice(0,10));
+  target.replaceChildren(...Object.entries(outcomes).map(([k,v])=>line(v,recent.filter(x=>x.outcome===k).length)));
+  const scores=recent.filter(x=>x.rating);
+  target.append(line('Average feedback',scores.length?(scores.reduce((s,x)=>s+x.rating,0)/scores.length).toFixed(1)+'/5':'No ratings'));
+ }catch{if(token===attendanceTicket)target.textContent='Attendance unavailable.'}
+}
+$('dismiss').onclick=resetPayment;
+$('verify').oncancel=e=>{e.preventDefault();if(!busy)resetPayment()};
+$('confirm-form').onsubmit=async e=>{
+ e.preventDefault();
+ if(!request||busy||request.n!==rev||request.ticket!==peopleTicket)return;
+ const {n,args}=request;
+ const ref=$('reference').value.trim();
+ if(!/^[a-zA-Z0-9-]{6,64}$/.test(ref)){$('payment-error').textContent='Check the UPI reference format.';return}
+ busy=true;$('confirm-pay').disabled=$('dismiss').disabled=true;
+ try{
+  const {error}=await c.rpc('cc_studio_confirm',{...args,p_reference:ref});
+  if(n!==rev)return;
+  if(error)throw error;
+  resetPayment();await load(true);
+ }catch(err){
+  if(n===rev){
+   $('payment-error').textContent=err.code==='23505'?'Already recorded. No extra access granted.':'Could not confirm. Check payment history and refresh before retrying.';
+   if(err.code!=='23505')request=null;
+  }
+ }finally{busy=false;$('confirm-pay').disabled=!request;$('dismiss').disabled=false}
+};
+function clear(){clearStudio();weeklyTicket++;catalog=[];weeklyList.replaceChildren();$('meeting').reset();populate(weeklySubject,'');clearPublished();noticeForm.reset();clearRecords();$('record-search').value='';$('record-filter').value='';invalidate();clearChoices();booking.reset();scheduleId++;schedule.replaceChildren();feedback.textContent='';rows.replaceChildren();}
+let classes=[];
+async function load(preserve=false){
+ const n=++rev,previous=offset;
+ clear();
+ if(preserve)offset=previous;
+ else setFilters(routeName());
+ status.textContent='Checking administrator access…';
+ try{
+  const {data:s,error:e}=await c.auth.getSession();
+  if(n!==rev)return;
+  if(e||!s.session){status.textContent='Sign in with an administrator account.';return}
+  // The directory RPC checks the verified administrator role before returning any data.
+  const result=await fetchDirectory();
+  if(n!==rev)return;
+  const [list,available]=await Promise.all([c.rpc('cc_study_classes'),c.rpc('cc_subject_catalog')]);
+  if(n!==rev)return;
+  if(list.error||!Array.isArray(list.data))throw Error();
+  classes=list.data;
+  if(!available.error&&Array.isArray(available.data))catalog=available.data;
+  directory=result;showCounts();
+  $('today').textContent=formatDay(today(),{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · IST';
+  status.textContent=catalog.length?'':'Subject list unavailable. Student payment confirmation is paused.';
+  ready=true;document.body.classList.add('ready');$('studio').hidden=false;
+  navigate(true);
+  if(view==='members')renderPeople(n);
+ }catch(e){
+  if(n!==rev)return;
+  clear();status.textContent=e.code==='42501'?'Administrator access required.':e.code==='PGRST202'?'Admin Studio database setup required.':'Unable to load Admin Studio. Refresh to retry.';
+ }
+}
+function renderPeople(n){
+ const data=directory.people,ticket=peopleTicket;
+ const plansReady=catalog.length>0;
+ rows.replaceChildren();
+ $('result-count').textContent=(data.length?(offset+1)+'–'+(offset+data.length)+' of '+directory.total+' accounts':'No matching accounts.')+
+  ' · Classes open for payment · '+(classes.join(', ')||'None');
+ $('prev').disabled=offset===0;$('next').disabled=offset+data.length>=directory.total;
+ for(const u of data){
+ const d=el('article','','member-row');
+ const labels={pending:'Not approved',active:'Active',expired:'Expired',revoked:'Revoked',unverified:'Unverified or blocked',unassigned:'Class needed'};
+ d.append(el('strong',u.email||'No email'),el('p',u.needs_review?'Review application':labels[u.state],'badge '+(u.needs_review?'review':u.state)));
+ d.append(el('p',[{teacher:'Teacher',student:'Student',unassigned:'No role yet'}[u.kind],u.paid_track&&u.paid_track!=='teacher'?'Class '+u.paid_track:'',u.expires_at?'Expiry · '+timeLabel(u.expires_at):''].filter(Boolean).join(' · ')));
+ const manage=el('details','');manage.append(el('summary',u.kind==='teacher'?'Review and manage teacher':'Manage membership'));
+ const actions=el('div','','member-actions');
 const grade=el('select','');
 grade.setAttribute('aria-label','Paid class');
-if(teachers.has(u.user_id)){
- d.append(el('p',applicants.has(u.user_id)?'Teacher · application received':'Teacher · awaiting application and CV'));
+if((u.kind==='teacher')){
+ d.append(el('p',u.applied?'Teacher · application received':'Teacher · awaiting application and CV'));
  grade.add(new Option('Teacher · All classes','teacher'));
 }else{
 grade.add(new Option('Select class',''));
 for(let i=6;i<=12;i++)grade.add(new Option('Class '+i,String(i)));
 }
-grade.value=teachers.has(u.user_id)?'teacher':u.paid_track||'';
+grade.value=(u.kind==='teacher')?'teacher':u.paid_track||'';
 const current=u.approved&&(!u.expires_at||Date.parse(u.expires_at)>Date.now());
 const keep=el('button','Assign only · keep expiry'),pay=el('button','Confirm ₹99 · add one month'),annual=el('button','Confirm ₹999 · add one year'),revoke=el('button','Revoke','danger');
 const subject=el('select',''),bundle=el('button','All 9 subjects · ₹999 for one month');
 subject.setAttribute('aria-label','Paid weekly subject');
-const coverage=plansReady&&plans.data.find(x=>x.user_id===u.user_id);
+const coverage=u.kind!=='teacher'&&current&&u.paid_track?{
+ grade:u.paid_track,plan:u.weekly_plan||'legacy',subject:u.weekly_plan==='all'?'':u.weekly_subject||'Chemistry'
+}:null;
 if(coverage)d.append(el('p',coverage.plan==='all'?'All subjects · monthly':coverage.subject+' · '+({legacy:'Existing plan',year:'Annual',month:'Monthly'}[coverage.plan])));
-if(!plansReady&&!teachers.has(u.user_id))d.append(el('p','Subject plans unavailable. Student payment confirmation is paused.'));
+if(!plansReady&&!(u.kind==='teacher'))d.append(el('p','Subject plans unavailable. Student payment confirmation is paused.'));
 let reviewed=false;
-if(applicants.has(u.user_id)){
+if(u.applied){
  const review=el('button','Review teacher application'),info=el('div','');
- d.append(review,info);
+ manage.append(review,info);
  review.onclick=async()=>{
-  if(n!==rev||busy)return;
+  if(n!==rev||ticket!==peopleTicket||busy)return;
   review.disabled=true;info.textContent='Loading…';reviewed=false;check();
   try{
    const {data:a,error}=await c.rpc('cc_teacher_application',{p_user:u.user_id});
-   if(n!==rev)return;
+   if(n!==rev||ticket!==peopleTicket)return;
    if(error||!a)throw Error();
    info.replaceChildren();
    for(const [label,value] of [
@@ -340,7 +603,7 @@ if(applicants.has(u.user_id)){
     download.disabled=true;
     try{
      const cv=await c.rpc('cc_teacher_cv',{p_user:u.user_id,p_submitted:a.submitted_at});
-     if(n!==rev)return;
+     if(n!==rev||ticket!==peopleTicket)return;
      if(cv.error||!cv.data)throw Error();
      const link=document.createElement('a');
      const bytes=Uint8Array.from(atob(cv.data),ch=>ch.charCodeAt(0));
@@ -357,12 +620,12 @@ if(applicants.has(u.user_id)){
     const accept=el('button','Approve eligibility · enable payment');
     info.append(accept);
     accept.onclick=async()=>{
-     if(n!==rev||busy||!confirm('Approve '+u.email+' to pay for the teacher plan? This does not grant access.'))return;
+     if(n!==rev||ticket!==peopleTicket||busy||!confirm('Approve '+u.email+' to pay for the teacher plan? This does not grant access.'))return;
      busy=true;accept.disabled=true;
      try{
       const r=await c.rpc('cc_review_teacher',{p_user:u.user_id,p_submitted:a.submitted_at});
       if(r.error)throw r.error;
-      if(n===rev)await load();
+      if(n===rev)await load(true);
      }catch{if(n===rev)info.textContent='Could not approve. Refresh and review the latest application.'}
      finally{busy=false}
     };
@@ -374,7 +637,7 @@ if(applicants.has(u.user_id)){
 function check(){
  const teacher=grade.value==='teacher';
  const switching=current&&(u.paid_track==='teacher')!==teacher;
- const valid=plansReady&&list.data.includes(grade.value)&&u.verified&&!switching&&!teacher&&!!grade.value;
+ const valid=plansReady&&classes.includes(grade.value)&&u.verified&&!switching&&!teacher&&!!grade.value;
  const locked=current&&(!coverage||coverage.grade!==grade.value||!u.expires_at);
  pay.textContent='One subject · ₹99 for one month';
  annual.textContent=teacher?'Confirm teacher payment · ₹999 for one year':'One subject · ₹999 for one year';
@@ -390,7 +653,7 @@ grade.onchange=()=>{
 };
 subject.onchange=check;grade.onchange();
 async function set(mode){
- if(busy||n!==rev)return;
+ if(busy||n!==rev||ticket!==peopleTicket)return;
  const track=grade.value;
  if(track==='teacher'&&mode!=='revoke'&&!reviewed)return;
  const plan=mode==='annual'?'year':mode==='pay'?'month':mode;
@@ -399,19 +662,38 @@ async function set(mode){
   'Class '+track+' · '+(mode==='keep'?'Change class only and keep the current expiry and coverage':
   plan==='all'?'I verified ₹999 for ALL 9 subjects for ONE MONTH':
   'I verified '+(plan==='year'?'₹999 for ONE YEAR':'₹99 for ONE MONTH')+' for '+chosen+' only');
+ if(mode!=='keep'&&mode!=='revoke'){
+  resetPayment();
+  request={n,ticket,args:{p_user:u.user_id,p_track:track,p_plan:track==='teacher'?'teacher':plan,p_subject:chosen,p_expected_expiry:u.expires_at||null}};
+  $('confirm-info').textContent=u.email+' · '+action;
+  $('confirm-pay').disabled=false;$('verify').showModal();$('reference').focus();return;
+ }
  if(!confirm(action+' for '+u.email+'?'))return;
  busy=true;
  try{
   const {error}=mode==='revoke'?await c.rpc('cc_revoke_paid',{p_user:u.user_id}):
-    mode==='annual'&&track==='teacher'?await c.rpc('cc_confirm_teacher',{p_user:u.user_id,p_teacher_verified:true}):
     await c.rpc('cc_confirm_student_plan',{p_user:u.user_id,p_track:track,p_plan:plan,p_subject:chosen,p_expected_expiry:u.expires_at||null});
   if(error)throw error;
-  await load();
+  if(n===rev)await load(true);
  }catch{if(n===rev)status.textContent='Could not confirm the change. Refresh and check the expiry before retrying.'}
  finally{busy=false}
 }
 keep.onclick=()=>set('keep');pay.onclick=()=>set('pay');annual.onclick=()=>set('annual');revoke.onclick=()=>set('revoke');
 bundle.onclick=()=>set('all');
-if(teachers.has(u.user_id))actions.append(grade,annual,revoke);
+if((u.kind==='teacher'))actions.append(grade,annual,revoke);
 else actions.append(grade,el('p','Choose a subject for single-subject access. Leave it blank for all nine.'),subject,pay,annual,bundle,keep,revoke);
-d.append(actions)}rows.append(d)}$('prev').disabled=offset===0;$('next').disabled=data.length<100;$('members').hidden=false;if($('lessons').open)listLessons();if($('invites').open)listWeekly();if(records.open)loadRecords();if(noticePanel.open)loadPublished();status.textContent=(result.error?'Teacher applications unavailable. Refresh. ':'')+'Administrator verified · '+data.length+' accounts shown. Classes ready for payment · '+(list.data.join(', ')||'None. Check the study sets and offer settings.')}catch(e){if(n===rev)status.textContent=e.code==='42501'?'Administrator access required.':e.code==='PGRST202'?'Membership migration required.':'Unable to load memberships.'}}$('refresh').onclick=load;$('prev').onclick=()=>{offset=Math.max(0,offset-100);load()};$('next').onclick=()=>{offset+=100;load()};let owner=null;c.auth.onAuthStateChange((event,session)=>{const id=session?.user?.id;if(!id||id!==owner)$('meeting').reset();owner=id;rev++;clear();offset=0;setTimeout(load,0)});load()})();
+
+ manage.append(actions);d.append(manage);rows.append(d);
+ }
+}
+$('refresh').onclick=()=>load(true);
+c.auth.onAuthStateChange((event,session)=>{
+ rev++;clear();setFilters(routeName());status.textContent='Checking administrator access…';
+ if(!session){status.textContent='Sign in with an administrator account.';return}
+ const token=rev;
+ setTimeout(()=>{if(token===rev)load()},0);
+});
+window.addEventListener('pagehide',()=>{rev++;clear();form.reset();status.textContent='Checking administrator access…'});
+window.addEventListener('pageshow',e=>{if(e.persisted)load()});
+load();
+})();
