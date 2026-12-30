@@ -302,10 +302,12 @@ async function weekly(){
   window.lastFilter=args;
   if(window.denied)return {error:{code:'42501'}};
   const person={user_id:'test',email:'test@example.invalid',verified:true,approved:false,state:'pending',kind:'student'};
-  const people=args.p_search==='missing'?[]:[person];
+  const people=!args.p_people||args.p_search==='missing'?[]:[person];
   return {data:{people,total:people.length,students:23,teachers:4,pending:1,review:2,expiring:3,mix:{Monthly:20,Annual:3}}};
  }
  if(fn==='cc_studio_report'){
+  window.lastReport=args;
+  if(window.denied)return {error:{code:'42501'}};
   const month_start=args.p_month;
   return {data:{trends:[{month_start,payments:1,renewals:0,gross:999,registrations:3}],
    receipts:[{id:9,amount:999,track:'10',member_email:'example@example.invalid',plan:'all',verified_at:'2026-06-01T15:00:00Z'}]}};
@@ -319,7 +321,7 @@ async function weekly(){
  if(fn==='cc_withdraw_notice'){window.post=null;return {data:null}}
  if(fn==='cc_class_history'){
  const admin=location.pathname.endsWith('membership-admin.html');
- return {data:[{id:'past',grade:10,topic:'Metals',minutes:60,starts:'2026-01-01T12:00:00Z',teacher_email:'t@example.invalid',student_email:'s@example.invalid',outcome:admin?(window.mark||'pending'):'completed',recorded_at:null,can_rate:!admin,rating:window.mark?5:null,comment_text:window.mark?'Clear examples':null}]};
+ return {data:[{id:'past',grade:10,topic:'Metals',minutes:60,starts:admin?new Date(Date.now()-3600000).toISOString():'2026-01-01T12:00:00Z',teacher_email:'t@example.invalid',student_email:'s@example.invalid',outcome:admin?(window.mark||'pending'):'completed',recorded_at:null,can_rate:!admin,rating:window.mark?5:null,comment_text:window.mark?'Clear examples':null}]};
  }
  if(fn==='cc_student_feedback'){window.review=args;return {data:null}}
  if(fn==='cc_record_class'){window.mark=args.p_outcome;return {data:null}}
@@ -397,6 +399,8 @@ async function weekly(){
  await p.goto('http://localhost:8765/membership-admin.html');
  await p.locator('#next-events .event').waitFor();
  assert.equal(await p.innerText('#income'),'₹999');
+ assert.equal(await p.evaluate(()=>window.lastReport.p_receipts),false);
+ assert.equal(await p.evaluate(()=>window.lastFilter.p_people),false);
  assert.equal(await p.innerText('#students-total'),'23');
  assert.equal(await p.innerText('#review-total'),'2');
  for(const width of [320,390,768,1280]){
@@ -407,9 +411,12 @@ async function weekly(){
  await p.setViewportSize({width:360,height:780});
  await p.click('nav a[href="#payments"]');
  await p.locator('#receipts article').waitFor();
+ assert.equal(await p.evaluate(()=>window.lastReport.p_receipts),true);
  assert.match(await p.innerText('#receipts'),/example@example.invalid/);
  await p.click('nav a[href="#more"]');await p.click('[data-view=more] a[href="#analytics"]');
  await p.locator('#trend meter').waitFor();assert.match(await p.innerText('#trend'),/₹999/);
+ await p.locator('#by-teacher article').waitFor();
+ assert.match(await p.innerText('#by-teacher'),/t@example.invalid/);
  await p.click('nav a[href="#calendar"]');await p.locator('#dates button[aria-current]').waitFor();
  const month=await p.innerText('#month');
  await p.click('#later');assert.notEqual(await p.innerText('#month'),month);
@@ -480,6 +487,7 @@ async function weekly(){
  assert.equal(await p.evaluate(()=>window.verified),undefined);
  await p.fill('#reference','TEST123456');await p.click('#confirm-pay');
  await p.waitForFunction(()=>window.verified);
+ await p.getByText('Payment recorded and membership updated.').waitFor();
  assert.deepEqual(await p.evaluate(()=>window.verified),{p_user:'test',p_track:'10',p_plan:'all',p_subject:null,p_expected_expiry:null,p_reference:'TEST123456'});
  await p.click('nav a[href="#calendar"]');await p.click('#invites summary');
  await p.selectOption('#grade','10');await p.selectOption('#weekly-subject','Chemistry');await p.fill('#when','2030-02-01T17:30');await p.fill('#meet','https://meet.google.com.evil.invalid/abc-defg-hij');await p.click('#meeting button');assert.equal(await p.locator('#recipients button').count(),0);
@@ -491,7 +499,7 @@ async function weekly(){
  await p.evaluate(()=>window.optout=false);await p.click('#weekly-list button:first-of-type');await p.click('#recipients button');await p.waitForTimeout(250);assert.equal(draft.pathname,'/919000000001');assert.match(draft.searchParams.get('text'),/Class 10.*Weekly Chemistry class/);
  await p.evaluate(()=>window.eventFn('SIGNED_OUT',null));
  assert.equal(await p.locator('#studio').isVisible(),false);
- for(const id of ['rows','receipts','agenda','recipients','weekly-list','next-events','record-list'])
+ for(const id of ['rows','receipts','agenda','recipients','weekly-list','next-events','record-list','by-teacher','verified-note'])
   assert.equal(await p.textContent('#'+id),'');
  await p.evaluate(()=>{window.denied=true;window.eventFn('SIGNED_IN',{user:{id:'other'}})});
  await p.getByText('Administrator access required.').waitFor();

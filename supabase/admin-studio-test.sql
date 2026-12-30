@@ -16,7 +16,7 @@ begin
  insert into public.cc_traffic_admins(user_id) values(a);
  assert not has_table_privilege('authenticated','public.cc_studio_payments','SELECT');
  assert not has_table_privilege('anon','public.cc_studio_payments','INSERT');
- assert not has_function_privilege('anon','public.cc_studio_report(date,integer)','execute');
+ assert not has_function_privilege('anon','public.cc_studio_report(date,integer,boolean)','execute');
  perform set_config('request.jwt.claim.sub',s::text,true);
  begin perform public.cc_studio_report(m,0);raise exception 'report leak';exception when insufficient_privilege then null;end;
  begin perform public.cc_studio_directory('','','','',0);raise exception 'directory leak';exception when insufficient_privilege then null;end;
@@ -35,11 +35,14 @@ begin
  perform public.cc_studio_confirm(s,'7','year','Physics',expiry,'987654321002');
  assert (public.cc_studio_directory('studio7','student','active','7',0)->>'total')::int=1;
  assert (public.cc_studio_directory('admin69','','','',0)->>'total')::int=0;
- report:=public.cc_studio_report(m,0);
+ assert jsonb_array_length(public.cc_studio_directory('studio7','','','',0)->'people')=0;
+ assert jsonb_array_length(public.cc_studio_directory('studio7','','','',0,true)->'people')=1;
+ assert jsonb_array_length(public.cc_studio_report(m,0)->'receipts')=0;
+ report:=public.cc_studio_report(m,0,true);
  assert (report#>>'{trends,5,gross}')::int=2097;
  assert (report#>>'{trends,5,renewals}')::int=1;
  assert jsonb_array_length(report->'receipts')=3;
  assert not (report->'receipts'->0 ? 'reference_digest');
- assert jsonb_array_length(public.cc_studio_report(m,20)->'receipts')=0;
+ assert jsonb_array_length(public.cc_studio_report(m,20,true)->'receipts')=0;
 end $$;
 rollback;

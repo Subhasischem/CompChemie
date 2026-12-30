@@ -13,7 +13,7 @@ a{color:var(--teal);font-weight:650;text-decoration:none}
 a:hover{text-decoration:underline}
 button,a,summary{touch-action:manipulation}
 button,summary,select{cursor:pointer}
-nav{position:fixed;inset:0 auto 0 0;width:202px;padding:96px 14px 24px;flex-direction:column;align-items:stretch;gap:5px;overflow:auto}
+nav{position:fixed;top:0;left:0;bottom:0;width:202px;padding:96px 14px 24px;flex-direction:column;align-items:stretch;gap:5px;overflow:auto}
 nav a{padding:12px;color:#d6ede8;border-radius:10px;font-size:15px}
 nav a:hover{background:#124447}
 nav a[aria-current]{color:var(--ink);background:var(--mint)}
@@ -27,6 +27,8 @@ h2,summary{font-size:19px;letter-spacing:-.02em;font-weight:700}
 p,small,#status{color:#466461}
 p{margin:9px 0 16px}
 #status{font-size:14px;margin:14px 0 24px}
+#refresh{flex:none}
+.month button{min-width:44px}
 #today{font-weight:650;color:var(--teal)}
 input,select,textarea,button,.actions a{border:1px solid #aec8c3;border-radius:10px;min-height:46px;font:inherit;max-width:100%;padding:9px 12px;background:white;color:inherit}
 input,select,textarea{display:block;width:100%;margin-top:5px;font-size:16px;font-weight:400}
@@ -79,6 +81,7 @@ details form{margin-bottom:18px;max-width:760px}
 #period{max-width:250px}
 dialog{width:min(450px,92vw);color:inherit}
 dialog::backdrop{background:#06262dcc}
+#verified-note{background:#d4f8ea;padding:12px;color:#045448;border-radius:10px}
 #payment-error{color:#98222a}
 #trend table{border-collapse:collapse;width:100%;font-size:14px;text-align:right}
 th,td{padding:10px 5px;border-bottom:1px solid var(--line)}
@@ -88,9 +91,10 @@ meter{width:100%;display:block;accent-color:var(--teal)}
  .metrics,#filters{grid-template-columns:repeat(2,1fr)}
 }
 @media(max-width:900px){
- nav{inset:auto 0 0;width:100%;z-index:3;padding:6px 4px calc(6px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
+ nav{top:auto;right:0;width:100%;z-index:3;padding:6px 4px calc(6px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
  nav a,nav a:last-child{display:flex;flex-direction:column;gap:4px;font-size:clamp(10px,2.95vw,13px);padding:8px 0;justify-content:center}
  nav a:nth-child(n+5):not(:last-child){display:none}
+ nav a.more-active{color:var(--ink);background:var(--mint)}
  body.ready main,main{padding:20px 14px calc(100px + env(safe-area-inset-bottom))}
  html{scroll-padding-bottom:90px}
  header{padding:10px 14px;min-height:58px}
@@ -102,8 +106,7 @@ meter{width:100%;display:block;accent-color:var(--teal)}
  .metrics a{padding:13px;font-size:13px}
  .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
  .actions a{font-size:14px;text-align:center;padding:9px}
- #filters label:first-child{grid-column:1/-1}
- #filters label:nth-child(4){grid-column:1/-1}
+ #filters label{grid-column:1/-1}
  #trend table,#trend tbody,#trend tr{display:block}
  #trend thead{display:none}
  #trend tr{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:12px 0;border-bottom:1px solid var(--line)}

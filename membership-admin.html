@@ -33,13 +33,14 @@
 <h2>Quick actions</h2><div class="actions">
 <a href="#invites">Schedule a class</a><a href="#lessons">Assign a teacher</a><a href="#notice-admin">Publish a notice</a><a href="#records">Record attendance</a></div>
 </section>
-<section data-view="members" id="members" hidden>
+<section data-view="members" hidden>
 <form id="filters" class="card">
 <label>Find by email<input type="search" id="search" maxlength="200" autocomplete="off" placeholder="Email address"></label>
 <label>Role<select id="kind"><option value="">All roles</option><option value="student">Students</option><option value="teacher">Teachers</option><option value="unassigned">No role yet</option></select></label>
 <label>Status<select id="state"><option value="">All statuses</option><option value="review">Review application</option><option value="pending">Pending</option><option value="active">Active</option><option value="expiring">Expiring soon</option><option value="expired">Expired</option><option value="revoked">Revoked</option><option value="unassigned">Class needed</option><option value="unverified">Unverified or blocked</option></select></label>
 <label>Class<select id="filter-grade"><option value="">All classes</option><option value="6">Class 6</option><option value="7">Class 7</option><option value="8">Class 8</option><option value="9">Class 9</option><option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option></select></label>
 <button>Search</button><button type="reset" class="secondary">Reset</button></form>
+<p id="verified-note" role="status" hidden></p>
 <p id="result-count" role="status"></p>
 <div id="rows"></div><div class="pager"><button id="prev" class="secondary">Previous</button><button id="next" class="secondary">Next</button></div>
 </section>
@@ -115,7 +116,7 @@
 <p>Registrations exclude administrators. Payments count Studio confirmations. Renewals extend active memberships. The current month is in progress.</p>
 <div id="trend"></div></section>
 <div class="split"><section class="card"><h2>Active student plans</h2><div id="mix"></div></section>
-<section class="card"><h2>Private lesson attendance</h2><p>Last six calendar months · IST</p><div id="attendance"></div><a href="#records">Teacher records and feedback →</a></section></div>
+<section class="card"><h2>Private lesson attendance</h2><p>Last six calendar months · IST</p><div id="attendance"></div><h3>By teacher</h3><div id="by-teacher"></div><a href="#records">Teacher records and feedback →</a></section></div>
 </section>
 <section data-view="more" class="card" hidden>
 <a href="#records" class="line">Attendance and feedback →</a>

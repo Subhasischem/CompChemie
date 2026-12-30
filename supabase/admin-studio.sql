@@ -43,7 +43,7 @@ begin
         coalesce(prior.approved and prior.expires_at>now(),false));
 end $$;
 
-create function public.cc_studio_directory(p_search text,p_role text,p_state text,p_grade text,p_offset integer)
+create function public.cc_studio_directory(p_search text,p_role text,p_state text,p_grade text,p_offset integer,p_people boolean default false)
 returns jsonb language plpgsql stable security definer set search_path='' as $$
 begin
  if public.cc_membership_admin() is not true then raise insufficient_privilege; end if;
@@ -76,7 +76,7 @@ begin
         or (p_state='expiring' and state='active' and expires_at<=now()+interval '7 days'))
    and (p_grade='' or paid_track=p_grade)
    and (p_search='' or strpos(lower(coalesce(email,'')),lower(p_search))>0)
- ), page as (select * from matches order by needs_review desc,created_at desc,user_id limit 20 offset p_offset)
+ ), page as (select * from matches where p_people order by needs_review desc,created_at desc,user_id limit 20 offset p_offset)
  select jsonb_build_object('total',(select count(*) from matches),
   'people',coalesce((select jsonb_agg(page order by needs_review desc,created_at desc,user_id) from page),'[]'),
   'students',count(*) filter(where kind='student' and state='active'),
@@ -93,7 +93,7 @@ begin
  );
 end $$;
 
-create function public.cc_studio_report(p_month date,p_offset integer)
+create function public.cc_studio_report(p_month date,p_offset integer,p_receipts boolean default false)
 returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare
  first_day date:=date_trunc('month',now() at time zone 'Asia/Kolkata')::date;
@@ -120,16 +120,17 @@ begin
   from public.cc_studio_payments p
   left join auth.users u on u.id=p.member_id left join auth.users v on v.id=p.verified_by
   join periods on month_start=p_month and p.verified_at>=lo and p.verified_at<hi
+  where p_receipts
   order by p.verified_at desc,p.id desc limit 20 offset p_offset
  )
  select jsonb_build_object('trends',(select jsonb_agg(trends order by month_start) from trends),
   'receipts',coalesce((select jsonb_agg(receipts order by verified_at desc,id desc) from receipts),'[]'))
  );
 end $$;
-revoke all on function public.cc_studio_directory(text,text,text,text,integer),
- public.cc_studio_report(date,integer),public.cc_studio_confirm(uuid,text,text,text,timestamptz,text)
+revoke all on function public.cc_studio_directory(text,text,text,text,integer,boolean),
+ public.cc_studio_report(date,integer,boolean),public.cc_studio_confirm(uuid,text,text,text,timestamptz,text)
  from public,anon,authenticated;
-grant execute on function public.cc_studio_directory(text,text,text,text,integer),
- public.cc_studio_report(date,integer),public.cc_studio_confirm(uuid,text,text,text,timestamptz,text)
+grant execute on function public.cc_studio_directory(text,text,text,text,integer,boolean),
+ public.cc_studio_report(date,integer,boolean),public.cc_studio_confirm(uuid,text,text,text,timestamptz,text)
  to authenticated;
 commit;

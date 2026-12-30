@@ -312,7 +312,7 @@ function clearStudio(){
  $('studio').hidden=true;document.body.classList.remove('ready');
  resetPayment();$('period').value='';
  for(const id of panels)$(id).open=false;
- for(const id of [...metrics,'next-events','income','mix','month','dates','agenda-title','agenda','receipts','gross','trend','attendance','result-count'])$(id).replaceChildren();
+ for(const id of [...metrics,'next-events','income','mix','month','dates','agenda-title','agenda','receipts','gross','trend','attendance','by-teacher','verified-note','result-count'])$(id).replaceChildren();
  $('view-title').textContent='Admin Studio';
 }
 function setFilters(route){
@@ -328,10 +328,13 @@ function navigate(initial=false){
  const next=Object.prototype.hasOwnProperty.call(titles,name)?name:'overview';
  const previous=view;
  view=next;
+ $('verified-note').hidden=true;
+ $('verified-note').textContent='';
  resetPayment();reportTicket++;agendaTicket++;attendanceTicket++;
  for(const section of document.querySelectorAll('[data-view]'))section.hidden=section.dataset.view!==view;
  for(const a of document.querySelectorAll('nav a')){
   const current=a.hash==='#'+view;
+  a.classList.toggle('more-active',a.hash==='#more'&&['records','analytics','notice-admin'].includes(view));
   if(current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
  }
  $('view-title').textContent=titles[view];$('view-title').focus({preventScroll:true});
@@ -350,10 +353,15 @@ function navigate(initial=false){
  }else if(view==='analytics'){loadReport();loadAttendance()}
 }
 window.addEventListener('hashchange',()=>navigate());
-document.querySelector('nav').onclick=e=>{
+$('studio').onclick=e=>{
  const item=e.target.closest('a');
- if(item&&location.hash===item.hash){e.preventDefault();navigate()}
+ if(item&&item.getAttribute('href')?.startsWith('#')&&location.hash===item.hash){e.preventDefault();navigate()}
 };
+function accessLost(error){
+ if(error?.code!=='42501')return false;
+ rev++;clear();form.reset();status.textContent='Administrator access required.';
+ return true;
+}
 function showCounts(){
  for(const key of ['students','teachers','review','pending','expiring'])$(key+'-total').textContent=directory[key];
  $('review-count').textContent=directory.review;
@@ -368,20 +376,19 @@ async function getPeople(){
   directory=result;showCounts();renderPeople(n);
  }catch(e){
   if(n!==rev||ticket!==peopleTicket)return;
-  if(e.code==='42501'){rev++;clear();form.reset();status.textContent='Administrator access required.'}
-  else $('result-count').textContent='Unable to load accounts. Retry search.';
+  if(!accessLost(e))$('result-count').textContent='Unable to load accounts. Retry search.';
  }
 }
-function search(){offset=0;getPeople()}
+function search(){offset=0;$('verified-note').hidden=true;getPeople()}
 form.onsubmit=e=>{e.preventDefault();search()};
 
 form.querySelector('button[type=reset]').onclick=e=>{e.preventDefault();setFilters('members');search()};
 for(const id of ['kind','state','filter-grade'])$(id).onchange=search;
 $('prev').onclick=()=>{offset=Math.max(0,offset-20);getPeople();form.scrollIntoView()};
 $('next').onclick=()=>{offset+=20;getPeople();form.scrollIntoView()};
-async function fetchDirectory(){
+async function fetchDirectory(includePeople=true){
  const {data,error}=await c.rpc('cc_studio_directory',{p_search:$('search').value.trim(),p_role:$('kind').value,
-  p_state:$('state').value,p_grade:$('filter-grade').value,p_offset:offset});
+  p_state:$('state').value,p_grade:$('filter-grade').value,p_offset:offset,p_people:includePeople});
  if(error||!Array.isArray(data?.people))throw error||Error();
  return data;
 }
@@ -432,6 +439,7 @@ async function loadAgenda(){
  try{
   const both=await Promise.all(['cc_weekly_schedule','cc_lesson_schedule'].map(fn=>c.rpc(fn)));
   if(token!==agendaTicket)return;
+  if(both.some(x=>accessLost(x.error)))return;
   if(both.some(x=>x.error||!Array.isArray(x.data)))throw Error();
   events=both.flatMap(({data},i)=>data.map(({grade,topic,starts,minutes,meet,eligible})=>({
    kind:i?'Private':'Weekly',day:indiaDate(starts),grade,topic,starts,minutes,meet,eligible:eligible!==false
@@ -461,8 +469,9 @@ async function loadReport(){
  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)||month>today().slice(0,7)){target.textContent='Choose the current month or an earlier month.';return}
  target.textContent='…';
  try{
-  const {data,error}=await c.rpc('cc_studio_report',{p_month:month+'-01',p_offset:view==='payments'?payOffset:0});
+  const {data,error}=await c.rpc('cc_studio_report',{p_month:month+'-01',p_offset:view==='payments'?payOffset:0,p_receipts:view==='payments'});
   if(token!==reportTicket)return;
+  if(accessLost(error))return;
   if(error||!data?.trends?.length)throw Error();
   const summary=data.trends[data.trends.length-1];
   if(view==='overview'){target.textContent=money(summary.gross);return}
@@ -483,16 +492,33 @@ $('period').onchange=()=>{payOffset=0;loadReport()};
 $('pay-next').onclick=()=>{payOffset+=20;loadReport()};
 $('pay-prev').onclick=()=>{payOffset=Math.max(0,payOffset-20);loadReport()};
 async function loadAttendance(){
- const token=++attendanceTicket,target=$('attendance');target.textContent='Loading…';
+ const token=++attendanceTicket,target=$('attendance'),teachers=$('by-teacher');
+ teachers.replaceChildren();target.textContent='Loading…';
  try{
   const {data,error}=await c.rpc('cc_class_history');
-  if(token!==attendanceTicket)return;
+  if(token!==attendanceTicket||accessLost(error))return;
   if(error||!Array.isArray(data))throw Error();
   const since=new Date(today().slice(0,7)+'-01T00:00:00Z');since.setUTCMonth(since.getUTCMonth()-5);
   const recent=data.filter(x=>indiaDate(x.starts)>=since.toISOString().slice(0,10));
   target.replaceChildren(...Object.entries(outcomes).map(([k,v])=>line(v,recent.filter(x=>x.outcome===k).length)));
-  const scores=recent.filter(x=>x.rating);
-  target.append(line('Average feedback',scores.length?(scores.reduce((s,x)=>s+x.rating,0)/scores.length).toFixed(1)+'/5':'No ratings'));
+  const feedbackFor=list=>{
+   const scores=list.filter(x=>x.rating);
+   return scores.length?(scores.reduce((s,x)=>s+Number(x.rating),0)/scores.length).toFixed(1)+'/5 ('+scores.length+')':'No ratings';
+  };
+  target.append(line('Average feedback',feedbackFor(recent)));
+  const grouped=new Map();
+  for(const x of recent){
+   if(!x.teacher_email)continue;
+   if(!grouped.has(x.teacher_email))grouped.set(x.teacher_email,[]);
+   grouped.get(x.teacher_email).push(x);
+  }
+  if(!grouped.size)teachers.textContent='No recent teacher records.';
+  for(const [email,list] of grouped){
+   const count=key=>list.filter(x=>x.outcome===key).length;
+   const row=el('article','','member-row');
+   row.append(el('strong',email),el('p',count('completed')+' completed · '+count('incomplete')+' incomplete · '+count('absent')+' absent · '+count('pending')+' pending'),el('small','Feedback · '+feedbackFor(list)));
+   teachers.append(row);
+  }
  }catch{if(token===attendanceTicket)target.textContent='Attendance unavailable.'}
 }
 $('dismiss').onclick=resetPayment;
@@ -509,8 +535,12 @@ $('confirm-form').onsubmit=async e=>{
   if(n!==rev)return;
   if(error)throw error;
   resetPayment();await load(true);
+  if(n+1===rev&&ready&&view==='members'){
+   $('verified-note').textContent='Payment recorded and membership updated.';
+   $('verified-note').hidden=false;
+  }
  }catch(err){
-  if(n===rev){
+  if(n===rev&&!accessLost(err)){
    $('payment-error').textContent=err.code==='23505'?'Already recorded. No extra access granted.':'Could not confirm. Check payment history and refresh before retrying.';
    if(err.code!=='23505')request=null;
   }
@@ -529,7 +559,7 @@ async function load(preserve=false){
   if(n!==rev)return;
   if(e||!s.session){status.textContent='Sign in with an administrator account.';return}
   // The directory RPC checks the verified administrator role before returning any data.
-  const result=await fetchDirectory();
+  const result=await fetchDirectory((aliases[routeName()]||routeName())==='members');
   if(n!==rev)return;
   const [list,available]=await Promise.all([c.rpc('cc_study_classes'),c.rpc('cc_subject_catalog')]);
   if(n!==rev)return;
@@ -537,7 +567,7 @@ async function load(preserve=false){
   classes=list.data;
   if(!available.error&&Array.isArray(available.data))catalog=available.data;
   directory=result;showCounts();
-  $('today').textContent=formatDay(today(),{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · IST';
+  $('today').textContent=formatDay(today(),{weekday:'short',day:'numeric',month:'short',year:'numeric'})+' · IST';
   status.textContent=catalog.length?'':'Subject list unavailable. Student payment confirmation is paused.';
   ready=true;document.body.classList.add('ready');$('studio').hidden=false;
   navigate(true);
