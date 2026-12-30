@@ -49,6 +49,8 @@ jobs:
           node tests/phase26-ai-browser.cjs || failed=1
           node tests/phase27-assessment-browser.cjs || failed=1
           node tests/phase28-lab-browser.cjs || failed=1
+          node --test tests/phase29-resources.test.cjs || failed=1
+          node tests/phase29-resources-browser.cjs || failed=1
           exit "$failed"
       - uses: actions/upload-artifact@v6
         if: always()
