@@ -1,4 +1,4 @@
-name: CompChemie isolated Supabase validation
+name: CompChemie classroom release rehearsal
 on:
   push:
     branches: ['qa/supabase-2-8-57bd94f']
@@ -30,11 +30,8 @@ jobs:
           for cmd in init start status; do "$cli" "$cmd" --help >/dev/null; done
           "$cli" functions serve --help >/dev/null
           "$cli" init
-          cp -r "$root/supabase/functions" supabase/
-          printf '%s\n' OPENAI_API_KEY=invalid-synthetic-test-key CC_AI_GLOBAL_DAILY_LIMIT=0 > "$RUNNER_TEMP/local.env"
-          "$cli" start -x studio,logflare,vector,imgproxy,postgres-meta,supavisor,realtime,inbucket > "$RUNNER_TEMP/start.log" 2>&1 || { grep -Ei 'failed|error|unhealthy|unknown' "$RUNNER_TEMP/start.log" | tail -6 |cut -c1-130;exit 1; }
+          "$cli" start -x studio,logflare,vector,imgproxy,postgres-meta,supavisor,realtime,inbucket,edge-runtime > "$RUNNER_TEMP/start.log" 2>&1 || { grep -Ei 'failed|error|unhealthy|unknown' "$RUNNER_TEMP/start.log" | tail -6 |cut -c1-130;exit 1; }
           "$cli" status -o json > "$RUNNER_TEMP/local.json"
-          "$cli" functions serve chemistry-ai --env-file "$RUNNER_TEMP/local.env" > "$RUNNER_TEMP/serve.log" 2>&1 &
           cd "$root"
           export PGPASSWORD=postgres
           psql -qX -h 127.0.0.1 -p 54322 -U postgres -d postgres -v ON_ERROR_STOP=1 -f tests/staging-local-bootstrap.sql -f supabase/classroom-phase2.5.sql > /dev/null
@@ -43,7 +40,7 @@ jobs:
           import fs from 'node:fs';
           import crypto from 'node:crypto';
           import {execFileSync} from 'node:child_process';
-          import {smoke} from './tests/staging-local-smoke.mjs';
+          import assert from 'node:assert/strict';
           const config=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/local.json','utf8'));
           const base='http://127.0.0.1:54321',key=config.SERVICE_ROLE_KEY,pw=crypto.randomUUID()+'X#15';
           if(!key||!config.ANON_KEY||config.API_URL!==base)throw Error('Local-only CLI settings required');
@@ -55,5 +52,35 @@ jobs:
           for(const f of ['worksheet-engine.html','classes/10/worksheet-engine.html'])await post('/storage/v1/object/cc-protected-content/'+f,'<p>synthetic</p>','text/html');
           execFileSync('psql',['-qX','-h','127.0.0.1','-p','54322','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-f','tests/staging-local-seed.sql','-c',"NOTIFY pgrst, 'reload schema'"]);
           await new Promise(r=>setTimeout(r,3000));
-          await smoke({CC_STAGING_URL:base,CC_STAGING_ACK:'synthetic-local-ai-disabled',CC_STAGING_ANON_KEY:config.ANON_KEY,CC_STAGING_PASSWORD:pw});
+          const actors={};
+          for(const name of ['teacher','member','outsider','denied','admin']){
+            const res=await fetch(base+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'content-type':'application/json',apikey:config.ANON_KEY},body:JSON.stringify({email:'cc-phase17-'+name+'@example.invalid',password:pw})});
+            assert.equal(res.status,200);
+            const {user,access_token}=await res.json();
+            actors[name]={id:user.id,token:access_token};
+          }
+          const call=async (name,path,body,status=200)=>{
+            const r=await fetch(base+'/rest/v1/'+path,{method:body?'POST':'GET',redirect:'error',headers:{'content-type':'application/json',apikey:config.ANON_KEY,authorization:'Bearer '+actors[name].token},body:body&&JSON.stringify(body)});
+            if(r.status!==status)throw Error(path.split('?')[0]+': expected '+status+' received '+r.status);
+            return status===200?r.json():null;
+          };
+          const cid='74000000-0000-4000-8000-000000000001',sid=actors.member.id,day=new Date(Date.now()-86400000).toISOString().slice(0,10);
+          const attendance={cid,sid,day,mark:'present'};
+          await call('teacher','rpc/cc_record_attendance',attendance,204);
+          await call('outsider','rpc/cc_record_attendance',attendance,403);
+          assert.equal((await call('member','cc_class_attendance?select=status'))[0].status,'present');
+          assert.equal((await call('outsider','cc_class_attendance?select=status')).length,0);
+          console.log('PASS teacher attendance, own student view, unrelated account denied');
+          for(const [title,opens_at] of [['Scheduled',new Date(Date.now()+3600000).toISOString()],['Released',null]]){
+            await call('teacher','cc_assignments',{class_id:cid,title,instructions:'Test exercise',due_at:new Date(Date.now()+86400000).toISOString(),opens_at,max_marks:10},201);
+          }
+          assert.equal((await call('teacher','cc_assignments?select=title')).length,2);
+          const rows=await call('member','cc_assignments?select=title');
+          assert.equal(rows.length,1);assert.equal(rows[0].title,'Released');
+          const feed=await call('member','rpc/cc_notification_feed',{});
+          assert.ok(feed.some(r=>r.title==='Released')&&!feed.some(r=>r.title==='Scheduled'));
+          console.log('PASS scheduled assignment and private notification filtering');
+          await call('admin','rpc/cc_revoke_paid',{p_user:sid},204);
+          for(const t of ['cc_assignments','cc_classrooms','cc_class_attendance'])assert.equal((await call('member',t+'?select=*')).length,0);
+          console.log('PASS access revocation on an existing session');
           JS
