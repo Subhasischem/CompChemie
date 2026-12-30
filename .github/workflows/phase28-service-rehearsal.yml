@@ -1,0 +1,59 @@
+name: CompChemie isolated Supabase validation
+on:
+  push:
+    branches: ['qa/supabase-2-8-57bd94f']
+permissions:
+  contents: read
+jobs:
+  disposable:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: 57bd94f4ab459d84821798a35d3a2b83685b6a37
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Start disposable local Supabase with synthetic credentials only
+        run: |
+          set -euo pipefail
+          root="$GITHUB_WORKSPACE"
+          mkdir -p "$RUNNER_TEMP/isolated"
+          cd "$RUNNER_TEMP/isolated"
+          npm install --no-save --no-fund --no-audit supabase@2.76.8
+          cli="$PWD/node_modules/.bin/supabase"
+          "$cli" --version
+          "$cli" --help >/dev/null
+          for cmd in init start status; do "$cli" "$cmd" --help >/dev/null; done
+          "$cli" functions serve --help >/dev/null
+          "$cli" init
+          cp -r "$root/supabase/functions" supabase/
+          printf '%s\n' OPENAI_API_KEY=invalid-synthetic-test-key CC_AI_GLOBAL_DAILY_LIMIT=0 > "$RUNNER_TEMP/local.env"
+          "$cli" start -x studio,logflare,vector,imgproxy,postgres-meta,supavisor,realtime,inbucket > "$RUNNER_TEMP/start.log" 2>&1 || { grep -Ei 'failed|error|unhealthy|unknown' "$RUNNER_TEMP/start.log" | tail -6 |cut -c1-130;exit 1; }
+          "$cli" status -o json > "$RUNNER_TEMP/local.json"
+          "$cli" functions serve chemistry-ai --env-file "$RUNNER_TEMP/local.env" > "$RUNNER_TEMP/serve.log" 2>&1 &
+          cd "$root"
+          export PGPASSWORD=postgres
+          psql -qX -h 127.0.0.1 -p 54322 -U postgres -d postgres -v ON_ERROR_STOP=1 -f tests/staging-local-bootstrap.sql -f supabase/classroom-phase2.5.sql > /dev/null
+          echo "PASS isolated migrations"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import crypto from 'node:crypto';
+          import {execFileSync} from 'node:child_process';
+          import {smoke} from './tests/staging-local-smoke.mjs';
+          const config=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/local.json','utf8'));
+          const base='http://127.0.0.1:54321',key=config.SERVICE_ROLE_KEY,pw=crypto.randomUUID()+'X#15';
+          if(!key||!config.ANON_KEY||config.API_URL!==base)throw Error('Local-only CLI settings required');
+          const post=async(path,body,type='application/json')=>{
+            const r=await fetch(base+path,{method:'POST',redirect:'error',headers:{'content-type':type,apikey:key,authorization:'Bearer '+key},body});
+            if(!r.ok)throw Error('Synthetic setup failed '+path+' '+r.status);
+          };
+          for(const n of ['teacher','member','outsider','revision','denied','admin'])await post('/auth/v1/admin/users',JSON.stringify({email:'cc-phase17-'+n+'@example.invalid',password:pw,email_confirm:true}));
+          for(const f of ['worksheet-engine.html','classes/10/worksheet-engine.html'])await post('/storage/v1/object/cc-protected-content/'+f,'<p>synthetic</p>','text/html');
+          execFileSync('psql',['-qX','-h','127.0.0.1','-p','54322','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-f','tests/staging-local-seed.sql','-c',"NOTIFY pgrst, 'reload schema'"]);
+          await new Promise(r=>setTimeout(r,3000));
+          await smoke({CC_STAGING_URL:base,CC_STAGING_ACK:'synthetic-local-ai-disabled',CC_STAGING_ANON_KEY:config.ANON_KEY,CC_STAGING_PASSWORD:pw});
+          JS
