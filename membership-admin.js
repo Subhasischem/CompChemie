@@ -313,7 +313,7 @@ function clearStudio(){
  resetPayment();$('period').value='';
  for(const id of panels)$(id).open=false;
  for(const id of [...metrics,'next-events','income','mix','month','dates','agenda-title','agenda','receipts','gross','trend','attendance','by-teacher','verified-note','result-count'])$(id).replaceChildren();
- $('view-title').textContent='Admin Studio';
+ $('view-title').textContent='Admin Studio';$('today').textContent='';
 }
 function setFilters(route){
  form.reset();offset=0;

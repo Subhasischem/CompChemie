@@ -40,6 +40,7 @@ async function landing(){
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow '+width);
     if([390,1440].includes(width))await p.screenshot({path:'qa-output/landing-'+width+'.png',fullPage:true});
   }
+  assert.deepEqual(await p.locator('.student-prices article p:first-of-type').allInnerTexts(),['₹99 per month','₹999 per year','₹999 per month']);
   await p.setViewportSize({width:390,height:844});
   await p.locator('#later').click();
   assert.equal(await p.locator('#compound').innerText(),'Water');
@@ -64,6 +65,23 @@ async function landing(){
   assert.match(await p.innerText('#signup-help'),/Teachers of all subjects are welcome/);
   assert.match(await p.innerText('#signup-help'),/more than one subject/);
   assert.equal(await p.getAttribute('#portals [aria-current]','href'),'./account.html?mode=register&role=teacher');
+  async function checkForm(role){
+   assert.equal(await p.locator('.cc-bottom,.cc-module-menu-button').count(),0);
+   for(const width of [320,390,768,1280]){
+    await p.setViewportSize({width,height:844});
+    const bounds=await p.evaluate(()=>{
+     const rect=sel=>document.querySelector(sel).getBoundingClientRect();
+     const title=rect('#portal-title'),art=rect('.book-art');
+     return {fits:document.documentElement.scrollWidth<=innerWidth+1,
+      separate:title.right<=art.left+1||title.bottom<=art.top+1,
+      fullWidth:Math.abs(rect('#submit-account').width-rect('#email').width)<2};
+    });
+    assert.deepEqual(bounds,{fits:true,separate:true,fullWidth:true},role+' registration '+width);
+    if(width!==768)await p.screenshot({path:'qa-output/'+role+'-registration-'+width+'.png',fullPage:true});
+   }
+   await p.setViewportSize({width:390,height:844});
+  }
+  await checkForm('teacher');
   await p.screenshot({path:'qa-output/phase210-registration.png'});
   await p.goBack();
   await p.click('#role-student');
@@ -71,6 +89,7 @@ async function landing(){
   await p.waitForURL('**/account.html?mode=register');
   assert.equal(await p.locator('#payment').isVisible(),false);
   assert.match(await p.locator('#signup-help').innerText(),/₹99 per month/);
+  await checkForm('student');
   await p.locator('#email').fill('synthetic@example.invalid');
   await p.locator('#password').fill('ExampleOnly');
   await p.check('#show-password');
@@ -145,6 +164,15 @@ async function landing(){
   await p.locator('#password').press('Enter');
   await p.getByText('Synthetic login').waitFor();
   assert.deepEqual(await p.evaluate(()=>window.calls),['login']);
+  await p.goto(base+'membership-admin.html');
+  await p.getByText('Sign in with an administrator account.').waitFor();
+  await p.screenshot({path:'qa-output/studio-sign-in.png'});
+  await p.click('.admin-login');
+  await p.waitForURL('**/account.html?return=admin');
+  assert.equal(await p.innerText('#auth-heading'),'Admin sign in');
+  assert.equal(await p.isVisible('#portals'),false);
+  assert.equal(await p.isVisible('#admin-links'),false);
+  console.log('PASS Studio sign-in, responsive role forms and three billing periods');
   for(state of ['pending','expired','active','admin','teacher']){
     await p.goto(base+'membership.html?next=lab.html');
     await p.waitForFunction(()=>!document.getElementById('member-status').textContent.startsWith('Checking'));
@@ -330,7 +358,7 @@ async function weekly(){
  if(fn==='cc_cancel_lesson'){window.cancelled=args.p_id;return {data:null}}
  if(fn==='cc_lesson_schedule')return {data:window.cancelled?[]:[{id:'slot',topic:'Atoms',grade:10,starts:'2030-02-01T12:00:00Z',minutes:60,eligible:true,teacher_label:'Chemistry',student_label:'Learner',meet:'https://meet.google.com/abc-defg-hij'}]};
  if(fn==='cc_set_whatsapp')window.saved=args;
- if(fn==='cc_account_portal')return {data:location.hash==='#teacher'?'teacher':'student'};
+ if(fn==='cc_account_portal')return {data:window.studioRole||(location.hash==='#teacher'?'teacher':'student')};
  if(fn==='cc_teacher_apply_cv')window.form=args;
  if(fn==='cc_teacher_application')return {data:window.form?{grades:[10],devices:['Laptop'],expertise:window.form.p_expertise,boards:'CBSE',calling:'919000000001',whatsapp:'919000000001',reviewed_at:window.reviewed}:null};
  if(fn==='cc_paid_track'&&location.hash==='#teacher')return {data:null};
@@ -396,7 +424,13 @@ async function weekly(){
  assert.equal(teacherUri.searchParams.get('tn'),'CompChemie Teacher annual');
  await p.click('#edit-teacher');assert.equal(await p.getAttribute('#upi-link','href'),null);
  console.log('PASS teacher application, equipment, phone copy, review and payment');
- await p.goto('http://localhost:8765/membership-admin.html');
+ await p.goto('http://localhost:8765/account.html?return=admin');
+ await p.getByText(/Administrator access required/).waitFor();
+ assert.equal(await p.isVisible('#profile'),false);
+ assert.equal(await p.getAttribute('#account-back','href'),'./account.html');
+ await p.evaluate(()=>{window.studioRole='admin';window.eventFn('SIGNED_IN',{user:{id:'test'}})});
+ await p.waitForURL('**/membership-admin.html');
+ console.log('PASS Admin Studio return checks server role and uses a fixed destination');
  await p.locator('#next-events .event').waitFor();
  assert.equal(await p.innerText('#income'),'₹999');
  assert.equal(await p.evaluate(()=>window.lastReport.p_receipts),false);

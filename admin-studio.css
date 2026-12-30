@@ -115,3 +115,24 @@ meter{width:100%;display:block;accent-color:var(--teal)}
  #trend td[data-label]:before{display:block;content:attr(data-label);font-size:12px;color:#456363}
 }
 @media(max-width:370px){header span{display:none}.metrics a{padding:10px}.month h2{font-size:16px}}
+
+/* Reuse the public Studio palette and wordmark. */
+:root{--ink:#08272b;--mint:#82efc5;--teal:#086758;background:#f6f8f4;color:var(--ink)}
+header .studio-atom{color:var(--mint);flex:none}
+header a:last-child{border:1px solid #ffffff55;border-radius:24px;padding:10px 18px}
+#view-title{font:400 clamp(33px,4vw,48px)/1.08 Georgia,serif;letter-spacing:-.04em}
+body.ready .admin-welcome,body.ready .admin-lock{display:none}
+body:not(.ready) main{padding:clamp(32px,9vh,100px) 15px}
+body:not(.ready) .admin-intro{max-width:452px;margin:auto;display:flex;flex-direction:column;position:relative;
+ border-radius:24px;background:white;border:1px solid var(--line);box-shadow:0 18px 54px #08272b10;text-align:center}
+body:not(.ready) .heading{justify-content:center;background:radial-gradient(ellipse at 84% 64%,#16564e,transparent 72%),var(--ink);color:white;border-radius:23px 23px 0 0;padding:28px 14px}
+body:not(.ready) #today{display:none}
+.admin-lock{display:block;margin:0 auto 14px;color:var(--mint)}
+body:not(.ready) #status{margin:26px 24px 16px;font-size:16px}
+body:not(.ready) #refresh{position:absolute;right:10px;top:10px;color:#d4fff3;background:transparent;border:0;font-size:14px}
+body:not(.ready) #refresh:focus-visible{outline-color:#ffcf79}
+.admin-welcome{display:grid;gap:10px;padding:0 24px 18px}
+.admin-welcome a{padding:12px;min-height:46px}
+.admin-login{background:var(--teal);color:white;border-radius:12px}
+.admin-login span{margin-left:8px}
+@media(max-width:370px){header a:last-child{padding:10px 12px}}

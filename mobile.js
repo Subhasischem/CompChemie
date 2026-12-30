@@ -57,5 +57,6 @@ function accessibility(){const main=document.querySelector('main');if(main)main.
 const skip=document.querySelector('.cc-skip');if(skip&&main)skip.addEventListener('click',()=>main.focus({preventScroll:true}));
 for(const t of document.querySelectorAll('main table')){if(t.closest('.paper,.cc-report-paper,.lab-scroll,.cc-table-scroll'))continue;const p=el('div',null,'cc-table-scroll');p.tabIndex=0;p.setAttribute('role','region');p.setAttribute('aria-label','Scrollable table');t.before(p);p.append(t)}
 }
-function init(){if(!document.body.classList.contains('cc-app'))return;navigation();menu();accessibility()}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+function init(){if(!document.body.classList.contains('cc-app'))return;if(document.body.dataset.module!=='account'){navigation();menu()}
+ accessibility()}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();

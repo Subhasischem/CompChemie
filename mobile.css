@@ -2,7 +2,7 @@
 @media screen {
 html{scroll-padding-bottom:calc(var(--cc-nav-space,0px) + 12px)}
 body.cc-app{max-width:100%;min-width:0}
-.cc-app main,.cc-app main>section,.cc-app .panel,.cc-app #workspace,.cc-app #classBody,.cc-app .cc-class-item,.cc-app .exam-body>*{min-width:0;max-width:100%}
+.cc-app main>section,.cc-app .panel,.cc-app #workspace,.cc-app #classBody,.cc-app .cc-class-item,.cc-app .exam-body>*{min-width:0;max-width:100%}
 .cc-app :is(.grid,.fields,.two,.row,.actions,.exam-actions,.off-actions,.ai-actions)>*{min-width:0;max-width:100%}
 .cc-app :is(.row,.actions,.exam-actions,.off-actions,.ai-actions){flex-wrap:wrap}
 .cc-app :is(#opts,.options){grid-template-columns:repeat(auto-fit,minmax(min(44px,100%),1fr))}
@@ -124,3 +124,94 @@ body.cc-app{max-width:100%;min-width:0}
 
 .cc-app .cc-brand .studio-atom {color:#89efcc;flex:none}
 @media(max-width:660px){.cc-app .cc-brand .studio-atom {width:30px;height:30px}}
+
+/* Studio typography and colour. Print, lesson figures and question images keep their own layout. */
+@media screen {
+ .cc-app .cc-header{background:#08272b;border-bottom:1px solid #ffffff24;box-shadow:none}
+ .cc-app .cc-header-inner{padding-block:16px}
+ .cc-app .cc-header .cc-theme,.cc-app .cc-header .cc-module-menu-button{border-radius:24px;min-height:44px}
+ .cc-app .cc-hero,.cc-app .hero{background:radial-gradient(ellipse at 90% 50%,#15564e,transparent 65%),#08272b;box-shadow:none}
+ .cc-app .cc-hero h1,.cc-app .cc-page-title h1,.cc-app .hero h1,.cc-app .account-intro h1{
+   font:400 clamp(32px,4.5vw,52px)/1.06 Georgia,"Times New Roman",serif;letter-spacing:-.04em;overflow-wrap:anywhere
+ }
+ .cc-app .cc-page-title h1{font-size:clamp(28px,4vw,42px)}
+ .cc-app .cc-page-title{max-width:1180px;padding-top:10px}
+ .cc-app .cc-hero .cc-eyebrow{color:#82efc5;letter-spacing:.12em}
+ .cc-app .cc-hero p{color:#ddf2ed;font-size:16px}
+ .cc-app .cc-hero-action{background:#82efc5;color:#08272b;border-color:#82efc5}
+ .cc-app .cc-hero :focus-visible,.cc-app .account-intro :focus-visible{outline-color:#ffcf79;box-shadow:none}
+ .cc-app .cc-course{border-radius:18px}
+ .cc-app .cc-course-icon{border-radius:50%}
+ .cc-app .cc-course-body p{font-size:14px;line-height:1.45}
+ .cc-app .cc-bottom a[aria-current]{background:var(--cc-select);color:var(--cc-accent)!important}
+ .cc-app .cc-hub-grid>div{border:1px solid var(--cc-line)}
+ .cc-app .cc-hub-grid strong,.cc-app .cc-local-grid strong{font-variant-numeric:tabular-nums;color:var(--cc-accent)}
+ .cc-app .cc-mobile-menu{border-radius:20px}
+ .cc-app .cc-menu-group h3{color:var(--cc-accent)}
+ .cc-app[data-module=account] main{padding:clamp(16px,4vw,48px) 16px 36px;max-width:1040px;overflow-wrap:anywhere}
+ .cc-app[data-module=account] main>section,.cc-app[data-module=account] .cc-footnote,
+ .cc-app[data-module=account] .cc-traffic-privacy,.cc-app #admin-links{max-width:760px;margin:18px auto}
+ .cc-app .account-frame{margin:auto;max-width:760px}
+ .cc-app .account-body{min-width:0}
+ .cc-app .account-intro{background:radial-gradient(ellipse at 85% 70%,#16564e,transparent 75%),#08272b;color:#fff;border-radius:20px;padding:26px}
+ .cc-app .account-intro h1{margin:12px 0 0}
+ .cc-app #portal-title em{color:#82efc5}
+ .cc-app #account-back{color:#a2f2d7;font-weight:600;font-size:14px;text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+ .cc-app #account-back:hover{text-decoration:underline}
+ .cc-app .book-art,.cc-app #account-message{display:none}
+ .cc-app.account-entry .account-frame{display:grid;grid-template-columns: minmax(0,.92fr) minmax(0,1.08fr);max-width:none;
+    background:var(--cc-card);border-radius:24px;box-shadow:0 14px 42px #062a2810;border:1px solid var(--cc-line)}
+ .cc-app.account-entry .account-intro{display:flex;flex-direction:column;align-items:flex-start;padding:clamp(26px,3vw,42px);border-radius:23px 0 0 23px}
+ .cc-app.account-entry .account-intro h1{margin:clamp(26px,5vw,62px) 0 14px}
+ .cc-app.account-entry #account-message{display:block;color:#d6eee7;font-size:17px;max-width:32ch;margin:0 0 20px}
+ .cc-app.account-entry .book-art{display:block;width:100%;max-width:356px;height:auto;margin:auto;align-self:center}
+ .cc-app.account-entry .account-body{padding:clamp(22px,3.5vw,42px)}
+ .cc-app #portals{background:var(--cc-soft);gap:5px}
+ .cc-app #portals [aria-current=page]{background:var(--cc-accent);color:var(--cc-on)}
+ .cc-app[data-module=account] #status{font-size:14px;color:var(--cc-muted);margin-block:14px;line-height:1.5}
+ .cc-app[data-module=account]:not(.account-entry) #status{max-width:none}
+ .cc-app #auth-heading{margin-bottom:12px;font-size:clamp(21px,2.5vw,26px)}
+ .cc-app #signup-help{font-size:14px;color:var(--cc-muted);line-height:1.55;margin:0}
+ .cc-app #signup-path{gap:0;margin:18px 0}
+ .cc-app #signup-path li{position:relative;isolation:isolate;font-weight:600;font-size:13px}
+ .cc-app #signup-path li:not(:last-child)::after{content:"";position:absolute;top:12px;left:calc(50% + 18px);width:calc(100% - 36px);height:2px;background:var(--cc-line);z-index:-1}
+ .cc-app #login label:not(.show-password),.cc-app #profileform label,.cc-app #course-choice label,
+ .cc-app .application-page>label{display:block;margin:14px 0 5px;font-size:14px}
+ .cc-app #login p:last-child{margin-bottom:0}
+ .cc-app #login-fields>p:last-child{margin-top:4px}
+ .cc-app #login .show-password{font-size:14px;margin-top:4px}
+ .cc-app #auth button{width:100%;min-height:48px;font-size:16px}
+ .cc-app #auth #reset{margin-top:9px;font-size:14px}
+ .cc-app #switch-account{display:flex;align-items:center;justify-content:center;min-height:44px;text-align:center;font-weight:650;font-size:14px}
+ .cc-app #payment{background:var(--cc-soft);color:var(--cc-ink)}
+ .cc-app #payment p{font-size:14px;text-align:left}
+ .cc-app #payment #upi-details p{text-align:center}
+ .cc-app #upi-link[href]{display:inline-block;padding:12px 20px;background:var(--cc-accent);color:var(--cc-on);border-radius:12px;text-decoration:none;font-weight:700}
+ .cc-app #payment strong{color:var(--cc-accent)}
+ .cc-app #course-choice,.cc-app #teacher-form{text-align:left}
+ .cc-app #payment-help,.cc-app #application-state{font-weight:600}
+ .cc-app #upi-qr{max-width:100%;height:auto}
+ .cc-app #profile details,.cc-app #profileform{border-top:1px solid var(--cc-line);padding:10px 0}
+ .cc-app #profile summary{color:var(--cc-accent);cursor:pointer}
+ .cc-app #identity{color:var(--cc-muted)}
+ .cc-app #admin-links{display:flex;gap:18px;flex-wrap:wrap;font-weight:650}
+ .cc-app #admin-links a{padding:12px 0}
+ .cc-app #logout{color:var(--cc-bad);border-color:currentColor;background:transparent}
+ .cc-app[data-module=account] .cc-footnote{font-size:13px;line-height:1.55;color:var(--cc-muted)}
+ @media(max-width:760px){
+  .cc-app[data-module=account] main{padding:14px 12px 24px}
+  .cc-app.account-entry .account-frame{display:block;max-width:530px;border-radius:18px}
+  .cc-app .account-intro,.cc-app.account-entry .account-intro{display:block;padding:6px 18px 19px;position:relative}
+  .cc-app.account-entry .account-intro{border-radius:17px 17px 0 0;display:grid;grid-template-columns:minmax(0,1fr) 24%;column-gap:8px}
+  .cc-app.account-entry #account-back{grid-column:1}
+  .cc-app.account-entry .account-intro h1{grid-column:1;min-width:0;font-size:clamp(25px,7.6vw,32px)}
+  .cc-app.account-entry .book-art{width:100%;max-width:116px;grid-column:2;grid-row:1 / span 2;margin:8px 0 0 auto}
+  .cc-app.account-entry .account-intro h1,.cc-app .account-intro h1{font-size:32px;margin:0}
+  .cc-app.account-entry #account-message{display:none}
+  .cc-app.account-entry .account-body{padding:16px}
+  .cc-app #signup-path li{font-size:12px}
+  .cc-app #signup-path{margin:14px 0}
+  .cc-app #auth #submit-account{min-height:48px}
+  .cc-app .cc-header-inner{padding-block:11px}
+ }
+}
