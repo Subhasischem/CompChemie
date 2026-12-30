@@ -39,15 +39,17 @@ jobs:
           node tests/traffic-admin-browser.cjs
           node tests/access-gate-browser.cjs
           node tests/private-bank-browser.cjs
-          node tests/phase21-mobile-ux.cjs
-          node tests/phase22-accessibility.cjs
-          node tests/phase23-performance.cjs
-          node --test tests/phase24-progress-unit.cjs
-          node tests/phase24-progress-browser.cjs
-          node tests/phase25-classroom-browser.cjs
-          node tests/phase26-ai-browser.cjs
-          node tests/phase27-assessment-browser.cjs
-          node tests/phase28-lab-browser.cjs
+          failed=0
+          node tests/phase21-mobile-ux.cjs || failed=1
+          node tests/phase22-accessibility.cjs || failed=1
+          node tests/phase23-performance.cjs || failed=1
+          node --test tests/phase24-progress-unit.cjs || failed=1
+          node tests/phase24-progress-browser.cjs || failed=1
+          node tests/phase25-classroom-browser.cjs || failed=1
+          node tests/phase26-ai-browser.cjs || failed=1
+          node tests/phase27-assessment-browser.cjs || failed=1
+          node tests/phase28-lab-browser.cjs || failed=1
+          exit "$failed"
       - uses: actions/upload-artifact@v6
         if: always()
         with:

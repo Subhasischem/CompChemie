@@ -6,7 +6,7 @@ const session="{user:{id:'qa-admin'},access_token:'qa-fake-token'}";
 const mock="window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:"+session+"}}),onAuthStateChange(){}},rpc:async name=>({data:name==='cc_visible_notices'?[]:'admin'})})};";
 const svg='<svg xmlns="http://www.w3.org/2000/svg" width="640" height="240"><rect width="640" height="240" fill="white"/><text x="30" y="80" font-size="24">Synthetic QA question</text></svg>';
 const asset='data:image/svg+xml;base64,'+Buffer.from(svg).toString('base64');
-const bank={records:[1,2].map(no=>({id:'QA-'+no,no,exam:'NEET',year:2026,chapter:'QA chemistry',kind:'single',layout:'isolated',answer_spec:['A'],assets:['qa']})),assets:{qa:asset}};
+const bank={records:[1,2].map(no=>({id:'QA-'+no,no,exam:'NEET',year:2026,chapter:'QA chemistry',kind:'single',layout:'isolated',answer_spec:['A'],assets:['qa'+no]})),assets:{qa1:asset,qa2:asset}};
 function luminance(rgb){const v=rgb.match(/\d+/g).slice(0,3).map(Number).map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2]}
 function contrast(a,b){const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
 async function focused(locator){await locator.page().waitForFunction(e=>document.activeElement===e,await locator.elementHandle());}

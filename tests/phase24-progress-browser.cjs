@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const base='http://localhost:8765/';
 const mock=`window.qaCallbacks=[];window.qaUser=sessionStorage.getItem('qa-user')||'A';window.qaSwitch=id=>{window.qaUser=id;sessionStorage.setItem('qa-user',id);for(const cb of window.qaCallbacks)cb('SIGNED_IN',{user:{id},access_token:'qa-token'})};window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{user:{id:window.qaUser},access_token:'qa-token'}}}),onAuthStateChange:cb=>window.qaCallbacks.push(cb)},rpc:async name=>({data:name==='cc_visible_notices'?[]:'admin'})})};`;
 const asset='data:image/svg+xml;base64,'+Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="240"><text x="30" y="80">Synthetic chemistry question</text></svg>').toString('base64');
-const bank={records:['Equilibrium','Solutions'].map((chapter,j)=>({id:'QA-'+j,no:j+1,chapter,exam:'NEET',year:2026,kind:'single',layout:'isolated',answer_spec:['A'],assets:['qa'],pages:[1],source:'QA',method:'synthetic'})),assets:{qa:asset}};
+const bank={records:['Equilibrium','Solutions'].map((chapter,j)=>({id:'QA-'+j,no:j+1,chapter,exam:'NEET',year:2026,kind:'single',layout:'isolated',answer_spec:['A'],assets:['qa'+j],pages:[1],source:'QA',method:'synthetic'})),assets:{qa0:asset,qa1:asset}};
 (async()=>{const browser=await chromium.launch({headless:true});try{
  const c=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});await c.route('**/*',r=>{
   const u=r.request().url();
