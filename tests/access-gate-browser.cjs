@@ -27,7 +27,7 @@ async function landing(){
     signInWithPassword:async()=>{calls.push('login');return {error:{message:'Synthetic login'}}},
     resetPasswordForEmail:async()=>{calls.push('reset');return {data:{}}}
    },from:()=>({select:()=>({eq:(key,grade)=>({order:async()=>({data:Array.from({length:5},(_,i)=>({grade,unit:i+1,title:'Unit '+(i+1),notes:'Notes',example:'Example',items:Array.from({length:5},()=>['Question','Answer'])}))})})})}),
-   rpc:async name=>({data:name==="cc_my_term"?{track:access==='teacher'?'teacher':'10',seconds_left:access==='expired'?-100:access==='teacher'?700000:604800,expires_at:'2030-02-01T12:00:00Z'}:name==="cc_lesson_schedule"?[{grade:10,topic:'Atoms',starts:'2030-01-01T12:00:00Z',minutes:60,meet:'https://meet.google.com/abc-defg-hij'}]:name==="cc_class_history"?[{outcome:'completed',can_rate:access==='active'}]:name==="cc_visible_notices"?[{id:"notice1",audience:"public",title:"Exam notice",body:"Practice <b>today</b>",posted_at:"2026-12-28T04:00:00Z"}]:name==="cc_paid_track"?(access==='teacher'?'teacher':'10'):name==="cc_study_classes"?(window.courses||["7","10"]):name==="cc_open_courses"?[]:access==="teacher"?"active":access})})}`
+   rpc:async name=>({data:name==="cc_my_term"?{track:access==='teacher'?'teacher':'10',seconds_left:access==='expired'?-100:access==='teacher'?700000:604800,expires_at:'2030-02-01T12:00:00Z'}:name==="cc_lesson_schedule"?window.qaSessions||[{grade:10,topic:'Atoms',starts:'2030-01-01T12:00:00Z',minutes:60,meet:'https://meet.google.com/abc-defg-hij'}]:name==="cc_class_history"?[{outcome:'completed',can_rate:access==='active'}]:name==="cc_visible_notices"?[{id:"notice1",audience:"public",title:"Exam notice",body:"Practice <b>today</b>",posted_at:"2026-12-28T04:00:00Z"}]:name==="cc_paid_track"?(access==='teacher'?'teacher':'10'):name==="cc_study_classes"?(window.courses||["7","10"]):name==="cc_open_courses"?window.qaOpen||[]:access==="teacher"?"active":access})})}`
   }));
   await p.goto(base+'membership.html?next=lab.html');
   await p.getByText(/Verify your email and get administrator approval/).waitFor();
@@ -63,6 +63,8 @@ async function landing(){
   await p.locator('#signup-help').waitFor();
   assert.match(await p.innerText('#signup-help'),/Teachers of all subjects are welcome/);
   assert.match(await p.innerText('#signup-help'),/more than one subject/);
+  assert.equal(await p.getAttribute('#portals [aria-current]','href'),'./account.html?mode=register&role=teacher');
+  await p.screenshot({path:'qa-output/phase210-registration.png'});
   await p.goBack();
   await p.click('#role-student');
   await p.locator('#role-signup').click();
@@ -169,7 +171,27 @@ async function landing(){
     assert.equal(await p.locator('#study-lesson h3').innerText(),'Unit 2');
     assert.equal(await p.locator('#study-questions details[open]').count(),0);
   }
-  console.log('PASS role dashboards and seven-day renewal reminder');
+  state='active';
+  await p.addInitScript(()=>{
+   Date.now=()=>Date.parse('2030-01-01T17:00:00Z');
+   window.qaOpen=['10'];
+   const lesson=(topic,starts,eligible=true)=>({topic,starts:'2030-01-01T'+starts+':00Z',grade:10,minutes:30,eligible,meet:'https://example.invalid/'});
+   window.qaSessions=[lesson('Tomorrow','18:35'),lesson('Later','18:15'),lesson('Ended','14:00'),lesson('Revoked','16:55',false),lesson('Current','16:50')];
+  });
+  await p.goto(base+'membership.html');
+  await p.locator('#dash-today').waitFor();
+  assert.match(await p.innerText('#dash-next'),/Current/);
+  assert.match(await p.innerText('#dash-next'),/In progress/);
+  assert.equal(await p.locator('#dash-next a').count(),0);
+  await p.click('#dash-today summary');
+  assert.match(await p.innerText('#dash-today'),/Later/);
+  assert.doesNotMatch(await p.innerText('#dashboard'),/Ended|Tomorrow|Revoked/);
+  assert.equal(await p.isVisible('#dash-progress'),true);
+  await p.click('#dash-notes');await p.locator('#study-body').waitFor();
+  await p.evaluate(()=>window.dispatchEvent(new Event('offline')));
+  assert.equal(await p.isVisible('#dashboard'),false);
+  assert.equal(await p.textContent('#dash-today'),'');
+  console.log('PASS role dashboards, IST day boundary, link checks, offline cleanup and renewal reminder');
   assert.deepEqual(errors,[]);
   console.log('PASS: responsive landing, sample questions, molecule controls, separate signup/login, membership states');
  }finally{await browser.close()}
