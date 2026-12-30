@@ -89,5 +89,13 @@
   "worksheet-share.css",
   "worksheet-share.js",
   "worksheet.html",
-  "xtract-catalog.js"
+  "xtract-catalog.js",
+  "learning-progress.js",
+  "classroom-workflow.js",
+  "ai-learning.js",
+  "assessment-account.js",
+  "assessment-learning.js",
+  "lab-models.js",
+  "lab-equilibrium.js",
+  "lab-mechanisms.js"
 ]
