@@ -1,0 +1,65 @@
+name: Publish approved CompChemie PR 71
+on:
+  push:
+    branches: ['release/pages-f0151a9']
+    paths: ['.github/workflows/publish-approved-71.yml']
+permissions: {}
+jobs:
+  publish:
+    if: github.repository == 'Subhasischem/CompChemie' && github.actor == 'Subhasischem' && github.event.before == 'f0151a9cab1b84585324dd8dbe483e7a40e989b3' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Dispatch the existing Pages workflow for the approved release only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/Subhasischem/CompChemie/commits/main --jq '.sha')" = "f0151a9cab1b84585324dd8dbe483e7a40e989b3"
+          # The previously verified private question bank is unchanged by this interface release.
+          gh workflow run public-shell-pages.yml --repo Subhasischem/CompChemie --ref main -f confirm=true
+  verify:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions: {}
+    steps:
+      - name: Compare the public website to the approved release
+        run: |
+          set -euo pipefail
+          cat > checksums <<'SUMS'
+          387a978bc3a04e59d346168d94a623717b8875bc52ac8d6c621e361cd819b70a  account.html
+          6b268adcc95e730c2cd38457533689b4044fe406805023689e5b0db886e7863c  admin-studio.css
+          6e876cb34dac5bf1288e63e7d5cd7423187365006d5e1e22a99e8f05f4c8db59  analytics-access-20261207.html
+          e806ea0e96b43c187a3ab7574f230b748060d19cf7d0e6afb09e1f3d773cebd6  booster.css
+          f693827e80105e39e8f986fbdf10e02b1332fe89ed2754089a6b42e48b588bc0  booster.html
+          6e7c4811a96de90e28a718945f0979af9a480661150859db5f81957bb97fc71e  cloud.js
+          9268ee61234b31f40892f11af96974d1f25409545e1fcc1405a5a15b5ba67d7a  membership-admin.html
+          97c09417c99cde0585377934ece5e8f0e767a66df70584cbe3823e9ac0b1465d  membership-admin.js
+          3d59a5abf6b0e10206a2552f981ab9ee84dae38698b047e12f9ebc20002b3821  membership.css
+          4c19c52977d7afa6573169e0125e346b311cce913746572b9e2d14cd0fa34358  membership.html
+          82c90d96de4af0913a35fec008eb38e1687b7f453c9500a84631ce9ad487d09f  mobile.css
+          b1992cb69e2a4c1ccdf0f280053592796ed4f24575806c4beca09c0a72ae9f21  mobile.js
+          60479c5ece5ff8b2f46d1f1dcf685252b3264da5528ab69396ebd4cc4940118e  premium.css
+          6a6e2866681ff7906ed93a2764273273693571382973e3ef06eade932b747637  premium.js
+          8559ee81fe6db98870024b6fcad7211c6693cecc48856163ed064fed92a3d8a8  pwa-core.js
+          bc571f1799846280f9005917f4ededa3b85fb42b452d19dbf66866064a8dbc8b  releases.html
+          dadef53f541a1dcde947f06245f4b6ab1db1d871e8953c4f98b277464015057a  share.html
+          17f2d232b56b005cdce4c012e26b55e805e4d91bc13843ae918d83b3ae8b4706  shared-worksheets.html
+          17d7d52766577fc9361b3b7252712c155b0dcd2f75619d6d6a067f9c7ccb6ac9  sharing-dashboard.css
+          4dbddd9a2d0f077f329b87cdf318b2c49cd1cf2e40cf7ef49cf57adc01c1e5b2  sw.js
+          a691c144ec43ad31732950a8feb22d19b696cf8fdd11b11ff8ab9bfd55e3c644  traffic-admin.html
+          274754339f3a2fa5ac616b74d9826e6dfc99de7123995176676bbad33de9b928  worksheet-share.css
+          SUMS
+          for i in {1..20}; do
+            sleep 12
+            ok=true
+            while read -r hash file; do
+              curl -fsS --retry 1 --max-time 10 "https://subhasischem.github.io/CompChemie/$file?release=f0151a9-$i" -o "$file" || ok=false
+            done < checksums
+            if "$ok" && sha256sum -c checksums; then exit 0; fi
+          done
+          exit 1
