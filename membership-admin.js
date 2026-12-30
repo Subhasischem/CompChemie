@@ -88,7 +88,7 @@ $('meeting').onsubmit=async e=>{
  try{
   const r=await c.rpc('cc_book_weekly',{p_class:grade,p_subject:subject,p_starts:time.toISOString(),p_meet:link,p_minutes:Number($('weekly-minutes').value)});
   if(ticket!==rev)return;
-  if(r.error){notice.textContent=r.error.code==='23505'?'Already scheduled this week. Cancel the existing future session to move it.':'Unable to schedule. Refresh and check the list.';return}
+  if(r.error){notice.textContent=r.error.code==='23P01'?'This class already has a lesson at that time. Choose another time.':r.error.code==='23505'?'Already scheduled this week. Cancel the existing future session to move it.':'Unable to schedule. Refresh and check the list.';return}
   invalidate();notice.textContent='Class scheduled. Select Show recipients to prepare invitations.';listWeekly();
  }catch{if(ticket===rev)notice.textContent='Refresh the schedule before retrying.'}
  finally{button.disabled=false}

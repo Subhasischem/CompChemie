@@ -78,6 +78,11 @@ begin
  if public.cc_membership_admin() is not true then raise insufficient_privilege;end if;
  if p_starts<=now() or not isfinite(p_starts) or not exists(select from public.cc_subject_catalog() where grade=p_class and subject=p_subject)
  then raise exception 'Choose a listed class, subject and future time';end if;
+ -- A bundle member must be able to attend every subject in the same grade.
+ perform pg_advisory_xact_lock(21067,p_class::integer);
+ if exists(select from public.cc_weekly_sessions w where w.grade=p_class and w.cancelled_at is null
+  and w.starts<p_starts+make_interval(mins=>p_minutes) and p_starts<w.starts+make_interval(mins=>w.minutes))
+ then raise exception 'Another subject is already scheduled at this time' using errcode='23P01';end if;
  insert into public.cc_weekly_sessions(grade,subject,starts,minutes,meet)
  values(p_class,p_subject,p_starts,p_minutes,p_meet) returning id into slot;
  return slot;

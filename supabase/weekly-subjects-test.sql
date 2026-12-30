@@ -37,6 +37,10 @@ begin
  for candidate in select subject,row_number() over(order by subject) as pos from public.cc_subject_catalog() where grade='7' loop
   perform public.cc_book_weekly('7',candidate.subject,(first_day+make_interval(hours=>candidate.pos::integer)) at time zone 'Asia/Kolkata',45,room);
  end loop;
+ begin
+  perform public.cc_book_weekly('7','Computer',(first_day+interval '1 hour 15 minutes') at time zone 'Asia/Kolkata',30,room);
+  raise exception 'overlap';
+ exception when exclusion_violation then null;end;
  select id into slot from public.cc_weekly_sessions where grade='7' and subject='Physics';
  begin
   perform public.cc_book_weekly('7','Physics',(first_day+interval '6 days 23 hours 59 minutes') at time zone 'Asia/Kolkata',30,room);
