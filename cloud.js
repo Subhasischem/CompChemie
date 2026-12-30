@@ -3,10 +3,21 @@
 const registering=new URLSearchParams(location.search).get('mode')==='register';
 const query=new URLSearchParams(location.search);
 const teacherPage=query.get('role')==='teacher'||location.hash==='#teacher';
+// The return destination only changes presentation. The server determines access.
+const adminEntry=query.get('return')==='admin'&&!teacherPage&&!registering;
+if(teacherPage)$('account-message').textContent='Apply to teach, plan lessons and keep track of your students.';
+if(adminEntry){
+ $('account-message').textContent='Manage memberships, payment confirmations and class schedules.';
+ $('switch-account').href='./account.html';
+ $('switch-account').textContent='Student or teacher? Go to your account';
+ $('portals').hidden=true;
+}
 const portal=teacherPage?'teacher':'student';
-const label=teacherPage?'Teacher':'Student';
+const label=adminEntry?'Admin':teacherPage?'Teacher':'Student';
 const explicit=teacherPage||query.has('role')||registering;
-$('portal-title').textContent=label+' Studio';
+const studioWord=document.createElement('em');
+studioWord.textContent='Studio';
+$('portal-title').replaceChildren(label+' ',studioWord);
 const portals=$('portals').querySelectorAll('a');
 portals[teacherPage?1:0].setAttribute('aria-current','page');
 if(registering){
@@ -154,7 +165,7 @@ if(registering){
 $('auth-heading').textContent=label+(registering?' registration':' sign in');
 if(teacherPage){
  $('switch-account').href=registering?'./account.html?role=teacher':'./account.html?mode=register&role=teacher';
- $('signup-help').textContent='Teachers of all subjects are welcome. You can list more than one subject and teach students assigned to you after approval. Use a separate email. After verification, sign in and attach a PDF CV (up to 2 MB). Pay ₹999 per year only after approval.';
+ $('signup-help').textContent='Teachers of all subjects are welcome. List more than one subject if needed. Use a separate email. After verification, sign in and upload a PDF CV (up to 2 MB). Pay ₹999 per year only after approval.';
 }
 if(!window.supabase){say('Account service unavailable. Retry online.');return}
 const client=window.supabase.createClient('https://xocwzadyaiqqoavdfwtr.supabase.co','sb_publishable_PHdWh-OsGkPZtietctKbBA_SGaXJmbi');
@@ -466,10 +477,22 @@ async function loadPast(message=''){
 }
 pastClasses.ontoggle=()=>loadPast();
 $('history-refresh').onclick=()=>loadPast();
-function view(){concealPassword();$('portals').hidden=!!user||recovery;clearPast();pastClasses.open=false;scheduleVersion++;mySchedule.replaceChildren();$('my-lessons').hidden=true;hidePayment();syncContact(); $('auth').hidden=!!user||recovery;$('profile').hidden=true;$('backup').hidden=true;$('recovery').hidden=!recovery;$('identity').textContent=user?.email||'';openWeekly(); }
+function view(){
+ document.body.classList.toggle('account-entry',!user&&!recovery);
+ $('admin-links').hidden=true;
+ $('account-back').href='./membership.html';
+ $('account-back').textContent=user?'← My dashboard':'← Back to home';
+ concealPassword();$('portals').hidden=!!user||recovery||adminEntry;clearPast();pastClasses.open=false;scheduleVersion++;mySchedule.replaceChildren();$('my-lessons').hidden=true;hidePayment();syncContact(); $('auth').hidden=!!user||recovery;$('profile').hidden=true;$('backup').hidden=true;$('recovery').hidden=!recovery;$('identity').textContent=user?.email||'';openWeekly(); }
 async function load(afterLogin=false){if(!user||recovery)return;const id=user.id;
  let role=check(await client.rpc('cc_account_portal',{p_choose:null}));
  if(user?.id!==id||recovery)return;
+ if(adminEntry){
+  if(role==='admin'){location.replace('./membership-admin.html');return}
+  say('Administrator access required. Open your account to switch users.');
+  $('account-back').href='./account.html';
+  $('account-back').textContent='← Open my account';
+  return;
+ }
  if(role==='choose'){
   if(!confirm('Use this email permanently for a '+portal+' account? You will need a different email for the other account type.')){
    await client.auth.signOut({scope:'local'});say('Choose a sign-in page to continue.');return;
@@ -484,6 +507,7 @@ async function load(afterLogin=false){if(!user||recovery)return;const id=user.id
   await client.auth.signOut({scope:'local'});
   say('This email belongs to a different account type. Use the '+(teacherPage?'student':'teacher')+' sign-in page.');return;
  }
+ $('admin-links').hidden=role!=='admin';
  $('profile').hidden=false;$('backup').hidden=false;
  $('profileform').hidden=teacherPage;
  const p=teacherPage?null:check(await client.from('cc_profiles').select('*').eq('user_id',id).maybeSingle());if(user?.id!==id)return;for(const [f,k] of [['name','display_name'],['class','school_class'],['board','board'],['exam','target_exam']])$(f).value=p?.[k]||'';const track=check(await client.rpc('cc_paid_track'));

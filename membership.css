@@ -254,3 +254,31 @@
  .landing #dash-shortcuts>* {text-align:center;padding:9px 6px;font-size:14px}
  .landing #dash-shortcuts #study-open {grid-column:1/-1}
 }
+
+/* Give the two ₹999 terms equally prominent billing periods. */
+.landing .plans-heading{margin:30px 0 14px}
+.landing .student-prices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.student-prices h4{font-size:18px;letter-spacing:-.02em;margin:0}
+.landing .student-prices p:first-of-type{font-weight:650;color:var(--pine);margin:10px 0}
+.student-prices strong{font-size:clamp(28px,3.2vw,40px);letter-spacing:-.05em;line-height:1.2}
+.landing .student-prices article:last-child{background:radial-gradient(ellipse at top right,#15564e,transparent 80%),var(--ink);color:white}
+.landing .student-prices article:last-child p{color:#d6ede5}
+.landing .student-prices article:last-child p:first-of-type{color:var(--mint)}
+.landing #membership .plan-grid{margin-top:16px;gap:16px}
+.landing .plan-grid .plan-price{font-size:18px}
+.landing .plan-grid details p{margin-bottom:10px}
+.landing .dash-card{border:1px solid #ffffff33}
+.landing .dash-card strong{font-variant-numeric:tabular-nums}
+.landing .dash-card h2{letter-spacing:.06em}
+.landing #dash-shortcuts>*{border-radius:12px}
+@media(max-width:760px){
+ .landing .student-prices{grid-template-columns:1fr;gap:10px}
+ .landing .student-prices article{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;padding:16px}
+ .landing .student-prices p:first-of-type{margin:0;font-size:14px}
+ .landing .student-prices p:last-child{width:100%;font-size:15px}
+ .landing .student-prices h4{font-size:16px}
+ .landing .student-prices strong{font-size:24px}
+}
+body:not(.landing){background:#f6f8f4;color:#08272b}
+body:not(.landing) h1{font:400 clamp(30px,5vw,48px)/1.1 Georgia,serif;letter-spacing:-.04em}
+body:not(.landing) pre{white-space:pre-wrap;overflow-wrap:anywhere}

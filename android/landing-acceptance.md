@@ -88,3 +88,9 @@ Use staging accounts and synthetic payment references. Verify a signed-out visit
 Filter People by student, teacher, class and status. Confirm that the teacher CV review remains available only to administrators. Test a duplicate payment reference with a different account and check that expiry and revenue are unchanged. Compare the selected month's payment report with the synthetic confirmations. Confirm that a change of class without a renewal creates no payment record.
 
 Book weekly and private sessions on different days across a month boundary in India. Compare the calendar with the two schedules. Use only opt-in test recipients and close WhatsApp without sending. Check that sign-out, back navigation and switching to a student clear records, drafts and meeting links.
+
+### Shared Studio interface
+
+Compare the student and teacher forms at 320, 390 and 768 CSS pixels with the keyboard open. Check that the password control, submit button and link between registration and sign-in remain reachable. Try larger text, dark mode and keyboard focus. Verify the three plan durations and prices against checkout. Use synthetic accounts only.
+
+Check that the administrator link opens the account sign-in form and returns a verified administrator to Admin Studio. Verify an ordinary account receives no admin controls and can return to its own account. Check print preview for a worksheet and an exam. On an upgrade, close existing tabs and confirm the new layout appears with saved progress intact.
