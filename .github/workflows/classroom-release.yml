@@ -1,0 +1,43 @@
+name: CompChemie classroom release rehearsal
+on:
+  pull_request:
+    paths:
+      - 'supabase/classroom-phase2.5.sql'
+      - 'tests/classroom-release-*'
+      - '.github/workflows/classroom-release.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  disposable:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Start disposable local Supabase with synthetic credentials only
+        run: |
+          set -euo pipefail
+          root="$GITHUB_WORKSPACE"
+          mkdir -p "$RUNNER_TEMP/isolated"
+          cd "$RUNNER_TEMP/isolated"
+          npm install --no-save --no-fund --no-audit supabase@2.76.8
+          cli="$PWD/node_modules/.bin/supabase"
+          "$cli" --version
+          "$cli" --help >/dev/null
+          for cmd in init start status; do "$cli" "$cmd" --help >/dev/null; done
+          "$cli" init
+          "$cli" start -x studio,logflare,vector,imgproxy,postgres-meta,supavisor,realtime,inbucket,edge-runtime > "$RUNNER_TEMP/start.log" 2>&1 || { grep -Ei 'failed|error|unhealthy|unknown' "$RUNNER_TEMP/start.log" | tail -6 |cut -c1-130;exit 1; }
+          "$cli" status -o json > "$RUNNER_TEMP/local.json"
+          cd "$root"
+          export PGPASSWORD=postgres
+          psql -qX -h 127.0.0.1 -p 54322 -U postgres -d postgres -v ON_ERROR_STOP=1 -f tests/classroom-release-bootstrap.sql > /dev/null
+          echo "PASS isolated baseline"
+          sed 's/^commit;$/rollback;/' supabase/classroom-phase2.5.sql > tests/classroom-release-trial.sql
+          grep -qx 'rollback;' tests/classroom-release-trial.sql
+          node tests/classroom-release-smoke.mjs
