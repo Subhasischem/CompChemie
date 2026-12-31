@@ -372,7 +372,8 @@ noticeForm.onsubmit=async e=>{
  finally{submit.disabled=false}
 };
 // Studio sections use the existing public links, including #invites and #lessons.
-const titles={batches:'Teacher & batch planner',overview:'Overview',members:'People',calendar:'Calendar',payments:'Payments',records:'Attendance',analytics:'Analytics','notice-admin':'Notices',more:'More'};
+const managed=window.createManagedRoster({c,$,el,subjects:()=>[...new Set(catalog.map(x=>x.subject))]});
+const titles={managed:'Managed roster',batches:'Teacher & batch planner',overview:'Overview',members:'People',calendar:'Calendar',payments:'Payments',records:'Attendance',analytics:'Analytics','notice-admin':'Notices',more:'More'};
 const aliases={teachers:'members',students:'members',pending:'members',review:'members',expiring:'members',invites:'calendar',lessons:'calendar'};
 const form=$('filters'),panels=['lessons','invites','records','notice-admin'];
 const money=n=>'₹'+Number(n).toLocaleString('en-IN');
@@ -394,7 +395,7 @@ function resetPayment(){
  if($('verify').open)$('verify').close();
 }
 function clearStudio(){
- planner.clear();
+ planner.clear();managed.clear();
  ready=false;view='';peopleTicket++;reportTicket++;agendaTicket++;attendanceTicket++;
  directory=null;events=[];offset=payOffset=0;selectedDay=today();
  $('studio').hidden=true;document.body.classList.remove('ready');
@@ -417,13 +418,14 @@ function navigate(initial=false){
  const previous=view;
  if(previous==='batches'&&next==='batches')return;
  if(previous==='batches')planner.clear();
+ if(previous==='managed')managed.clear();
  view=next;
  $('verified-note').hidden=true;
  $('verified-note').textContent='';
  resetPayment();reportTicket++;agendaTicket++;attendanceTicket++;
  for(const section of document.querySelectorAll('[data-view]'))section.hidden=section.dataset.view!==view;
  for(const a of document.querySelectorAll('nav a')){
-  const current=a.hash==='#'+view;
+  const current=a.hash==='#'+(view==='managed'?'members':view);
   a.classList.toggle('more-active',a.hash==='#more'&&['records','analytics','notice-admin','batches'].includes(view));
   if(current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
  }
@@ -433,7 +435,8 @@ function navigate(initial=false){
  if(panels.includes(route))$(route).scrollIntoView({block:'start'});
  if(previous==='calendar'&&view!=='calendar'){invalidate();weeklyTicket++;scheduleId++;weeklyList.replaceChildren();upcoming=null;drawBatches();schedule.replaceChildren()}
  if(previous==='members'&&view!=='members'){peopleTicket++;rows.replaceChildren();form.reset()}
- if(view==='batches')planner.open();
+ if(view==='managed')managed.open();
+ else if(view==='batches')planner.open();
  else if(view==='members'){
   if(!initial){setFilters(route);getPeople()}
  }else if(view==='overview'||view==='calendar'){

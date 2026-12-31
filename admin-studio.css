@@ -177,3 +177,23 @@ body:not(.ready) #refresh:focus-visible{outline-color:#ffcf79}
  #plan-tools .plan-bar button{width:100%}
  #plan-tools .plan-bar a{margin:auto}
 }
+
+/* Admin-managed weekly enrolment */
+.managed-intro{background:var(--ink);color:white}
+.managed-intro strong,.managed-intro a{color:var(--mint)}
+.managed-intro p{color:white;margin:8px 0}
+.managed-intro button{background:var(--mint);color:var(--ink);flex:1 1 132px}
+#managed-filters{margin:18px 0}
+#managed-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:12px;margin:14px 0}
+#managed-list .card{display:grid;gap:8px;align-content:start}
+#managed-list .plan-bar{margin:0}
+#managed-dialog{width:min(94%,550px);max-height:88dvh;overflow:auto}
+#managed-dialog fieldset{border:1px solid var(--line);border-radius:12px;display:grid;gap:6px;grid-template-columns:repeat(2,1fr);margin:10px 0;padding:10px}
+#managed-dialog fieldset label{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px;margin:0;border-radius:9px;background:#f1f6f5}
+#managed-dialog fieldset label:has(:checked){background:#cff6e5;color:var(--ink)}
+#managed-dialog input[type=checkbox]{width:20px;min-height:20px;flex:none;margin:0;accent-color:var(--teal)}
+#managed-subjects label:first-of-type{grid-column:1/-1}
+#managed-error{font-weight:600;color:#98232c}
+#managed-form .plan-bar{position:sticky;bottom:0;background:white;padding:8px 0;margin:0}
+#managed-form button{flex:1 1 100px}
+@media(max-width:410px){#managed-dialog #managed-subjects{grid-template-columns:1fr}}

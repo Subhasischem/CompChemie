@@ -249,3 +249,8 @@ alter table auth.users add column raw_user_meta_data jsonb;
 
 \ir ../supabase/phase31-batches.sql
 \ir ../supabase/phase31-batches-test.sql
+
+\ir ../supabase/managed-enrolment.sql
+-- Run the original authenticated teacher suite again after the planner change.
+\ir ../supabase/phase31-batches-test.sql
+\ir ../supabase/managed-enrolment-test.sql
