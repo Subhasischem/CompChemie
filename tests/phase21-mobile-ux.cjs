@@ -46,6 +46,13 @@ async function dimensions(page,label,width){
     assert.equal(await link.isVisible(),true);assert.ok((await link.boundingBox()).height>=44);
    }
    for(const link of await p.locator('#guest-actions a').all())assert.ok((await link.boundingBox()).height>=44);
+   for(const link of await p.locator('#support a.support-email,#contact-support,.footer-help a').all()){
+    assert.ok((await link.boundingBox()).height>=44,'support tap target at '+width);
+   }
+   assert(await p.locator('#role-login').evaluate(a=>{
+    const b=a.getBoundingClientRect();
+    return a.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
+   }),'sign-in unobstructed at '+width);
    if(width===390||width===1280)await p.screenshot({path:'qa-output/phase21-landing-'+width+'.png'});
   }
   await p.setViewportSize({width:320,height:844});
@@ -59,6 +66,25 @@ async function dimensions(page,label,width){
   await p.locator('nav[aria-label="Explore"] a[href="#tools"]').click();
   assert.equal(await p.evaluate(()=>location.hash),'#tools');
   assert.equal(await p.locator('#guest-actions a[href="./account.html?mode=register"]').count(),1);
+  await p.setViewportSize({width:390,height:844});
+  await p.evaluate(()=>scrollTo(0,0));
+  await p.locator('#quick-chat').waitFor();
+  assert.ok((await p.locator('#quick-chat').boundingBox()).height>=44);
+  await p.click('nav a[href="#support"]');
+  await p.locator('#quick-chat').waitFor({state:'hidden'});
+  assert.equal(await p.innerText('#support .support-email'),'compchemie@gmail.com');
+  await p.locator('#support-faq summary').first().click();
+  assert(await p.isVisible('#support-faq details[open] p'));
+  await p.evaluate(()=>document.getElementById('support').scrollIntoView());
+  await p.screenshot({path:'qa-output/support-mobile.png'});
+  await p.evaluate(()=>scrollTo(0,0));
+  await p.click('#close-support');
+  assert(!await p.isVisible('#quick-chat'));
+  assert(await p.isVisible('#footer-chat'));
+  await p.setViewportSize({width:320,height:568});
+  await p.reload();
+  assert.equal(await p.locator('#support-shortcut').evaluate(el=>getComputedStyle(el).position),'static');
+  console.log('PASS: WhatsApp shortcut dismissal, accessible email and mobile help');
   await guest.close();
   console.log('PASS: public section navigation, guest actions and membership boundary at six viewport widths');
   const member=await context(browser,true),page=await member.newPage();

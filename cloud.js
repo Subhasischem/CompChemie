@@ -14,6 +14,10 @@ if(adminEntry){
 }
 const portal=teacherPage?'teacher':'student';
 const label=adminEntry?'Admin':teacherPage?'Teacher':'Student';
+// Keep support drafts independent of registration, CV and payment fields.
+const helpTopic=registering?(teacherPage?'teacher registration':'student registration'):'signing in';
+$('entry-support').textContent=(registering?'Registration':'Sign-in')+' help on WhatsApp ↗';
+$('entry-support').href='https://wa.me/919635614109?text='+encodeURIComponent('Hello CompChemie, I need help with '+helpTopic+'.');
 const explicit=teacherPage||query.has('role')||registering;
 const studioWord=document.createElement('em');
 studioWord.textContent='Studio';
@@ -480,6 +484,7 @@ $('history-refresh').onclick=()=>loadPast();
 function view(){
  document.body.classList.toggle('account-entry',!user&&!recovery);
  $('admin-links').hidden=true;
+ $('profile-support').hidden=!user&&!recovery;
  $('account-back').href='./membership.html';
  $('account-back').textContent=user?'← My dashboard':'← Back to home';
  concealPassword();$('portals').hidden=!!user||recovery||adminEntry;clearPast();pastClasses.open=false;scheduleVersion++;mySchedule.replaceChildren();$('my-lessons').hidden=true;hidePayment();syncContact(); $('auth').hidden=!!user||recovery;$('profile').hidden=true;$('backup').hidden=true;$('recovery').hidden=!recovery;$('identity').textContent=user?.email||'';openWeekly(); }

@@ -11,7 +11,8 @@
 <link rel="icon" href="./icon-192.png">
 <link rel="stylesheet" href="./membership.css?v=studio211">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script defer src="./membership.js?v=studio210a"></script>
+<script defer src="./membership.js?v=support1"></script>
+<link rel="stylesheet" href="./studio-support.css?v=1">
 </head>
 <body class="landing">
 <a class="landing-skip" href="#public-main">Skip to content</a>
@@ -22,7 +23,7 @@
 <ellipse cx="20" cy="20" rx="19" ry="7.4" transform="rotate(35 20 20)"/>
 <ellipse cx="20" cy="20" rx="7.4" ry="19"/><circle cx="20" cy="20" r="3" fill="currentColor"/></svg>
 <span>CompChemie <b>Studio</b></span></a>
-<nav aria-label="Explore"><a href="#preview">Try a question</a><a href="#tools">Tools</a><a href="#membership">Plans</a></nav>
+<nav aria-label="Explore"><a href="#preview">Try a question</a><a href="#tools">Tools</a><a href="#membership">Plans</a><a href="#support">Help</a></nav>
 <a id="account-link" class="signin" href="./account.html">Sign in <span aria-hidden="true">↗</span></a>
 </div></header>
 <main id="public-main" tabindex="-1">
@@ -52,6 +53,8 @@ Live online classes · Classes 6–12 <span aria-hidden="true">→</span></a>
 <div id="dash-shortcuts" aria-label="Shortcuts" role="group">
 <a id="dash-worksheet" href="./worksheet.html" hidden>Make a worksheet</a>
 <a id="dash-classroom" href="./classroom.html" hidden>Classroom Studio</a>
+<a id="dash-support" class="wa-help" href="https://wa.me/919635614109?text=Hello%20CompChemie%2C%20I%20need%20help%20with%20classes%20or%20study%20materials." target="_blank" rel="noopener noreferrer">WhatsApp support ↗</a>
+<a class="support-email" href="mailto:compchemie@gmail.com">Email support</a>
 <a id="dash-progress" href="./index.html#progress" hidden>My progress</a>
 </div>
 <div class="dash-grid">
@@ -71,6 +74,10 @@ Live online classes · Classes 6–12 <span aria-hidden="true">→</span></a>
 </div>
 <p class="note" id="member-status" role="status" aria-live="polite">Checking membership…</p>
 <a class="primary" id="expired-renew" hidden>Renew membership →</a>
+<div id="support-shortcut">
+<a id="quick-chat" class="wa-help" href="https://wa.me/919635614109?text=Hello%20CompChemie%2C%20I%20have%20a%20question." target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 11.7a9.4 9.4 0 0 1-13.8 8.4l-5.3 1.5 1.5-5.2a9.4 9.4 0 1 1 17.6-4.7Z"/><path d="M8 7c-1 1-1 2.6.5 5s4 4.1 6 4.4c1 .2 2-.5 2.5-1.8L14 13l-1.2 1c-1.1-.6-2.2-1.6-2.9-2.8l1-1.3L9.4 7Z" fill="currentColor" stroke-width=".8"/></svg><span>WhatsApp<span class="chat-label"> support</span></span></a>
+<button id="close-support" type="button" aria-label="Hide WhatsApp shortcut" hidden><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3l10 10M3 13 13 3"/></svg></button>
+</div>
 <button id="member-retry" type="button" hidden>Check access again</button>
 </div>
 <figure class="model" aria-label="Explore molecular structures">
@@ -153,7 +160,26 @@ Live online classes · Classes 6–12 <span aria-hidden="true">→</span></a>
 <li><strong>Choose your plan</strong><br>Students select their class, plan and subject coverage. Teachers submit their application and wait for approval before paying.</li>
 <li><strong>Confirm your payment</strong><br>Share the UPI reference, plan and registered email privately with the administrator. Students should include class, subject coverage and duration. Return here after approval.</li></ol></details>
 </section>
+<section id="support" class="bound" aria-labelledby="help-title">
+<div class="support-contact">
+<p class="kicker">Help &amp; support</p>
+<h2 id="help-title">Need a hand?</h2>
+<p>Ask about enrolment, payment approval, online classes or teaching with CompChemie.</p>
+<a id="contact-support" class="wa-help" href="https://wa.me/919635614109?text=Hello%20CompChemie%2C%20I%20have%20a%20question." target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 11.7a9.4 9.4 0 0 1-13.8 8.4l-5.3 1.5 1.5-5.2a9.4 9.4 0 1 1 17.6-4.7Z"/><path d="M8 7c-1 1-1 2.6.5 5s4 4.1 6 4.4c1 .2 2-.5 2.5-1.8L14 13l-1.2 1c-1.1-.6-2.2-1.6-2.9-2.8l1-1.3L9.4 7Z" fill="currentColor" stroke-width=".8"/></svg>Chat on WhatsApp ↗</a>
+<p class="support-number">+91 96356 14109</p>
+<a class="support-email" href="mailto:compchemie@gmail.com">compchemie@gmail.com</a>
+<p class="support-privacy">Review your message before sending. Never share passwords, OTPs or UPI PINs. If you’re under 18, ask a parent or guardian to contact us.</p>
+</div>
+<div class="support-faq" id="support-faq">
+<h3>Frequently asked questions</h3>
+<details><summary>How do I start learning?</summary><p>Register for free, verify your email and choose your class and <a href="#membership">student plan</a>. Access starts after the administrator confirms your payment.</p></details>
+<details><summary>I’ve paid. Why is my account pending?</summary><p>Payments are checked manually. Contact support privately with your transaction reference, registered email and plan. Students should include their class. Please don’t pay again.</p></details>
+<details><summary>Where is my Google Meet link?</summary><p>Sign in and open <strong>All scheduled classes</strong> on your dashboard. Select the scheduled lesson to join. If a class is missing, tell support the subject and date.</p></details>
+<details><summary>How do I apply to teach?</summary><p>Register as a teacher with a separate email. Verify it, sign in and complete your teaching details. Upload your PDF CV (up to 2 MB) in the application. Pay only after approval.</p></details>
+</div>
+</section>
 </main>
 <footer><div class="bound"><div><strong>CompChemie Studio</strong><br>Android 1.7.9 · Membership required</div>
+<div class="footer-help"><a id="footer-chat" class="wa-help" href="https://wa.me/919635614109?text=Hello%20CompChemie%2C%20I%20have%20a%20question." target="_blank" rel="noopener noreferrer">WhatsApp · +91 96356 14109</a><a class="support-email" href="mailto:compchemie@gmail.com">compchemie@gmail.com</a><a href="#support-faq">FAQs</a></div>
 <a class="download" href="https://github.com/Subhasischem/CompChemie/releases/download/android-v1.7.9/CompChemie-Studio-1.7.9-release.apk">↓ Download Android APK</a></div></footer>
 </body></html>
