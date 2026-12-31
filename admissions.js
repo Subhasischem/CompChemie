@@ -91,7 +91,7 @@ window.CCAdmission=(()=>{
       const {data:reply,error}=await c.rpc('cc_admission_action',{...args,p_action:type});
       if(id!==token)return;
       if(error||reply?.result!==({reserve:'reserved',join:'joined',leave:'left'})[type])throw Error();
-      if(type!=='reserve'){check(grade,plan,subject,type==='left'?'Request removed. ':'');return}
+      if(type!=='reserve'){check(grade,plan,subject,type==='leave'?'Request removed. ':'');return}
       ending=Date.parse(reply.expires);
       if(!(ending>Date.now())){expire();return}
       action.hidden=leave.hidden=true;

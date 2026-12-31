@@ -29,9 +29,9 @@ revoke all on public.cc_admission_rules,public.cc_seat_holds,public.cc_admission
 -- consumes a second seat. Count active managed pupils even without an Auth ID.
 create function public.cc_admission_rows(g text,who uuid)
 returns table(subject text,state text,starts timestamptz,mode text,capacity int,enrolled int,held int,reason text,revision uuid)
-language sql stable security definer set search_path='' as $$
+language sql stable security definer set search_path='' set jit=off rows 10 as $$
  with materials as (select g=any(public.cc_study_classes()) as ready),
- seats as (
+ seats as materialized (
  select c.subject,coalesce(r.mode,'closed') as mode,r.capacity,r.revision,materials.ready,
   (select min(w.starts) from public.cc_weekly_sessions w
    where w.grade=g and w.subject=c.subject and w.cancelled_at is null and w.minutes=120
