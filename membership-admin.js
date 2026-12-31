@@ -6,15 +6,66 @@ function invalidate(){
  version++;roster.replaceChildren();notice.textContent='';
 }
 let catalog=[],weeklyTicket=0;
-const weeklySubject=$('weekly-subject'),weeklyList=$('weekly-list');
+const weeklyList=$('weekly-list');
 function populate(select,grade){
  select.replaceChildren(new Option('Choose subject',''));
  for(const row of catalog)if(row.grade===grade)select.add(new Option(row.subject,row.subject));
  select.disabled=select.options.length<2;
 }
-$('grade').onchange=()=>{invalidate();populate(weeklySubject,$('grade').value)};
+const batchDate=$('batch-date'),batchGrade=$('grade'),batchGrid=$('slot-grid'),saveWeekly=$('save-weekly');
+const weekdayPairs=[['Mathematics','English'],['Physics','Bengali'],['Chemistry','Hindi'],['Biology','History'],['Geography','Computer']];
+let upcoming=null,savingBatch=false;
+// Date inputs represent calendar days in India. Use UTC for calendar arithmetic
+// and apply the India offset only when converting a slot to an instant.
+function batchMonday(day){
+ const date=new Date(day+'T00:00:00Z');
+ date.setUTCDate(date.getUTCDate()-(date.getUTCDay()+6)%7);
+ return date;
+}
+function drawBatches(){
+ const grade=batchGrade.value,day=batchDate.value;
+ batchGrid.replaceChildren();$('batch-slots').hidden=true;
+ $('batch-preview').textContent='';$('meet').value='';saveWeekly.disabled=true;
+ if(!grade||!day||!batchDate.validity.valid||!upcoming)return;
+ const monday=batchMonday(day),first=monday.toISOString().slice(0,10);
+ const offered=new Set(catalog.filter(row=>row.grade===grade).map(row=>row.subject));
+ $('batch-week').textContent='Class '+grade+' · Week of '+formatDay(first,{day:'numeric',month:'short',year:'numeric'})+' · IST';
+ $('batch-slots').hidden=false;
+ for(const pair of weekdayPairs){
+  const iso=monday.toISOString().slice(0,10);
+  const date=formatDay(iso,{weekday:'long',day:'numeric',month:'short'});
+  batchGrid.append(el('strong',date));
+  pair.forEach((name,index)=>{
+   const start=new Date(iso+(index?'T19:00':'T17:00')+':00+05:30');
+   const hours=index?'7–9 PM':'5–7 PM';
+   const scheduled=upcoming.some(row=>String(row.grade)===grade&&row.topic===name&&
+    batchMonday(indiaDate(row.starts)).getTime()===Date.parse(first));
+   const reason=scheduled?'Scheduled':start<=Date.now()?'Past':!offered.has(name)?'Unavailable':'';
+   const label=el('label',''),radio=el('input',''),caption=el('span',name);
+   radio.type='radio';radio.name='batch-subject';radio.value=name;radio.disabled=!!reason;
+   radio.dataset.starts=start.toISOString();
+   radio.setAttribute('aria-label',name+' · '+date+' · '+hours+' IST'+(reason?' · '+reason:''));
+   caption.append(el('small',hours+(reason?' · '+reason:'')));
+   label.append(radio,caption);batchGrid.append(label);
+   radio.onchange=()=>{
+    invalidate();$('meet').value='';
+    $('batch-preview').textContent='Class '+grade+' · '+name+' · '+date+' · '+hours+' IST';
+    saveWeekly.disabled=savingBatch;
+   };
+  });
+  monday.setUTCDate(monday.getUTCDate()+1);
+ }
+}
+batchGrade.onchange=()=>{invalidate();listWeekly()};
+batchDate.onchange=()=>{invalidate();drawBatches()};
 $('meeting').oninput=invalidate;
-$('invites').ontoggle=()=>{invalidate();if($('invites').open)listWeekly()};
+$('invites').ontoggle=()=>{
+ invalidate();
+ if($('invites').open){
+  if(!batchDate.value)batchDate.value=today();
+  listWeekly();
+ }
+};
 $('weekly-reload').onclick=()=>{invalidate();listWeekly()};
 async function eligible(slot){
  const {data,error}=await c.rpc('cc_weekly_recipients',{p_slot:slot});
@@ -49,14 +100,18 @@ async function recipients(item){
  }catch{if(ticket===version)notice.textContent='Unable to load recipients. Check administrator access.'}
 }
 async function listWeekly(){
- const ticket=++weeklyTicket;
+ const ticket=++weeklyTicket,grade=batchGrade.value;
+ upcoming=null;drawBatches();
+ $('weekly-heading').textContent='Upcoming weekly classes · '+(grade?'Class '+grade:'All batches');
  weeklyList.textContent='Checking schedule…';
  try{
   const {data,error}=await c.rpc('cc_weekly_schedule');
   if(ticket!==weeklyTicket)return;
   if(error||!Array.isArray(data))throw Error();
-  weeklyList.textContent=data.length?'':'No upcoming weekly classes.';
-  for(const item of data){
+  upcoming=data.filter(row=>!grade||String(row.grade)===grade);
+  drawBatches();
+  weeklyList.textContent=upcoming.length?'':'No upcoming weekly classes.';
+  for(const item of upcoming){
    const row=el('div','','member-row'),title='Class '+item.grade+' · '+item.topic+' · '+timeLabel(item.starts);
    const invite=el('button','Show recipients'),cancel=el('button','Cancel weekly class','danger');
    row.append(el('strong',title),el('p',item.meet));
@@ -78,20 +133,23 @@ async function listWeekly(){
 }
 $('meeting').onsubmit=async e=>{
  e.preventDefault();invalidate();
- const grade=$('grade').value,subject=weeklySubject.value,link=$('meet').value.trim(),time=new Date($('when').value+'+05:30');
+ if(savingBatch)return;
+ const slot=batchGrid.querySelector('input:checked:enabled');
+ const grade=batchGrade.value,subject=slot?.value,link=$('meet').value.trim(),time=new Date(slot?.dataset.starts);
  if(!subject||!/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(link)||!(time>Date.now())){
-  notice.textContent='Choose a subject, standard Google Meet link and a future time in India.';return;
+  notice.textContent='Choose a future batch and enter a standard Google Meet link.';return;
  }
- if(!confirm('Schedule Class '+grade+' · '+subject+' on '+timeLabel(time)+' for covered students?'))return;
- const button=$('meeting').querySelector('button'),ticket=rev;
- button.disabled=true;
+ if(!confirm('Schedule Class '+grade+' · '+subject+' on '+timeLabel(time)+' for 120 minutes for this batch only?'))return;
+ const ticket=rev;
+ savingBatch=true;saveWeekly.disabled=true;
  try{
-  const r=await c.rpc('cc_book_weekly',{p_class:grade,p_subject:subject,p_starts:time.toISOString(),p_meet:link,p_minutes:Number($('weekly-minutes').value)});
+  const r=await c.rpc('cc_book_weekly',{p_class:grade,p_subject:subject,p_starts:time.toISOString(),p_meet:link,p_minutes:120});
   if(ticket!==rev)return;
-  if(r.error){notice.textContent=r.error.code==='23P01'?'This class already has a lesson at that time. Choose another time.':r.error.code==='23505'?'Already scheduled this week. Cancel the existing future session to move it.':'Unable to schedule. Refresh and check the list.';return}
-  invalidate();notice.textContent='Class scheduled. Select Show recipients to prepare invitations.';listWeekly();loadAgenda();
+  if(r.error){notice.textContent=r.error.code==='22023'?'Use a separate Meet link for each grade and subject.':r.error.code==='23P01'?'Another weekly session overlaps. Check the batch schedule.':r.error.code==='23505'?'Already scheduled this week. Cancel the existing future session to move it.':'Unable to schedule. Refresh and check the list.';return}
+  invalidate();notice.textContent='Class '+grade+' · '+subject+' scheduled. Select Show recipients to prepare invitations.';
+  if(view==='calendar'){listWeekly();loadAgenda()}
  }catch{if(ticket===rev)notice.textContent='Refresh the schedule before retrying.'}
- finally{button.disabled=false}
+ finally{if(ticket===rev){savingBatch=false;saveWeekly.disabled=!batchGrid.querySelector('input:checked:enabled')}}
 };
 const booking=$('booking'),gradeInput=$('lesson-grade'),teacher=$('lesson-teacher'),student=$('lesson-student');
 const feedback=$('booking-status'),schedule=$('lesson-list');
@@ -341,7 +399,7 @@ function navigate(initial=false){
  for(const id of panels)$(id).open=route===id;
  window.scrollTo(0,0);
  if(panels.includes(route))$(route).scrollIntoView({block:'start'});
- if(previous==='calendar'&&view!=='calendar'){invalidate();weeklyTicket++;scheduleId++;weeklyList.replaceChildren();schedule.replaceChildren()}
+ if(previous==='calendar'&&view!=='calendar'){invalidate();weeklyTicket++;scheduleId++;weeklyList.replaceChildren();upcoming=null;drawBatches();schedule.replaceChildren()}
  if(previous==='members'&&view!=='members'){peopleTicket++;rows.replaceChildren();form.reset()}
  if(view==='members'){
   if(!initial){setFilters(route);getPeople()}
@@ -546,7 +604,7 @@ $('confirm-form').onsubmit=async e=>{
   }
  }finally{busy=false;$('confirm-pay').disabled=!request;$('dismiss').disabled=false}
 };
-function clear(){clearStudio();weeklyTicket++;catalog=[];weeklyList.replaceChildren();$('meeting').reset();populate(weeklySubject,'');clearPublished();noticeForm.reset();clearRecords();$('record-search').value='';$('record-filter').value='';invalidate();clearChoices();booking.reset();scheduleId++;schedule.replaceChildren();feedback.textContent='';rows.replaceChildren();}
+function clear(){clearStudio();weeklyTicket++;catalog=[];weeklyList.replaceChildren();$('meeting').reset();upcoming=null;savingBatch=false;drawBatches();clearPublished();noticeForm.reset();clearRecords();$('record-search').value='';$('record-filter').value='';invalidate();clearChoices();booking.reset();scheduleId++;schedule.replaceChildren();feedback.textContent='';rows.replaceChildren();}
 let classes=[];
 async function load(preserve=false){
  const n=++rev,previous=offset;

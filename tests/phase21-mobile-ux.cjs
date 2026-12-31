@@ -39,6 +39,11 @@ async function dimensions(page,label,width){
   for(const subject of ['English','Bengali','Mathematics','Physics','Chemistry','Biology','Hindi','History','Geography','Computer']){
    assert.ok((await p.innerText('.intro .lead')).includes(subject),subject);
   }
+  assert.deepEqual(await p.locator('#timetable tr').evaluateAll(rows=>rows.map(row=>Array.from(row.cells,cell=>cell.innerText))),[
+   ['Day','5–7 PM','7–9 PM'],['Monday','Mathematics','English'],['Tuesday','Physics','Bengali'],
+   ['Wednesday','Chemistry','Hindi'],['Thursday','Biology','History'],['Friday','Geography','Computer']
+  ]);
+  assert.equal(await p.locator('#timetable a[href*="meet.google.com"]').count(),0);
   const address='Near B. Phari, Noongola Road, Bankura, West Bengal 722101';
   const locations=p.locator('#support address,footer address');
   assert.deepEqual(await locations.allTextContents(),[address,address]);
@@ -65,6 +70,7 @@ async function dimensions(page,label,width){
    if(width===390||width===1280)await p.screenshot({path:'qa-output/phase21-landing-'+width+'.png'});
   }
   await p.setViewportSize({width:320,height:844});
+  await p.locator('#timetable').screenshot({path:'qa-output/weekday-timetable.png'});
   await p.click('#role-teacher');
   assert.match(await p.innerText('#role-description'),/₹999\/year after approval/);
   assert.equal(await register.getAttribute('href'),'./account.html?mode=register&role=teacher');
