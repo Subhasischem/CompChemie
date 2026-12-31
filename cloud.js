@@ -418,8 +418,10 @@ async function refreshClasses(){
    const card=document.createElement('article'),heading=document.createElement('h4'),details=document.createElement('p');
    heading.textContent='Class '+item.grade+' · '+item.topic;
    const time=new Date(item.starts).toLocaleString('en-IN',{dateStyle:'full',timeStyle:'short',timeZone:'Asia/Kolkata'});
-   const person=item.weekly?'Weekly subject class':teacherPage?(item.student_label?'Student · '+item.student_label:'Individual session'):'Teacher expertise · '+item.teacher_label;
-   details.textContent=time+' IST · '+item.minutes+' minutes · '+person;
+   const person=item.weekly?'Class '+item.grade+' batch':teacherPage?(item.student_label?'Student · '+item.student_label:'Individual session'):'Teacher expertise · '+item.teacher_label;
+   const end=new Date(Date.parse(item.starts)+item.minutes*60000);
+   const until=item.weekly?' – '+end.toLocaleTimeString('en-IN',{timeStyle:'short',timeZone:'Asia/Kolkata'}):'';
+   details.textContent=time+until+' IST · '+item.minutes+' minutes · '+person;
    card.append(heading,details);
    if(/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(item.meet)){
     const link=document.createElement('a');

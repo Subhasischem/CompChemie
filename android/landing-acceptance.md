@@ -100,3 +100,7 @@ Book weekly and private sessions on different days across a month boundary in In
 Compare the student and teacher forms at 320, 390 and 768 CSS pixels with the keyboard open. Check that the password control, submit button and link between registration and sign-in remain reachable. Try larger text, dark mode and keyboard focus. Verify the three plan durations and prices against checkout. Use synthetic accounts only.
 
 Check that the administrator link opens the account sign-in form and returns a verified administrator to Admin Studio. Verify an ordinary account receives no admin controls and can return to its own account. Check print preview for a worksheet and an exam. On an upgrade, close existing tabs and confirm the new layout appears with saved progress intact.
+
+### Separate weekday batches
+
+At 320 px, check both time columns and all five weekdays on the public timetable. In a staging calendar, choose a future week and Class 6. Pick Monday Mathematics and paste a test room. Change to Class 7. Check that both the selection and URL clear. Confirm separate rooms at 5 PM IST for the two batches. Check that each test student sees only their grade and paid subject, including start and end times. Cancel the Class 6 session and confirm the Class 7 session remains available.

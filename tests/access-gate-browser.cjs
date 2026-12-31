@@ -369,10 +369,10 @@ async function weekly(){
  await p.addInitScript(()=>{
  let session={user:{id:'test',email:'test@example.invalid'}};
  window.supabase={createClient:()=>({auth:{onAuthStateChange:f=>{window.eventFn=f;f('INITIAL_SESSION',session)},getSession:async()=>({data:{session}})},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:null})})})}),rpc:async(fn,args)=>{
- if(fn==='cc_subject_catalog')return {data:['English','Bengali','Mathematics','Physics','Chemistry','Biology','Hindi','History','Geography','Computer'].map(subject=>({grade:'10',subject}))};
+ if(fn==='cc_subject_catalog')return {data:['6','7','8','9','10','11','12'].flatMap(grade=>['English','Bengali','Mathematics','Physics','Chemistry','Biology','Hindi','History','Geography','Computer'].map(subject=>({grade,subject})))};
  if(fn==='cc_subject_plans')return {data:[]};
  if(fn==='cc_book_weekly'){window.weekly=args;return {data:'weekly-id'}}
- if(fn==='cc_weekly_schedule')return {data:window.weekly?[{id:'weekly-id',topic:window.weekly.p_subject,grade:'10',starts:window.weekly.p_starts,meet:window.weekly.p_meet,minutes:60}]:[]};
+ if(fn==='cc_weekly_schedule')return {data:window.weekly?[{id:'weekly-id',topic:window.weekly.p_subject,grade:window.weekly.p_class,starts:window.weekly.p_starts,meet:window.weekly.p_meet,minutes:window.weekly.p_minutes}]:[]};
  if(fn==='cc_weekly_recipients'){window.recipientSlot=args.p_slot;return {data:window.optout?[]:[{user_id:'test',email:'test@example.invalid',digits:'919000000001'}]}}
  if(fn==='cc_studio_directory'){
   window.lastFilter=args;
@@ -573,9 +573,44 @@ async function weekly(){
  await p.getByText('Payment recorded and membership updated.').waitFor();
  assert.deepEqual(await p.evaluate(()=>window.verified),{p_user:'test',p_track:'10',p_plan:'all',p_subject:null,p_expected_expiry:null,p_reference:'TEST123456'});
  await p.click('nav a[href="#calendar"]');await p.click('#invites summary');
- await p.selectOption('#grade','10');await p.selectOption('#weekly-subject','Mathematics');await p.fill('#when','2030-02-01T17:30');await p.fill('#meet','https://meet.google.com.evil.invalid/abc-defg-hij');await p.click('#meeting button');assert.equal(await p.locator('#recipients button').count(),0);
+ await p.fill('#batch-date','2030-02-01');
+ const pick=async subject=>p.locator('#slot-grid label').filter({hasText:subject}).locator('span').click();
+ for(const grade of ['6','7','8','9','11','12','10']){
+  await p.selectOption('#grade',grade);
+  await p.locator('#slot-grid label').first().waitFor();
+  assert.equal(await p.locator('#slot-grid input:enabled').count(),10);
+  assert.equal(await p.inputValue('#meet'),'');
+  assert(await p.isDisabled('#save-weekly'));
+  await pick('Computer');
+  assert.match(await p.innerText('#batch-preview'),new RegExp('Class '+grade+' .*Computer.*Friday.*7–9 PM IST'));
+  await p.fill('#meet','https://meet.google.com/xyz-aaaa-aaa');
+ }
+ assert.deepEqual(await p.locator('#slot-grid input').evaluateAll(all=>all.map(r=>r.value)),
+  ['Mathematics','English','Physics','Bengali','Chemistry','Hindi','Biology','History','Geography','Computer']);
+ assert.equal(await p.getAttribute('#slot-grid input[value="Computer"]','data-starts'),'2030-02-01T13:30:00.000Z');
+ await pick('Mathematics');
+ assert.equal(await p.inputValue('#meet'),'');
+ assert.match(await p.innerText('#batch-preview'),/Class 10 .*Mathematics.*Monday.*5–7 PM IST/);
+ await p.setViewportSize({width:320,height:844});
+ assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'admin batch overflow');
+ assert(await p.locator('#slot-grid input:checked+span').evaluate(label=>
+  getComputedStyle(label.querySelector('small')).color===getComputedStyle(label).color &&
+  getComputedStyle(label).color==='rgb(255, 255, 255)'),'selected subject and time both use white text');
+ await p.locator('#batch-slots').screenshot({path:'qa-output/grade-batches.png'});
+ await p.setViewportSize({width:390,height:844});
+ await p.fill('#meet','https://meet.google.com.evil.invalid/abc-defg-hij');await p.click('#meeting button');assert.equal(await p.locator('#recipients button').count(),0);
  await p.fill('#meet','https://meet.google.com/abc-defg-hij');p.once('dialog',d=>d.accept());await p.click('#meeting button');
+ await p.locator('#weekly-list button').first().waitFor();
+ assert.equal(await p.evaluate(()=>window.weekly.p_class),'10');
+ assert.equal(await p.evaluate(()=>window.weekly.p_minutes),120);
+ assert.equal(await p.evaluate(()=>window.weekly.p_starts),'2030-01-28T11:30:00.000Z');
+ assert(await p.isDisabled('#slot-grid input[value="Mathematics"]'));
+ await p.selectOption('#grade','6');
+ await p.getByText('No upcoming weekly classes.').waitFor();
+ assert(!await p.isDisabled('#slot-grid input[value="Mathematics"]'));
+ await p.selectOption('#grade','10');
  await p.click('#weekly-list button:first-of-type');
+ console.log('PASS seven separate grade batches, ten two-hour IST slots, grade filter and link reset');
  assert.equal(await p.evaluate(()=>window.recipientSlot),'weekly-id');
  assert.equal(await p.evaluate(()=>window.weekly.p_subject),'Mathematics');
  await p.evaluate(()=>window.optout=true);await p.click('#recipients button');assert(!draft);assert.equal(await p.locator('#recipients button').count(),0);
