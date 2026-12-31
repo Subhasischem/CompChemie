@@ -18,10 +18,16 @@ begin
  assert not has_table_privilege('authenticated','public.cc_weekly_sessions','SELECT');
  assert not has_function_privilege('anon','public.cc_weekly_schedule()','execute');
  assert not has_function_privilege('authenticated','public.cc_class_recipients(text)','execute');
- assert (select count(*) from public.cc_subject_catalog())=63;
+ assert (select count(*) from public.cc_subject_catalog())=70;
+ assert (select count(*) from (
+  select grade from public.cc_subject_catalog() where grade::int between 6 and 12 group by grade
+  having count(distinct subject)=10 and count(*) filter(where subject='Mathematics')=1
+ ) complete_grades)=7;
+ assert has_function_privilege('anon','public.cc_subject_catalog()','execute');
+ assert not has_function_privilege('anon','public.cc_confirm_student_plan(uuid,text,text,text,timestamptz)','execute');
  perform public.cc_confirm_student_plan(single_id,'7','month','Physics',null);
  perform public.cc_confirm_student_plan(multi_id,'7','all',null,null);
- perform public.cc_confirm_student_plan(annual_id,'7','year','English',null);
+ perform public.cc_confirm_student_plan(annual_id,'7','year','Mathematics',null);
  insert into public.cc_memberships(user_id,paid_track,approved,expires_at) values(old_id,'7',true,now()+interval '2 months');
  assert (select expires_at from public.cc_memberships where user_id=annual_id)=((now() at time zone 'Asia/Kolkata')+interval '1 year') at time zone 'Asia/Kolkata';
  assert (select count(*) from public.cc_memberships where user_id in(single_id,multi_id)
@@ -54,9 +60,11 @@ begin
  begin perform public.cc_confirm_student_plan(single_id,'7','all',null,null);raise exception 'self approval';exception when insufficient_privilege then null;end;
  perform public.cc_set_whatsapp('919000000001',true);
  perform set_config('request.jwt.claim.sub',multi_id::text,true);
- assert (select count(*) from public.cc_weekly_schedule())=9;
+ assert (select count(*) from public.cc_weekly_schedule())=10;
+ assert (select count(distinct topic) from public.cc_weekly_schedule())=10;
+ assert exists(select from public.cc_weekly_schedule() where topic='Mathematics');
  perform set_config('request.jwt.claim.sub',annual_id::text,true);
- assert (select topic from public.cc_weekly_schedule())='English';
+ assert (select topic from public.cc_weekly_schedule())='Mathematics';
  perform public.cc_set_whatsapp('919000000002',true);
  perform set_config('request.jwt.claim.sub',old_id::text,true);
  assert (select topic from public.cc_weekly_schedule())='Chemistry';

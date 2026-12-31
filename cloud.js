@@ -63,7 +63,7 @@ async function mySubjects(id){
 }
 function coverage(row){
  if(!row)return 'Subject plan unavailable';
- if(row.plan==='all')return 'All 9 subjects · monthly · 9 classes per week';
+ if(row.plan==='all')return 'All 10 subjects · monthly · 10 classes per week';
  return row.subject+' · '+(row.plan==='year'?'annual · ':row.plan==='month'?'monthly · ':'')+'1 class per week';
 }
 async function showPayment(existing=''){
@@ -112,7 +112,7 @@ async function showPayment(existing=''){
     included.textContent='';choice.hidden=true;
     if(!select.value){help.textContent='Choose your class to continue.';return}
     if(!['month','year','all'].includes(plan)){help.textContent='Select a subject plan and duration.';return}
-    if(new Set(names).size!==9){help.textContent='Subject list unavailable. Please do not pay.';return}
+    if(names.length!==10||new Set(names).size!==10||!names.includes('Mathematics')){help.textContent='Subject list unavailable. Please do not pay.';return}
     if(active&&(active.grade!==select.value||(active.plan==='all')!==all)){
      help.textContent='Renew with the same subject coverage. You can change coverage after the current term ends.';return;
     }
@@ -120,7 +120,7 @@ async function showPayment(existing=''){
      choice.hidden=false;
      if(!names.includes(subjects.value)){help.textContent='Choose one subject to see the payment QR.';return}
     }
-    included.textContent=all?'9 online classes each week, one each for '+names.join(', ')+'.':subjects.value+' · 1 online class per week.';
+    included.textContent=all?'10 online classes per week, one each for '+names.join(', ')+'.':subjects.value+' · 1 online class per week.';
     renderPayment(select.value,plan,all?null:subjects.value);
   }
   select.onchange=()=>{
