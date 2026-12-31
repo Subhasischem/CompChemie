@@ -37,8 +37,15 @@ async function dimensions(page,label,width){
   for(const subject of ['English','Bengali','Physics','Chemistry','Biology','Hindi','History','Geography','Computer']){
    assert.ok((await p.innerText('.intro .lead')).includes(subject),subject);
   }
+  const address='Near B. Phari, Noongola Road, Bankura, West Bengal 722101';
+  const locations=p.locator('#support address,footer address');
+  assert.deepEqual(await locations.allTextContents(),[address,address]);
   for(const width of [...sizes,360,412]){
    await dimensions(p,'public landing',width);
+   for(const location of await locations.all()){
+    const box=await location.boundingBox();
+    assert.ok(box&&box.x>=0&&box.x+box.width<=width+1,'address fits at '+width);
+   }
    const price=await p.locator('#role-price').boundingBox(),cta=await register.boundingBox();
    assert.ok(price.y+price.height<=cta.y && cta.y+cta.height<=844,'student price and registration visible at '+width);
    assert.ok((await banner.boundingBox()).height>=44);
@@ -84,7 +91,7 @@ async function dimensions(page,label,width){
   await p.setViewportSize({width:320,height:568});
   await p.reload();
   assert.equal(await p.locator('#support-shortcut').evaluate(el=>getComputedStyle(el).position),'static');
-  console.log('PASS: WhatsApp shortcut dismissal, call and email links, hours and mobile help');
+  console.log('PASS: WhatsApp shortcut dismissal, call and email links, address, hours and mobile help');
   await guest.close();
   console.log('PASS: public section navigation, guest actions and membership boundary at six viewport widths');
   const member=await context(browser,true),page=await member.newPage();

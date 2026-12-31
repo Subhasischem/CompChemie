@@ -30,6 +30,10 @@
 .cc-app .help-strip .support-hours{padding-top:6px}
 .landing .footer-help{max-width:580px}
 @media(max-width:850px){.landing .dash-contact .support-hours{width:100%}}
+.landing .support-address{font-style:normal;font-size:15px;line-height:1.5;text-wrap:balance;overflow-wrap:anywhere;user-select:text}
+.landing .address-block{margin:0 0 14px;padding-top:14px;border-top:1px solid #b1d8c9}
+.landing .address-block strong{display:block;margin-bottom:4px;color:var(--pine);font-size:14px}
+.landing .footer-help .support-address{flex-basis:100%}
 .landing .support-privacy{font-size:14px;line-height:1.5;margin:0;color:#365854}
 .landing .support-faq{scroll-margin-top:18px}
 .landing .support-faq details{border-top:1px solid var(--line)}
