@@ -88,6 +88,7 @@ async function landing(){
   await p.selectOption('#availability-grade','10');
   await p.getByText(/Class 10 · 10 of 10 available/).waitFor();
   assert.equal(await p.locator('#availability-items li').count(),10);
+  assert(await p.locator("#availability-items li").evaluateAll(rows=>rows.every(row=>getComputedStyle(row,"::before").content==="none")),"step numbers must not cover subject names");
   assert.deepEqual(await p.locator('.student-prices article p:first-of-type').allInnerTexts(),['₹99 per month','₹999 per year','₹999 per month']);
   await p.setViewportSize({width:390,height:844});
   await p.locator('#later').click();

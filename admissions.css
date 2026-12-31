@@ -7,6 +7,8 @@
 .admission-box button{background:#08695d;color:white;font-weight:650}
 #availability-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:8px 20px;padding:0;list-style:none}
 #availability-items li{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;border-bottom:1px solid #d5e4e0;padding:10px 0}
+#availability-items li{counter-increment:none}
+#availability-items li::before{content:none}
 #availability-items small{width:100%;font-size:14px;color:#365454}
 .admit-tag{display:inline-block;width:fit-content;font-size:14px;font-weight:700;border-radius:8px;padding:4px 9px;background:#edf0f3;color:#334651}
 .admit-tag.available{background:#ddf8ec;color:#085347}
