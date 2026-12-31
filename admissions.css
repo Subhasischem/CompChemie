@@ -1,0 +1,19 @@
+.admission-box{margin:20px 0;padding:clamp(14px,3vw,26px);background:#fff;border:1px solid #c9dfd9;border-radius:18px;color:#123736}
+.admission-box h3{margin-top:0}
+.admission-box .admission-controls{display:flex;align-items:flex-end;flex-wrap:wrap;gap:12px;margin:16px 0}
+.admission-controls label{flex:1 1 110px;font-weight:650}
+.admission-box select,.admission-box button{display:block;padding:10px 14px;font:inherit;min-height:46px;max-width:100%;border:1px solid #aec8c3;border-radius:10px}
+.admission-box select{background:white;color:#123736;width:100%}
+.admission-box button{background:#08695d;color:white;font-weight:650}
+#availability-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:8px 20px;padding:0;list-style:none}
+#availability-items li{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;border-bottom:1px solid #d5e4e0;padding:10px 0}
+#availability-items li{counter-increment:none}
+#availability-items li::before{content:none}
+#availability-items small{width:100%;font-size:14px;color:#365454}
+.admit-tag{display:inline-block;width:fit-content;font-size:14px;font-weight:700;border-radius:8px;padding:4px 9px;background:#edf0f3;color:#334651}
+.admit-tag.available{background:#ddf8ec;color:#085347}
+.admit-tag.full{background:#ffebea;color:#98232c}
+.admit-tag.soon{background:#fff1cf;color:#754800}
+#admit-options{border:1px solid var(--cc-line,#aec8c3);border-radius:12px;padding:10px;margin-top:12px}
+#admit-options button{min-height:44px;font-size:15px;margin:5px 0;max-width:100%;white-space:normal}
+#admit-detail{font-weight:650;line-height:1.55}

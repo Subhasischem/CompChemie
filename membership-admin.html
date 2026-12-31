@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self'; connect-src https://xocwzadyaiqqoavdfwtr.supabase.co; base-uri 'none'; form-action 'none'"><title>Admin Studio · CompChemie</title><link rel="stylesheet" href="./admin-studio.css?v=roster1"><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="./batch-planner.js?v=2"></script><script defer src="./managed-roster.js?v=1"></script><script defer src="./membership-admin.js?v=roster1"></script></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self'; connect-src https://xocwzadyaiqqoavdfwtr.supabase.co; base-uri 'none'; form-action 'none'"><title>Admin Studio · CompChemie</title><link rel="stylesheet" href="./admin-studio.css?v=admissions1"><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="./batch-planner.js?v=2"></script><script defer src="./managed-roster.js?v=2"></script><link rel="stylesheet" href="./admissions.css?v=1"><script defer src="./admissions.js?v=1"></script><script defer src="./membership-admin.js?v=admissions1"></script></head>
 <body>
 <header><a href="./membership.html"><svg class="studio-atom" width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
 <ellipse cx="20" cy="20" rx="19" ry="7.4" transform="rotate(-35 20 20)"/>
@@ -41,7 +41,28 @@
 <p>Pending student accounts may still be awaiting payment. Check the UPI receipt before approval.</p></section>
 </div>
 <h2>Quick actions</h2><div class="actions">
-<a href="#managed">Free enrolment</a><a href="#invites">Schedule a class</a><a href="#lessons">Assign a teacher</a><a href="#notice-admin">Publish a notice</a><a href="#records">Record attendance</a></div>
+<a href="#admissions">Admissions</a><a href="#managed">Free enrolment</a><a href="#invites">Schedule a class</a><a href="#lessons">Assign a teacher</a><a href="#notice-admin">Publish a notice</a><a href="#records">Record attendance</a></div>
+</section>
+<section data-view="admissions" hidden>
+<div class="card">
+<h2>Weekly admissions</h2>
+<p>Set the student limit for each subject. A batch needs a teacher and a two-hour Meet session in the next seven days. Paid and managed students share the limit.</p>
+<div class="plan-bar"><label>Class<select id="admission-grade"></select></label>
+<button id="admission-reload" class="secondary">Refresh seats</button><a href="#batches">Plan classes →</a></div>
+<div id="admission-summary"></div>
+<p id="admission-status" role="status"></p>
+<form id="admission-form" hidden>
+<div class="plan-bar">
+<label>Subject<select id="admission-subject"></select></label>
+<label>Admissions<select id="admission-mode"><option value="closed">Paused</option><option value="soon">Waiting list only</option><option value="open">Open when ready</option></select></label>
+<label>Student limit<input id="admission-limit" type="number" min="1" max="1000" step="1" inputmode="numeric"></label></div>
+<label id="admission-assurance"><input id="admission-verified" type="checkbox"> I checked the teacher, room capacity and two-hour group hosting for the selected subjects.</label>
+<button id="admission-save">Save settings</button>
+</form></div>
+<div class="card" id="admission-wait"><h2>Waiting list</h2><p id="admission-total"></p>
+<div id="admission-queue"></div>
+<div class="pager" id="admission-nav" hidden><button id="admission-prev" class="secondary">Previous</button><button id="admission-next" class="secondary">Next</button></div></div>
+<div id="admission-grid"></div>
 </section>
 <section data-view="managed" hidden id="managed">
 <div class="card managed-intro">
@@ -74,7 +95,7 @@
 </dialog>
 </section>
 <section data-view="members" hidden>
-<div class="actions"><a href="#managed">Free enrolment →</a></div>
+<div class="actions"><a href="#admissions">Admissions</a><a href="#managed">Free enrolment →</a></div>
 <form id="filters" class="card">
 <label>Find by email<input type="search" id="search" maxlength="200" autocomplete="off" placeholder="Email address"></label>
 <label>Role<select id="kind"><option value="">All roles</option><option value="student">Students</option><option value="teacher">Teachers</option><option value="unassigned">No role yet</option></select></label>
@@ -183,7 +204,7 @@
 <a href="#records" class="line">Attendance and feedback →</a>
 <a href="#analytics" class="line">Analytics →</a>
 <a href="#notice-admin" class="line">Notices →</a>
-<a href="#managed" class="line">Free enrolment →</a><a href="#teachers" class="line">Teachers →</a>
+<a href="#admissions" class="line">Admissions →</a><a href="#managed" class="line">Free enrolment →</a><a href="#teachers" class="line">Teachers →</a>
 <a href="#students" class="line">Students →</a>
 <a href="./membership.html" class="line">Membership home →</a>
 </section>

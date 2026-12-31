@@ -197,3 +197,15 @@ body:not(.ready) #refresh:focus-visible{outline-color:#ffcf79}
 #managed-form .plan-bar{position:sticky;bottom:0;background:white;padding:8px 0;margin:0}
 #managed-form button{flex:1 1 100px}
 @media(max-width:410px){#managed-dialog #managed-subjects{grid-template-columns:1fr}}
+
+/* Live admissions */
+#admission-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:12px}
+#admission-grid article{display:grid;align-content:start;gap:8px}
+#admission-grid button{justify-self:start}
+#admission-wait{margin:16px 0}
+#admission-queue article{flex-wrap:wrap}
+#admission-summary{font-weight:750;color:var(--teal)}
+#admission-status{font-weight:600;color:#783909}
+#admission-form{border-top:1px solid var(--line);margin-top:14px}
+#admission-verified{display:inline-block;width:20px;min-height:20px;margin:0 6px 0 0;vertical-align:middle}
+#admission-form .plan-bar label{flex-basis:190px}

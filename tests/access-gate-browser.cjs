@@ -39,14 +39,29 @@ async function landing(){
   await p.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',r=>r.fulfill({
    contentType:'application/javascript',body:`const access=${JSON.stringify(state)};
    window.calls=[];
+   const qaSubjects=['English','Bengali','Mathematics','Physics','Chemistry','Biology','Hindi','History','Geography','Computer'];
+   function qaAdmissions(args){
+    if(window.qaState==='error')return null;
+    return {grade:args.p_grade,waiting:window.qaWaiting?['*']:[],hold:window.qaHold,rows:qaSubjects.map((subject,i)=>({
+     subject,starts:'2030-02-01T11:30:00Z',state:i===0&&window.qaState||'available'}))};
+   }
+   function qaAction(args){
+    if(args.p_action==='reserve'){
+     window.qaHold={subject:args.p_subject||'*',expires:new Date(Date.now()+900000).toISOString()};
+     return {result:'reserved',expires:window.qaHold.expires};
+    }
+    window.qaWaiting=args.p_action==='join';return {result:window.qaWaiting?'joined':'left'};
+   }
    window.supabase={createClient:()=>({auth:{
     getSession:async()=>({data:{session:access==='guest'?null:{user:{id:'qa'}}}}),
-    onAuthStateChange(){},
+    onAuthStateChange(fn){window.qaEvent=fn},
     signUp:async()=>{calls.push('signup');return window.signupResult||{data:{user:{identities:[{}]},session:null}}},
     signInWithPassword:async()=>{calls.push('login');return {error:{message:'Synthetic login'}}},
     resetPasswordForEmail:async()=>{calls.push('reset');return {data:{}}}
-   },from:()=>({select:()=>({eq:(key,grade)=>({order:async()=>({data:Array.from({length:5},(_,i)=>({grade,unit:i+1,title:'Unit '+(i+1),notes:'Notes',example:'Example',items:Array.from({length:5},()=>['Question','Answer'])}))})})})}),
-   rpc:async name=>({data:name==="cc_subject_catalog"?['7','8','10'].flatMap(grade=>['English','Bengali','Mathematics','Physics','Chemistry','Biology','Hindi','History','Geography','Computer'].filter(subject=>grade!=='8'||subject!=='Mathematics').map(subject=>({grade,subject}))):name==="cc_subject_plans"||name==="cc_weekly_schedule"?[]:name==="cc_my_term"?{track:access==='teacher'?'teacher':'10',seconds_left:access==='expired'?-100:access==='teacher'?700000:604800,expires_at:'2030-02-01T12:00:00Z'}:name==="cc_lesson_schedule"?window.qaSessions||[{grade:10,topic:'Atoms',starts:'2030-01-01T12:00:00Z',minutes:60,meet:'https://meet.google.com/abc-defg-hij'}]:name==="cc_class_history"?[{outcome:'completed',can_rate:access==='active'}]:name==="cc_visible_notices"?[{id:"notice1",audience:"public",title:"Exam notice",body:"Practice <b>today</b>",posted_at:"2026-12-28T04:00:00Z"}]:name==="cc_paid_track"?(access==='teacher'?'teacher':'10'):name==="cc_study_classes"?(window.courses||["7","8","10"]):name==="cc_open_courses"?window.qaOpen||[]:access==="teacher"?"active":access})})}`
+   },from:()=>({select:()=>({eq:(key,grade)=>({maybeSingle:async()=>({data:null}),order:async()=>({data:Array.from({length:5},(_,i)=>({grade,unit:i+1,title:'Unit '+(i+1),notes:'Notes',example:'Example',items:Array.from({length:5},()=>['Question','Answer'])}))})})})}),
+   rpc:async(name,args)=>({data:name==='cc_admissions'?qaAdmissions(args):name==='cc_admission_action'?qaAction(args):
+   window.qaStudent&&name==='cc_account_portal'?'student':window.qaStudent&&name==='cc_paid_track'?null:
+   window.qaStudent&&name==='cc_membership_status'?'pending':name==="cc_subject_catalog"?['7','8','10'].flatMap(grade=>['English','Bengali','Mathematics','Physics','Chemistry','Biology','Hindi','History','Geography','Computer'].filter(subject=>grade!=='8'||subject!=='Mathematics').map(subject=>({grade,subject}))):name==="cc_subject_plans"||name==="cc_weekly_schedule"?[]:name==="cc_my_term"?{track:access==='teacher'?'teacher':'10',seconds_left:access==='expired'?-100:access==='teacher'?700000:604800,expires_at:'2030-02-01T12:00:00Z'}:name==="cc_lesson_schedule"?window.qaSessions||[{grade:10,topic:'Atoms',starts:'2030-01-01T12:00:00Z',minutes:60,meet:'https://meet.google.com/abc-defg-hij'}]:name==="cc_class_history"?[{outcome:'completed',can_rate:access==='active'}]:name==="cc_visible_notices"?[{id:"notice1",audience:"public",title:"Exam notice",body:"Practice <b>today</b>",posted_at:"2026-12-28T04:00:00Z"}]:name==="cc_paid_track"?(access==='teacher'?'teacher':'10'):name==="cc_study_classes"?(window.courses||["7","8","10"]):name==="cc_open_courses"?window.qaOpen||[]:access==="teacher"?"active":access})})}`
   }));
   await p.goto(base+'membership.html?next=lab.html');
   await p.getByText(/Verify your email and get administrator approval/).waitFor();
@@ -70,6 +85,10 @@ async function landing(){
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow '+width);
     if([390,1440].includes(width))await p.screenshot({path:'qa-output/landing-'+width+'.png',fullPage:true});
   }
+  await p.selectOption('#availability-grade','10');
+  await p.getByText(/Class 10 · 10 of 10 available/).waitFor();
+  assert.equal(await p.locator('#availability-items li').count(),10);
+  assert(await p.locator("#availability-items li").evaluateAll(rows=>rows.every(row=>getComputedStyle(row,"::before").content==="none")),"step numbers must not cover subject names");
   assert.deepEqual(await p.locator('.student-prices article p:first-of-type').allInnerTexts(),['₹99 per month','₹999 per year','₹999 per month']);
   await p.setViewportSize({width:390,height:844});
   await p.locator('#later').click();
@@ -139,6 +158,38 @@ async function landing(){
   assert.match(await p.locator('#weekly-welcome').innerText(),/Google Meet link/);
   assert.match(await p.locator('#plan-summary').innerText(),/six older learning modules are excluded/);
   assert.match(await p.innerText('#weekly-welcome'),/10 online classes per week/);
+  await p.selectOption('#payment-course','7');
+  await p.selectOption('#payment-plan','all');
+  await p.getByText(/Verify your email and sign in to reserve/).waitFor();
+  assert(!await p.isVisible('#admit-action'));
+  assert.equal(await p.getAttribute('#upi-link','href'),null);
+  await p.evaluate(()=>{window.qaStudent=true;window.qaEvent('SIGNED_IN',{user:{id:'qa',email:'qa@example.invalid'}})});
+  await p.click('#show-plans');
+  await p.locator('#payment-course').waitFor();
+  await p.selectOption('#payment-course','7');
+  await p.evaluate(()=>window.qaState='soon');
+  await p.selectOption('#payment-plan','all');
+  await p.getByText('Join waiting list',{exact:true}).click();
+  await p.getByText(/You are on the waiting list/).waitFor();
+  await p.click('#admit-leave');await p.getByText(/Request removed/).waitFor();
+  assert.equal(await p.getAttribute('#upi-link','href'),null);
+  await p.evaluate(()=>window.qaState='full');await p.click('#admit-retry');
+  await p.getByText('Request next batch',{exact:true}).waitFor();
+  assert.equal(await p.getAttribute('#upi-qr','src'),null);
+  await p.evaluate(()=>window.qaState='unavailable');await p.click('#admit-retry');
+  await p.locator('#admit-detail').filter({hasText:'Unavailable'}).waitFor();
+  assert(!await p.isVisible('#admit-action'));
+  await p.evaluate(()=>window.qaState='error');await p.click('#admit-retry');
+  await p.getByText(/Cannot verify seats/).waitFor();
+  assert.equal(await p.getAttribute('#upi-link','href'),null);
+  await p.evaluate(()=>window.qaState='available');
+  await p.selectOption('#payment-plan','');
+  const reserve=async()=>{
+   assert.equal(await p.getAttribute('#upi-link','href'),null);
+   await p.getByText('Reserve seats & show UPI',{exact:true}).click();
+   await p.locator('#upi-qr').waitFor();
+  };
+  console.log('PASS guest fail-closed, partial bundle, waitlist, full, unavailable and failed availability');
   // A cached nine-subject response cannot authorize payment for the full bundle.
   await p.selectOption('#payment-course','8');
   await p.selectOption('#payment-plan','all');
@@ -151,13 +202,16 @@ async function landing(){
   assert.equal(await p.getAttribute('#upi-link','href'),null);
   assert.equal(await p.locator('#payment-subject option:not([value=""])').count(),10);
   await p.selectOption('#payment-subject','Mathematics');
+  await reserve();
   assert.equal(new URL(await p.getAttribute('#upi-link','href')).searchParams.get('tn'),'CompChemie Class 7 Mathematics monthly');
   assert.equal(await p.innerText('#subject-included'),'Mathematics · 1 online class per week.');
   await p.selectOption('#payment-subject','Physics');
+  await reserve();
   assert(!(await p.locator('#payment-help').innerText()).includes('Booster'));
   await p.selectOption('#payment-course','10');
   assert.equal(await p.getAttribute('#upi-link','href'),null);
   await p.selectOption('#payment-subject','English');
+  await reserve();
   assert.match(await p.locator('#payment-help').innerText(),/18 Booster papers/);
   await p.locator('#upi-qr').waitFor();
   const uri=new URL(await p.locator('#upi-link').getAttribute('href'));
@@ -167,20 +221,34 @@ async function landing(){
   assert.equal(uri.searchParams.get('pa'),"9635614109@ibl");
   const monthlyQR=await p.getAttribute('#upi-qr','src');
   await p.selectOption('#payment-plan','year');
+  await reserve();
   const annual=new URL(await p.getAttribute('#upi-link','href'));
   assert.equal(annual.searchParams.get('am'),'999.00');
   assert.equal(annual.searchParams.get('pa'),uri.searchParams.get('pa'));
   assert.equal(annual.searchParams.get('tn'),'CompChemie Class 10 English annual');
   assert.notEqual(await p.getAttribute('#upi-qr','src'),monthlyQR);
   await p.selectOption('#payment-subject','Mathematics');
+  await reserve();
   assert.equal(new URL(await p.getAttribute('#upi-link','href')).searchParams.get('tn'),'CompChemie Class 10 Mathematics annual');
   await p.selectOption('#payment-plan','all');
+  await reserve();
   const bundle=new URL(await p.getAttribute('#upi-link','href'));
   assert.equal(bundle.searchParams.get('am'),'999.00');
   assert.equal(bundle.searchParams.get('tn'),'CompChemie Class 10 All subjects monthly');
   assert.equal(await p.isVisible('#payment-subject'),false);
   assert.match(await p.innerText('#subject-included'),/10 online classes per week.*Bengali.*Mathematics.*Geography.*Computer/);
   assert.notEqual(await p.getAttribute('#upi-qr','src'),monthlyQR);
+  await p.evaluate(()=>{
+   const now=Date.now;
+   try{
+    Date.now=()=>Date.parse(window.qaHold.expires)+1;
+    window.dispatchEvent(new Event('pageshow'));
+   }finally{Date.now=now}
+  });
+  await p.getByText(/Payment details expired/).waitFor();
+  assert.equal(await p.getAttribute('#upi-link','href'),null);
+  assert.equal(await p.getAttribute('#upi-qr','src'),null);
+  console.log('PASS expired reservation clears payment details on return');
   console.log('PASS one-subject monthly, one-subject annual and ten-subject monthly UPI separation including Mathematics');
   await p.selectOption('#payment-plan','');
   assert.equal(await p.getAttribute('#upi-link','href'),null);
@@ -403,6 +471,11 @@ async function weekly(){
 
  if(fn==='cc_weekly_schedule')return {data:window.qaWeeklyBooking?[{id:'weekly-id',topic:window.qaWeeklyBooking.p_subject,grade:window.qaWeeklyBooking.p_class,starts:window.qaStaffRows.p_monday+'T11:30:00.000Z',meet:window.qaWeeklyBooking.p_meet,minutes:120}]:[]};
  if(fn==='cc_weekly_recipients'){window.recipientSlot=args.p_slot;return {data:window.optout?[]:[{user_id:'test',email:'test@example.invalid',digits:'919000000001'}]}}
+ if(fn==='cc_admissions')return {data:{grade:args.p_grade,waiting:[],rows:
+  ['English','Bengali','Mathematics','Physics','Chemistry','Biology','Hindi','History','Geography','Computer'].map((subject,i)=>({
+    subject,mode:'open',capacity:18,held:1,enrolled:5,revision:'v1',reason:'Ready',starts:'2030-02-01T11:30:00Z',state:i===0&&window.qaClosed?'full':'available'}))}};
+ if(fn==='cc_set_admissions'){window.qaSettings=args;return {data:null}}
+ if(fn==='cc_admission_queue')return {data:{total:1,people:[{id:'q1',email:'waiting@example.invalid',plan:'all',requested_at:'2026-12-01T12:00:00Z'}]}};
  if(fn==='cc_studio_directory'){
   window.lastFilter=args;
   if(window.denied)return {error:{code:'42501'}};
@@ -579,6 +652,22 @@ async function weekly(){
  p.once('dialog',d=>d.accept());await p.click('#published button');
  await p.getByText(/Notice withdrawn.*0 published/).waitFor();
  console.log('PASS mobile notice board, class audience, IST expiry and withdrawal');
+ await p.click('nav a[href="#more"]');await p.click('[data-view=more] a[href="#admissions"]');
+ await p.locator('#admission-grid article').first().waitFor();
+ assert.equal(await p.locator('#admission-grid article').count(),10);
+ await p.getByText('waiting@example.invalid',{exact:true}).waitFor();
+ await p.setViewportSize({width:320,height:844});
+ assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'admissions overflow');
+ await p.selectOption('#admission-subject','Mathematics');
+ await p.fill('#admission-limit','22');await p.click('#admission-save');
+ assert(!await p.evaluate(()=>window.qaSettings));
+ await p.check('#admission-verified');await p.click('#admission-save');
+ await p.getByText(/Settings saved/).waitFor();
+ assert.equal(await p.evaluate(()=>window.qaSettings.p_changes[0].capacity),22);
+ await p.setViewportSize({width:390,height:844});
+ assert(await p.locator('#admission-mode').evaluate(el=>el.clientWidth>=190),'mobile settings need room for the selected option');
+ await p.evaluate(()=>window.scrollTo(0,0));await p.screenshot({path:'qa-output/admissions.png',fullPage:true});
+ console.log('PASS admission limits, meeting confirmation and administrator waiting list');
  await p.click('nav a[href="#members"]');
  await p.click('[data-view=members] a[href="#managed"]');
  await p.setViewportSize({width:320,height:820});
@@ -628,7 +717,11 @@ async function weekly(){
  await p.selectOption('#rows [aria-label="Paid weekly subject"]','Mathematics');
  assert.equal(await all.isEnabled(),false);
  await p.selectOption('#rows [aria-label="Paid weekly subject"]','');
- await all.click();
+ await p.evaluate(()=>window.qaClosed=true);await all.click();
+ await p.getByText(/Full · Check Admissions/).waitFor();
+ assert(!await p.isVisible('#verify'));
+ await p.evaluate(()=>window.qaClosed=false);
+ await all.click();await p.locator('#confirm-info').waitFor();
  assert.match(await p.innerText('#confirm-info'),/ALL 10 subjects/);
  await p.fill('#reference','DUPLICATE');await p.click('#confirm-pay');
  await p.getByText(/Already recorded/).waitFor();
@@ -715,7 +808,7 @@ async function weekly(){
  console.log('PASS mobile batch planner, draft validation, 70-slot preview and publish');
  await p.evaluate(()=>window.eventFn('SIGNED_OUT',null));
  assert.equal(await p.locator('#studio').isVisible(),false);
- for(const id of ['rows','receipts','agenda','recipients','weekly-list','plan-list','plan-roll','plan-dialog','managed-list','managed-status','next-events','record-list','by-teacher','verified-note'])
+ for(const id of ['rows','receipts','agenda','recipients','weekly-list','plan-list','plan-roll','plan-dialog','managed-list','managed-status','admission-grid','admission-queue','next-events','record-list','by-teacher','verified-note'])
   assert.equal(await p.textContent('#'+id),'');
  await p.evaluate(()=>{window.denied=true;window.eventFn('SIGNED_IN',{user:{id:'other'}})});
  await p.getByText('Administrator access required.').waitFor();

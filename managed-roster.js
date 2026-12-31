@@ -103,6 +103,7 @@ window.createManagedRoster=function({c,$,el,subjects}){
    if(token!==epoch)return;
    lock(false);
    target.textContent=({23505:'Already enrolled. For a different person with the same name, add a distinguishing initial.',
+    P3201:'No seats left. Check Admissions and the student limit.',
     23503:'Reassign active or upcoming classes before changing this teacher.',
     40001:'This record changed. Close and refresh before trying again.',
     '42501':'Administrator access required.'})[e?.code]||'Could not confirm the change. Refresh the roster before retrying.';

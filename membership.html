@@ -11,7 +11,7 @@
 <link rel="icon" href="./icon-192.png">
 <link rel="stylesheet" href="./membership.css?v=batches1">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script defer src="./membership.js?v=support1"></script>
+<link rel="stylesheet" href="./admissions.css?v=1"><script defer src="./admissions.js?v=1"></script><script defer src="./membership.js?v=admissions1"></script>
 <link rel="stylesheet" href="./studio-support.css?v=1">
 </head>
 <body class="landing">
@@ -143,6 +143,15 @@ Live online classes · Classes 6–12 <span aria-hidden="true">→</span></a>
 <article><h4>One subject</h4><p><strong>₹999</strong> per year</p><p>One live class each week. Save ₹189 over 12 monthly payments.</p></article>
 <article><h4>All 10 subjects</h4><p><strong>₹999</strong> per month</p><p>10 live classes per week, one per subject.</p></article>
 </div>
+<section class="admission-box" aria-labelledby="availability-title">
+<h3 id="availability-title">Check live class availability</h3>
+<p>Next seven days · India time. The all-subject plan opens when every subject has a teacher, a room and space.</p>
+<div class="admission-controls"><label>Class<select id="availability-grade"><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label>
+<button id="availability-check" type="button">Refresh availability</button></div>
+<p id="availability-note" role="status">Checking live availability…</p>
+<ul id="availability-items"></ul>
+<p>For a full or upcoming batch, <a href="./account.html">sign in</a> and choose your plan to request a place without paying.</p>
+</section>
 <section class="batch-plan" id="timetable" aria-labelledby="batch-title">
 <div><p class="kicker">Monday to Friday · IST</p>
 <h3 id="batch-title">Weekly timetable</h3>
