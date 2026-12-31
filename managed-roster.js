@@ -4,6 +4,7 @@ window.createManagedRoster=function({c,$,el,subjects}){
  const ui=name=>$('managed-'+name);
  const dialog=ui('dialog'),form=ui('form'),filters=ui('filters'),list=ui('list');
  const status=ui('status'),error=ui('error'),all=ui('all');
+ const count=(n,role)=>n+' '+role+(n===1?'':'s');
  let epoch=0,offset=0,current=null,saving=false;
  const checks=id=>Array.from(ui(id).querySelectorAll('input[data-choice]'));
  const selected=id=>checks(id).filter(x=>x.checked).map(x=>x.value);
@@ -60,7 +61,7 @@ window.createManagedRoster=function({c,$,el,subjects}){
   node.append(el('span',(row.kind==='teacher'?'Teacher':'Student')+' · '+row.id.slice(0,6),'plan-tag'),
    el('strong',row.label),el('div',(row.grades.length===1?'Class ':'Classes ')+row.grades.join(', ')),
    el('div',row.subjects.length===10?'All 10 subjects':row.subjects.join(', ')));
-  if(!row.archived)bar.append(action('Edit',()=>edit(row.kind,row)));
+  if(!row.archived&&subjects().length===10)bar.append(action('Edit',()=>edit(row.kind,row)));
   const verb=row.archived?'Restore':'Archive';
   bar.append(action(verb,()=>{
    if(!saving&&confirm(verb+' '+row.label+' on the managed roster?'))save({...row,archived:!row.archived},false);
@@ -79,7 +80,7 @@ window.createManagedRoster=function({c,$,el,subjects}){
    if(problem||!Array.isArray(data?.people))throw Error();
    if(!data.people.length&&offset){offset=0;return refresh(note)}
    const range=data.total>20?' · '+(offset+1)+'–'+(offset+data.people.length)+' of '+data.total:'';
-   status.textContent=note+(data.total?data.teachers+' teachers · '+data.students+' students'+range:'No matching records.');
+   status.textContent=note+(data.total?count(data.teachers,'teacher')+' · '+count(data.students,'student')+range:'No matching records.');
    list.replaceChildren(...data.people.map(card));
    ui('back').disabled=!offset;ui('next').disabled=offset+20>=data.total;
    ui('pages').hidden=data.total<=20;

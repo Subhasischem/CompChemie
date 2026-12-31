@@ -598,6 +598,7 @@ async function weekly(){
  assert.ok(await p.locator('#managed-dialog').evaluate(x=>x.scrollWidth<=x.clientWidth+1),'small roster form overflow');
  await p.click('#managed-save');
  await p.getByText('Test teacher',{exact:true}).waitFor();
+ assert.match(await p.innerText('#managed-status'),/1 teacher · 1 student$/);
  assert.deepEqual(await p.evaluate(()=>window.qaManagedArgs.p_grades),[6,7]);
  assert.equal(await p.evaluate(()=>window.qaManagedArgs.p_kind),'teacher');
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'roster overflow');
