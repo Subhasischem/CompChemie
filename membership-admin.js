@@ -375,7 +375,7 @@ noticeForm.onsubmit=async e=>{
 // Only loaded after the server has confirmed Admin Studio access.
 function createAdmissions(){
  const ui=id=>$('admission-'+id),grade=ui('grade'),form=ui('form'),subject=ui('subject'),mode=ui('mode');
- const limit=ui('limit'),verified=ui('verified'),status=ui('status'),grid=ui('grid'),queue=ui('queue');
+ const limit=ui('limit'),status=ui('status'),grid=ui('grid'),queue=ui('queue');
  let version=0,offset=0,slots=[],writing=false;
  for(let g=6;g<=12;g++)grade.add(new Option('Class '+g,g));
  function clear(){
@@ -384,17 +384,10 @@ function createAdmissions(){
   for(const id of ['grid','queue','summary','status','total'])ui(id).replaceChildren();
   ui('nav').hidden=true;subject.replaceChildren();
  }
- function configure(){
-  verified.checked=false;
-  verified.required=limit.required=mode.value==='open';
-  ui('assurance').hidden=!verified.required;
- }
  subject.onchange=()=>{
   const slot=slots.find(x=>x.subject===subject.value);
-  mode.value=slot?.mode||'closed';limit.value=slot?.capacity||'';configure();
+  mode.value=slot?.mode||'open';limit.value=slot?.capacity??30;
  };
- mode.onchange=configure;
- limit.oninput=()=>{verified.checked=false};
  function render(){
   const count=slots.filter(x=>x.state==='available').length;
   ui('summary').textContent=count+' of 10 available · '+(count===10?'Bundle open':'Bundle closed');
@@ -403,7 +396,7 @@ function createAdmissions(){
    subject.add(new Option(r.subject,r.subject));
    const card=el('article','','card');
    card.append(CCAdmission.badge(r.state),el('strong',r.subject),el('div',r.reason),
-    el('p',r.enrolled+' enrolled · '+r.held+' held · Limit '+(r.capacity??'unset')));
+    el('p',r.enrolled+' enrolled · '+r.held+' held · Limit '+(r.capacity??30)));
    if(r.starts)card.append(el('small',timeLabel(r.starts)));
    const edit=el('button','Edit '+r.subject,'secondary');
    edit.onclick=()=>{if(!writing){subject.value=r.subject;subject.onchange();subject.focus();form.scrollIntoView({block:'center'})}};
@@ -456,7 +449,7 @@ function createAdmissions(){
   if(writing||form.hidden)return;
   const all=subject.value==='*';
   const changes=slots.filter(r=>all||r.subject===subject.value).map(r=>({
-   subject:r.subject,mode:mode.value,capacity:limit.value?Number(limit.value):null,revision:r.revision,verified:verified.checked
+   subject:r.subject,mode:mode.value,capacity:limit.valueAsNumber,revision:r.revision
   }));
   if(!changes.length||all&&!confirm('Replace admission settings for all 10 subjects in Class '+grade.value+'?'))return;
   const ticket=version;

@@ -19,3 +19,12 @@ test('archive rejected even if allowlisted',t=>{const f=fixture(t);f.put('test.z
 test('changed file rejected',t=>{const f=fixture(t);fs.writeFileSync(path.join(f.out,'index.html'),'evil');assert.throws(f.check);});
 test('manifest regenerated on different bytes still rejected',t=>{const f=fixture(t);fs.writeFileSync(path.join(f.out,'index.html'),'evil');f.manifest(['index.html']);assert.throws(f.check,/differs from reviewed source/);});
 test('symlink rejected',t=>{const f=fixture(t);fs.unlinkSync(path.join(f.out,'index.html'));fs.symlinkSync(path.join(f.root,'index.html'),path.join(f.out,'index.html'));assert.throws(f.check,/Nonregular or linked/);});
+
+test('batch admission screens ship together without the private migrations or fixtures',()=>{
+ const allow=new Set(require('../scripts/public-shell-allowlist.json'));
+ for(const name of ['membership.html','admissions.js','admissions.css','account.html','cloud.js',
+  'membership-admin.html','membership-admin.js','admin-studio.css','managed-roster.js','batch-planner.js']){
+  assert(allow.has(name),'Missing admission asset '+name);
+ }
+ for(const name of allow)assert(!/^(?:supabase|tests)\/|\.sql$/i.test(name),'Private file '+name);
+});

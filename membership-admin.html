@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self'; connect-src https://xocwzadyaiqqoavdfwtr.supabase.co; base-uri 'none'; form-action 'none'"><title>Admin Studio · CompChemie</title><link rel="stylesheet" href="./admin-studio.css?v=admissions1"><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="./batch-planner.js?v=2"></script><script defer src="./managed-roster.js?v=2"></script><link rel="stylesheet" href="./admissions.css?v=1"><script defer src="./admissions.js?v=1"></script><script defer src="./membership-admin.js?v=admissions1"></script></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self'; connect-src https://xocwzadyaiqqoavdfwtr.supabase.co; base-uri 'none'; form-action 'none'"><title>Admin Studio · CompChemie</title><link rel="stylesheet" href="./admin-studio.css?v=batch30"><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="./batch-planner.js?v=2"></script><script defer src="./managed-roster.js?v=2"></script><link rel="stylesheet" href="./admissions.css?v=1"><script defer src="./admissions.js?v=1"></script><script defer src="./membership-admin.js?v=batch30"></script></head>
 <body>
 <header><a href="./membership.html"><svg class="studio-atom" width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
 <ellipse cx="20" cy="20" rx="19" ry="7.4" transform="rotate(-35 20 20)"/>
@@ -46,7 +46,7 @@
 <section data-view="admissions" hidden>
 <div class="card">
 <h2>Weekly admissions</h2>
-<p>Set the student limit for each subject. A batch needs a teacher and a two-hour Meet session in the next seven days. Paid and managed students share the limit.</p>
+<p>Each batch opens automatically for up to 30 students when study materials and a two-hour Meet session with a teacher are ready for the next seven days. No separate admission approval is needed. Verify each payment as usual.</p>
 <div class="plan-bar"><label>Class<select id="admission-grade"></select></label>
 <button id="admission-reload" class="secondary">Refresh seats</button><a href="#batches">Plan classes →</a></div>
 <div id="admission-summary"></div>
@@ -55,8 +55,8 @@
 <div class="plan-bar">
 <label>Subject<select id="admission-subject"></select></label>
 <label>Admissions<select id="admission-mode"><option value="closed">Paused</option><option value="soon">Waiting list only</option><option value="open">Open when ready</option></select></label>
-<label>Student limit<input id="admission-limit" type="number" min="1" max="1000" step="1" inputmode="numeric"></label></div>
-<label id="admission-assurance"><input id="admission-verified" type="checkbox"> I checked the teacher, room capacity and two-hour group hosting for the selected subjects.</label>
+<label>Student limit (1–30)<input id="admission-limit" type="number" required value="30" min="1" max="30" step="1" inputmode="numeric"></label></div>
+<p>Paid students, free enrolments and reservations share the limit. When full, students can request the next batch. Check that your Meet account supports the group size and duration.</p>
 <button id="admission-save">Save settings</button>
 </form></div>
 <div class="card" id="admission-wait"><h2>Waiting list</h2><p id="admission-total"></p>

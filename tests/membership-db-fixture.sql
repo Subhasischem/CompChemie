@@ -257,3 +257,6 @@ alter table auth.users add column raw_user_meta_data jsonb;
 
 \ir ../supabase/admissions.sql
 \ir ../supabase/admissions-test.sql
+
+\ir ../supabase/batch-limit.sql
+\ir ../supabase/batch-limit-test.sql
