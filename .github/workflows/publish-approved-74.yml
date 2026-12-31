@@ -1,0 +1,50 @@
+name: Publish approved CompChemie PR 74
+on:
+  push:
+    branches: ['release/pages-e5737bf']
+    paths: ['.github/workflows/publish-approved-74.yml']
+permissions: {}
+jobs:
+  publish:
+    if: github.repository == 'Subhasischem/CompChemie' && github.actor == 'Subhasischem' && github.event.before == 'e5737bfe4f137a839ac5609e47a0c0bd51c4ec15' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Dispatch the existing Pages workflow for the approved release only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/Subhasischem/CompChemie/commits/main --jq '.sha')" = "e5737bfe4f137a839ac5609e47a0c0bd51c4ec15"
+          # The previously verified private question bank is unchanged by this interface release.
+          gh workflow run public-shell-pages.yml --repo Subhasischem/CompChemie --ref main -f confirm=true
+  verify:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions: {}
+    steps:
+      - name: Compare the public website to the approved release
+        run: |
+          set -euo pipefail
+          cat > checksums <<'SUMS'
+          7afcce99a57182d3c2bce4f292147c8637659db6f6697468a1ecfbe038f7d627  account.html
+          c65ca4e47d121e2ef3a04e246dd8004ecac2371e9e2c69d1e76fc87e051fd5e1  admin-studio.css
+          bf5dbbeca3038a4f371e173dc51c835df5ef3e151b03b8bd98c039d6840741d0  cloud.js
+          037d6dff6293bcbc9ae1578f1352fcfc3b374cfc2c0c0afa3ec3dd87ae9af052  membership-admin.html
+          e5e639263f727ac6d8041793c08832ab5e0ac2a1cd761757194dad64071bba68  membership-admin.js
+          d8527f639e36060bcc971b867a4c230480512348c2ef1eae95a152700d75a546  membership.css
+          1925aa89b06421d6734c591343f05ee5558bafa0014d9453bddeef636113f8ab  membership.html
+          SUMS
+          for i in {1..20}; do
+            sleep 12
+            ok=true
+            while read -r hash file; do
+              curl -fsS --retry 1 --max-time 10 "https://subhasischem.github.io/CompChemie/$file?release=e5737bf-$i" -o "$file" || ok=false
+            done < checksums
+            if "$ok" && sha256sum -c checksums; then exit 0; fi
+          done
+          exit 1
