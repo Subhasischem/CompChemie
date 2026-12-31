@@ -8,6 +8,25 @@ for(const s of ['admin','active']){state=s;await p.goto(base+'lab.html');await p
 console.log('PASS: guest, pending, expired, revoked and unverified denied; active and administrator allowed (mock server).');
 }finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});
 
+async function checkSupport(page,selector,topic){
+ const link=page.locator(selector);
+ await link.waitFor();
+ const url=new URL(await link.getAttribute('href'));
+ assert.equal(url.origin+url.pathname,'https://wa.me/919635614109');
+ assert.deepEqual([...url.searchParams.keys()],['text']);
+ assert.equal(url.searchParams.get('text'),topic?'Hello CompChemie, I need help with '+topic+'.':'Hello CompChemie, I have a question.');
+ assert.equal(await link.getAttribute('target'),'_blank');
+ assert.equal(await link.getAttribute('rel'),'noopener noreferrer');
+ const group=link.locator('..'),phone=group.locator('.support-call'),hours=group.locator('.support-hours');
+ assert(await phone.isVisible()&&await hours.isVisible(),selector+' call support and availability');
+ assert.equal(await phone.getAttribute('href'),'tel:+919635614109');
+ assert.equal(await phone.innerText(),'Call +91 96356 14109');
+ assert.equal(await hours.innerText(),'Support hours · 8 AM to 8 PM IST');
+ const email=group.locator('.support-email');
+ assert(await email.isVisible(),selector+' email');
+ assert.equal(await email.getAttribute('href'),'mailto:compchemie@gmail.com');
+}
+
 async function landing(){
  const browser=await chromium.launch({headless:true});
  try{
@@ -32,6 +51,17 @@ async function landing(){
   await p.goto(base+'membership.html?next=lab.html');
   await p.getByText(/Verify your email and get administrator approval/).waitFor();
   await p.locator('#guest-actions').waitFor();
+  await checkSupport(p,'#contact-support');
+  await checkSupport(p,'#footer-chat');
+  assert.equal(await p.getAttribute('#quick-chat','href'),await p.getAttribute('#contact-support','href'));
+  // Intercept the external navigation at the browser context, including new tabs.
+  await p.context().route('https://wa.me/**',r=>r.fulfill({contentType:'text/plain',body:'Intercepted draft'}));
+  const [popup]=await Promise.all([p.waitForEvent('popup'),p.click('#contact-support')]);
+  await popup.waitForLoadState();
+  assert.equal(await popup.innerText('body'),'Intercepted draft');
+  assert(await popup.evaluate(()=>!window.opener&&!document.referrer));
+  await popup.close();
+  await p.evaluate(()=>scrollTo(0,0));
   await p.locator('#notice-board summary').waitFor();
   assert.match(await p.innerText('#notice-items'),/Practice <b>today<\/b>/);
   assert.equal(await p.locator('#notice-items b').count(),0);
@@ -66,6 +96,7 @@ async function landing(){
   assert.match(await p.innerText('#signup-help'),/more than one subject/);
   assert.equal(await p.getAttribute('#portals [aria-current]','href'),'./account.html?mode=register&role=teacher');
   async function checkForm(role){
+   await checkSupport(p,'#entry-support',role+' registration');
    assert.equal(await p.locator('.cc-bottom,.cc-module-menu-button').count(),0);
    for(const width of [320,390,768,1280]){
     await p.setViewportSize({width,height:844});
@@ -100,6 +131,8 @@ async function landing(){
   assert.deepEqual(await p.evaluate(()=>window.calls),['signup']);
   assert.equal(await p.locator('#password').inputValue(),'');
   await p.locator('#payment').waitFor();
+  await checkSupport(p,'#payment-support','payment or membership activation');
+  assert(!await p.isVisible('#entry-support'));
   assert.match(await p.locator('#payment').innerText(),/₹99 per month/);
   await p.locator('#payment-course').waitFor();
   assert.equal(await p.locator('#upi-qr').isVisible(),false);
@@ -163,6 +196,7 @@ async function landing(){
   await p.locator('#password').fill('ExampleOnly');
   await p.locator('#password').press('Enter');
   await p.getByText('Synthetic login').waitFor();
+  await checkSupport(p,'#entry-support','signing in');
   assert.deepEqual(await p.evaluate(()=>window.calls),['login']);
   await p.goto(base+'membership-admin.html');
   await p.getByText('Sign in with an administrator account.').waitFor();
@@ -182,6 +216,7 @@ async function landing(){
     }
     if(['active','teacher'].includes(state)){
      await p.locator('#dash-renew').waitFor();
+     await checkSupport(p,'#dash-support',state==='teacher'?'teaching or assigned lessons':'classes or study materials');
      assert.equal(await p.innerText('#dash-title'),state==='active'?'Student Studio':'Teacher Studio');
      assert.match(await p.innerText('#dash-next'),/Atoms/);
      assert.equal(await p.isVisible('#dash-worksheet'),state==='teacher');
@@ -396,6 +431,7 @@ async function weekly(){
  draft=null;
  console.log('PASS paid sharing, expiry, cancellation and intercepted student message');
  await p.goto('http://localhost:8765/account.html?test=application#teacher');
+ await checkSupport(p,'#application-support','my teacher application');
  await p.fill('#expertise','Mathematics, English');await p.fill('#boards','CBSE');
  await p.click('#teacher-next');assert.equal(await p.evaluate(()=>window.form),undefined);
  assert.equal(await p.isVisible('#contact-step'),false);

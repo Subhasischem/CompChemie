@@ -8,6 +8,12 @@ With Student selected, check that “Starting at ₹99/month” appears above Re
 
 Choose Register and confirm that the keyboard submits registration. Use Sign in for existing users. A pending account must remain outside the workspace. An approved account should be able to return to the requested module. Use separate browser profiles for different accounts to preserve saved records.
 
+## Support on Android
+
+Open Help. Confirm the hours read “8 AM to 8 PM IST”. Check that Call opens the dialler with +91 96356 14109 and return without placing a call. Verify that WhatsApp opens a draft for +91 96356 14109 and the email link opens a blank message addressed to compchemie@gmail.com. Close both without sending. If an app is unavailable, check that the address and number can be copied from Help. Expand each FAQ. Scroll past the molecule and preview controls and verify that the shortcut never blocks them. Dismiss the shortcut and confirm Help and the footer still work.
+
+Check all three contact options and the hours on registration, sign-in, teacher application, payment and student and teacher dashboards. Confirm that no personal details, references or class links appear in drafts.
+
 ## Returning visitors after a deployment
 
 Keep a signed-out Chrome profile that opened the previous membership page. After deployment, open the ordinary homepage in that profile without clearing site data. Check that the School question offers four choices. Choose Oxygen, then Hydrogen, and confirm the feedback changes. Switch to Class 12 and Entrance and check that the old feedback clears.

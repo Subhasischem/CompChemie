@@ -37,8 +37,15 @@ async function dimensions(page,label,width){
   for(const subject of ['English','Bengali','Physics','Chemistry','Biology','Hindi','History','Geography','Computer']){
    assert.ok((await p.innerText('.intro .lead')).includes(subject),subject);
   }
+  const address='Near B. Phari, Noongola Road, Bankura, West Bengal 722101';
+  const locations=p.locator('#support address,footer address');
+  assert.deepEqual(await locations.allTextContents(),[address,address]);
   for(const width of [...sizes,360,412]){
    await dimensions(p,'public landing',width);
+   for(const location of await locations.all()){
+    const box=await location.boundingBox();
+    assert.ok(box&&box.x>=0&&box.x+box.width<=width+1,'address fits at '+width);
+   }
    const price=await p.locator('#role-price').boundingBox(),cta=await register.boundingBox();
    assert.ok(price.y+price.height<=cta.y && cta.y+cta.height<=844,'student price and registration visible at '+width);
    assert.ok((await banner.boundingBox()).height>=44);
@@ -46,6 +53,13 @@ async function dimensions(page,label,width){
     assert.equal(await link.isVisible(),true);assert.ok((await link.boundingBox()).height>=44);
    }
    for(const link of await p.locator('#guest-actions a').all())assert.ok((await link.boundingBox()).height>=44);
+   for(const link of await p.locator('#support a.support-email,#support a.support-call,#contact-support,.footer-help a').all()){
+    assert.ok((await link.boundingBox()).height>=44,'support tap target at '+width);
+   }
+   assert(await p.locator('#role-login').evaluate(a=>{
+    const b=a.getBoundingClientRect();
+    return a.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
+   }),'sign-in unobstructed at '+width);
    if(width===390||width===1280)await p.screenshot({path:'qa-output/phase21-landing-'+width+'.png'});
   }
   await p.setViewportSize({width:320,height:844});
@@ -59,6 +73,25 @@ async function dimensions(page,label,width){
   await p.locator('nav[aria-label="Explore"] a[href="#tools"]').click();
   assert.equal(await p.evaluate(()=>location.hash),'#tools');
   assert.equal(await p.locator('#guest-actions a[href="./account.html?mode=register"]').count(),1);
+  await p.setViewportSize({width:390,height:844});
+  await p.evaluate(()=>scrollTo(0,0));
+  await p.locator('#quick-chat').waitFor();
+  assert.ok((await p.locator('#quick-chat').boundingBox()).height>=44);
+  await p.click('nav a[href="#support"]');
+  await p.locator('#quick-chat').waitFor({state:'hidden'});
+  assert.equal(await p.innerText('#support .support-email'),'compchemie@gmail.com');
+  await p.locator('#support-faq summary').first().click();
+  assert(await p.isVisible('#support-faq details[open] p'));
+  await p.evaluate(()=>document.getElementById('support').scrollIntoView());
+  await p.screenshot({path:'qa-output/support-mobile.png'});
+  await p.evaluate(()=>scrollTo(0,0));
+  await p.click('#close-support');
+  assert(!await p.isVisible('#quick-chat'));
+  assert(await p.isVisible('#footer-chat'));
+  await p.setViewportSize({width:320,height:568});
+  await p.reload();
+  assert.equal(await p.locator('#support-shortcut').evaluate(el=>getComputedStyle(el).position),'static');
+  console.log('PASS: WhatsApp shortcut dismissal, call and email links, address, hours and mobile help');
   await guest.close();
   console.log('PASS: public section navigation, guest actions and membership boundary at six viewport widths');
   const member=await context(browser,true),page=await member.newPage();

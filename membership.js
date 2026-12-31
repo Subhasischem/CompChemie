@@ -76,6 +76,33 @@
   draw(0);
 })();
 (()=>{const $=id=>document.getElementById(id),status=$('member-status');const guestNote='Verify your email and get administrator approval for revision access.';
+// This shortcut is optional. Help and the footer stay available after dismissal.
+const shortcut=$('support-shortcut');
+let clearance;
+function positionShortcut(){
+ if(clearance)clearance.disconnect();
+ shortcut.classList.remove('obstructed');
+ if(shortcut.hidden||getComputedStyle(shortcut).position!=='fixed'||!window.IntersectionObserver)return;
+ // Watch just the area occupied by the shortcut, including a small touch margin.
+ const {left,top}=shortcut.getBoundingClientRect(),overlaps=new Set();
+ clearance=new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries){
+   if(isIntersecting)overlaps.add(target);else overlaps.delete(target);
+  }
+  shortcut.classList.toggle('obstructed',overlaps.size>0);
+ },{rootMargin:(4-top)+'px 0px 0px '+(4-left)+'px'});
+ const controls='#guest-actions,#member-links,#expired-renew,#member-retry,figcaption,#study,#notice-board,.booster-link,#preview,#membership a,#membership details,#support,footer';
+ document.querySelectorAll(controls).forEach(el=>clearance.observe(el));
+}
+$('close-support').hidden=false;
+positionShortcut();
+window.addEventListener('resize',positionShortcut);
+$('close-support').onclick=()=>{
+ shortcut.hidden=true;
+ if(clearance)clearance.disconnect();
+ window.removeEventListener('resize',positionShortcut);
+ document.querySelector('nav a[href="#support"]').focus({preventScroll:true});
+};
 function chooseRole(teaching){
  const label=teaching?'Teacher':'Student';
  $('role-student').setAttribute('aria-pressed',String(!teaching));
@@ -270,6 +297,8 @@ async function showDashboard(n,track){
  const isTeacher=track==='teacher',account=accountFor(track);
  hero.classList.add('has-dashboard');$('dashboard').hidden=false;
  $('dash-track').textContent=isTeacher?'Classes 6–12 · All boards':'Class '+track+' · All boards';
+ const help=$('dash-support');
+ help.href='https://wa.me/919635614109?text='+encodeURIComponent('Hello CompChemie, I need help with '+(isTeacher?'teaching or assigned lessons':'classes or study materials')+'.');
  $('dash-title').textContent=isTeacher?'Teacher Studio':'Student Studio';
  if($('study-open').parentNode!==$('dash-shortcuts'))$('dash-shortcuts').prepend($('study-open'));
  $('study-open').textContent=isTeacher?'Browse class notes':'Study Class '+track+' notes';
