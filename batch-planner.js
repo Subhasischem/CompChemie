@@ -41,7 +41,7 @@ window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
   try{
    const {data,error}=await c.rpc('cc_batch_week',{p_monday:monday});
    if(token!==epoch)return;
-   if(error||!Array.isArray(data)||data.length!==70)throw Error();
+   if(error||!Array.isArray(data)||data.length!==140)throw Error();
    rows=data;render();ui('tools').hidden=false;message(notice);
   }catch{if(token===epoch)message('Could not load the full timetable. Refresh to retry.')}
  }
@@ -57,9 +57,9 @@ window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
  function render(){
   const staffed=rows.filter(qualified).length,done=rows.filter(s=>s.attendance==='completed').length;
   const drafts=rows.filter(s=>s.draft);
-  const progress=el('progress','');progress.max=70;progress.value=staffed;progress.setAttribute('aria-label','Staffed slots');
-  summary.replaceChildren(el('strong',Math.round(staffed*100/70)+'% staffed · '+staffed+' of 70'),progress,
-   el('div',(70-staffed)+' vacant or need cover · '+done+' completed ('+Math.round(done*100/70)+'%) · '+drafts.length+' drafts'));
+  const progress=el('progress','');progress.max=rows.length;progress.value=staffed;progress.setAttribute('aria-label','Staffed slots');
+  summary.replaceChildren(el('strong',Math.round(staffed*100/rows.length)+'% staffed · '+staffed+' of '+rows.length),progress,
+   el('div',(rows.length-staffed)+' vacant or need cover · '+done+' completed ('+Math.round(done*100/rows.length)+'%) · '+drafts.length+' drafts'));
   ui('review').disabled=!drafts.length;ui('review').textContent='Review drafts ('+drafts.length+')';
   roll.replaceChildren();
   const totals=new Map();
@@ -166,7 +166,7 @@ window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
   bar.append(button('Save draft',()=>{
    const url=room.value.trim();
    if(!select.value||!validRoom(url)){error.textContent='Choose a teacher and a valid Google Meet link.';return}
-   if(rows.some(o=>o!==s&&(o.meet===url||o.draft?.meet===url))){error.textContent='Choose a different room for each grade and subject.';return}
+   if(rows.some(o=>o!==s&&(o.grade!==s.grade||o.subject!==s.subject)&&(o.meet===url||o.draft?.meet===url))){error.textContent='Choose a different room for each grade and subject.';return}
    s.draft={teacher:select.value,meet:url,substitute:!!s.teacher&&sub.checked&&select.value!==s.teacher};
    close();render();message('Draft saved. Review drafts to publish.');
   }),button('Close',close,'secondary'));
@@ -183,7 +183,7 @@ window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
    (s.draft.substitute?' (substitute)':'')+' · '+(s.draft.meet||'Needs room')+(future(s)?'':' · Started')));
   const count=ready.length+(ready.length===1?' class':' classes');
   const publish=button('Publish '+count,()=>{
-   const p_rows=ready.map(s=>({grade:s.grade,subject:s.subject,version:s.version,...s.draft}));
+   const p_rows=ready.map(s=>({grade:s.grade,subject:s.subject,starts:s.starts,version:s.version,...s.draft}));
    write('cc_staff_week',{p_monday:monday,p_rows},count+' saved.',ready);
   });
   publish.disabled=!ready.length;
@@ -210,9 +210,9 @@ window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
    if(error)throw error;
    const {data,error:readError}=await c.rpc('cc_batch_week',{p_monday:monday});
    if(token!==epoch)return;
-   if(readError||data?.length!==70){await load(monday,notice);return}
+   if(readError||data?.length!==140){await load(monday,notice);return}
    for(const s of rows)if(s.draft&&!saved.includes(s)){
-    const next=data.find(o=>o.grade===s.grade&&o.subject===s.subject);
+    const next=data.find(o=>o.grade===s.grade&&o.subject===s.subject&&o.starts===s.starts);
     if(next&&next.version===s.version&&next.choices.some(t=>t.id===s.draft.teacher))next.draft=s.draft;
    }
    rows=data;if(filter.value==='draft'&&!rows.some(s=>s.draft))filter.value='';

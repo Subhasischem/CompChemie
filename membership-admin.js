@@ -13,7 +13,7 @@ function populate(select,grade){
  select.disabled=select.options.length<2;
 }
 const batchDate=$('batch-date'),batchGrade=$('grade'),batchGrid=$('slot-grid'),saveWeekly=$('save-weekly');
-const weekdayPairs=[['Mathematics','English'],['Physics','Bengali'],['Chemistry','Hindi'],['Biology','History'],['Geography','Computer']];
+const weekdaySlots=[['Mathematics','Biology','English','History'],['Physics','Geography','Bengali','Computer'],['Chemistry','Mathematics','Hindi','English'],['Biology','Physics','History','Bengali'],['Geography','Chemistry','Computer','Hindi']];
 let upcoming=null,savingBatch=false;
 // Date inputs represent calendar days in India. Use UTC for calendar arithmetic
 // and apply the India offset only when converting a slot to an instant.
@@ -29,14 +29,14 @@ function resetQuick(label){
  quickTeacher.replaceChildren(new Option(label,''));
 }
 quickTeacher.onchange=()=>{saveWeekly.disabled=savingBatch||!quickTeacher.value};
-async function loadQuick(grade,subject,first){
+async function loadQuick(grade,subject,first,start){
  resetQuick('Checking availability…');
  const ticket=quickTicket;
  try{
   const {data,error}=await c.rpc('cc_batch_week',{p_monday:first});
   if(ticket!==quickTicket)return;
   if(error)throw error;
-  const slot=data.find(s=>s.grade===grade&&s.subject===subject&&!s.id);
+  const slot=data.find(s=>s.grade===grade&&s.subject===subject&&Date.parse(s.starts)===start.getTime()&&!s.id);
   if(!slot?.choices.length)return resetQuick('No available teacher');
   resetQuick('Choose teacher');
   for(const t of slot.choices)quickTeacher.add(new Option(t.label,t.id));
@@ -53,15 +53,15 @@ function drawBatches(){
  const offered=new Set(catalog.filter(row=>row.grade===grade).map(row=>row.subject));
  $('batch-week').textContent='Class '+grade+' · Week of '+formatDay(first,{day:'numeric',month:'short',year:'numeric'})+' · IST';
  $('batch-slots').hidden=false;
- for(const pair of weekdayPairs){
+ for(const row of weekdaySlots){
   const iso=monday.toISOString().slice(0,10);
   const date=formatDay(iso,{weekday:'long',day:'numeric',month:'short'});
   batchGrid.append(el('strong',date));
-  pair.forEach((name,index)=>{
-   const start=new Date(iso+(index?'T19:00':'T17:00')+':00+05:30');
-   const hours=index?'7–9 PM':'5–7 PM';
+  row.forEach((name,index)=>{
+   const start=new Date(iso+'T'+(17+index)+':00:00+05:30');
+   const hours=(5+index)+'–'+(6+index)+' PM';
    const scheduled=upcoming.some(row=>String(row.grade)===grade&&row.topic===name&&
-    batchMonday(indiaDate(row.starts)).getTime()===Date.parse(first));
+    Date.parse(row.starts)===start.getTime());
    const reason=scheduled?'Scheduled':start<=Date.now()?'Past':!offered.has(name)?'Unavailable':'';
    const label=el('label',''),radio=el('input',''),caption=el('span',name);
    radio.type='radio';radio.name='batch-subject';radio.value=name;radio.disabled=!!reason;
@@ -72,7 +72,7 @@ function drawBatches(){
    radio.onchange=()=>{
     invalidate();$('meet').value='';
     $('batch-preview').textContent='Class '+grade+' · '+name+' · '+date+' · '+hours+' IST';
-    loadQuick(grade,name,first);
+    loadQuick(grade,name,first,start);
    };
   });
   monday.setUTCDate(monday.getUTCDate()+1);
@@ -167,13 +167,13 @@ $('meeting').onsubmit=async e=>{
  if(!quickTeacher.value||!subject||!/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(link)||!(time>Date.now())){
   notice.textContent='Choose a future batch and enter a standard Google Meet link.';return;
  }
- if(!confirm('Schedule Class '+grade+' · '+subject+' on '+timeLabel(time)+' (120 minutes) with '+quickTeacher.selectedOptions[0].text+'?'))return;
+ if(!confirm('Schedule Class '+grade+' · '+subject+' on '+timeLabel(time)+' (60 minutes) with '+quickTeacher.selectedOptions[0].text+'?'))return;
  const ticket=rev;
  savingBatch=true;saveWeekly.disabled=true;
  try{
-  const r=await c.rpc('cc_staff_week',{p_monday:batchMonday(batchDate.value).toISOString().slice(0,10),p_rows:[{grade,subject,teacher:quickTeacher.value,meet:link}]});
+  const r=await c.rpc('cc_staff_week',{p_monday:batchMonday(batchDate.value).toISOString().slice(0,10),p_rows:[{grade,subject,starts:time.toISOString(),teacher:quickTeacher.value,meet:link}]});
   if(ticket!==rev)return;
-  if(r.error){notice.textContent=r.error.code==='22023'?'Use a separate Meet link for each grade and subject.':r.error.code==='23P01'?'Teacher or time unavailable. Refresh the schedule.':r.error.code==='23505'?'Already scheduled this week. Cancel the existing future session to move it.':'Unable to schedule. Refresh and check the list.';return}
+  if(r.error){notice.textContent=r.error.code==='22023'?'Use a separate Meet link for each grade and subject.':r.error.code==='23P01'?'Teacher or time unavailable. Refresh the schedule.':r.error.code==='23505'?'Already scheduled at this time. Cancel the existing future session to move it.':'Unable to schedule. Refresh and check the list.';return}
   invalidate();notice.textContent='Class '+grade+' · '+subject+' scheduled. Select Show recipients to prepare invitations.';
   if(view==='calendar'){listWeekly();loadAgenda()}
  }catch{if(ticket===rev)notice.textContent='Refresh the schedule before retrying.'}
@@ -800,7 +800,7 @@ subject.setAttribute('aria-label','Paid weekly subject');
 const coverage=u.kind!=='teacher'&&current&&u.paid_track?{
  grade:u.paid_track,plan:u.weekly_plan||'legacy',subject:u.weekly_plan==='all'?'':u.weekly_subject||'Chemistry'
 }:null;
-if(coverage)d.append(el('p',coverage.plan==='all'?'All 10 subjects · monthly · 10 classes per week':coverage.subject+' · '+({legacy:'Existing plan',year:'Annual',month:'Monthly'}[coverage.plan])));
+if(coverage)d.append(el('p',coverage.plan==='all'?'All 10 subjects · monthly · 20 one-hour classes per week':coverage.subject+' · '+({legacy:'Existing plan',year:'Annual',month:'Monthly'}[coverage.plan])));
 if(!plansReady&&!(u.kind==='teacher'))d.append(el('p','Subject plans unavailable. Student payment confirmation is paused.'));
 let reviewed=false;
 if(u.applied){

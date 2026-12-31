@@ -108,7 +108,7 @@ function chooseRole(teaching){
  $('role-student').setAttribute('aria-pressed',String(!teaching));
  $('role-teacher').setAttribute('aria-pressed',String(teaching));
  $('role-price').textContent=teaching?'₹999/year after approval':'Starting at ₹99/month';
- $('role-detail').textContent=teaching?'Apply with a PDF CV to teach assigned students.':'One weekly class in your chosen subject.';
+ $('role-detail').textContent=teaching?'Apply with a PDF CV to teach assigned students.':'Two one-hour classes a week in your chosen subject.';
  $('role-login').setAttribute('aria-label',label+' sign in');
  $('role-login').href=teaching?'./account.html?role=teacher':'./account.html';
  $('role-signup').setAttribute('aria-label','Register for a '+label.toLowerCase()+' account');

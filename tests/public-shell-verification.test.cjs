@@ -22,7 +22,7 @@ test('symlink rejected',t=>{const f=fixture(t);fs.unlinkSync(path.join(f.out,'in
 
 test('batch admission screens ship together without the private migrations or fixtures',()=>{
  const allow=new Set(require('../scripts/public-shell-allowlist.json'));
- for(const name of ['membership.html','admissions.js','admissions.css','account.html','cloud.js',
+ for(const name of ['membership.html','membership.css','membership.js','admissions.js','admissions.css','account.html','cloud.js',
   'membership-admin.html','membership-admin.js','admin-studio.css','managed-roster.js','batch-planner.js']){
   assert(allow.has(name),'Missing admission asset '+name);
  }
