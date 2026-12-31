@@ -150,3 +150,24 @@ body:not(.ready) #refresh:focus-visible{outline-color:#ffcf79}
 #slot-grid input:disabled+span{background:#edf1f0;color:#526563;cursor:default}
 #batch-preview{font-weight:650;color:var(--teal)}
 @media(max-width:420px){#slot-grid{gap:4px 6px}#slot-grid span{padding:9px 4px;text-align:center;font-size:13px}}
+
+/* Teacher and batch planner */
+.plan-bar{display:flex;align-items:end;flex-wrap:wrap;gap:10px;margin:12px 0}
+.plan-bar label{margin:0;flex:1 1 150px}
+.plan-bar a{padding:10px 0}
+#plan-summary:not(:empty){background:var(--ink);color:white;border-radius:14px;padding:16px 20px;margin:16px 0}
+#plan-summary strong{display:block;color:var(--mint);font-size:1.35rem;letter-spacing:-.03em}
+#plan-summary progress{display:block;width:100%;height:12px;accent-color:var(--mint);margin:8px 0}
+#plan-message{color:#743909;font-weight:600}
+#plan-tools details{padding:12px;margin:16px 0;box-shadow:none}
+#plan-list{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(295px,100%),1fr));margin:18px 0}
+#plan-list article{display:grid;align-content:start;gap:6px;border-top:4px solid var(--teal)}
+#plan-list .vacant{border-top-color:#b52f36}
+#plan-list .draft{border-top-color:#bd7909}
+.plan-tag{width:fit-content;border-radius:8px;color:#085347;background:#ddf8ec;font-size:14px;font-weight:700;padding:4px 9px}
+.vacant .plan-tag{background:#ffebea;color:#98232c}
+.draft .plan-tag{background:#fff1cf;color:#754800}
+#plan-list button{justify-self:start;margin-top:6px}
+#plan-dialog{width:min(540px,94%);max-height:85dvh;overflow:auto;color:var(--ink)}
+#plan-dialog li,#plan-roll p{padding:10px 0;border-bottom:1px solid var(--line)}
+#plan-dialog input[type=checkbox]{display:inline-block;width:20px;min-height:20px;margin:0 8px 0 0;vertical-align:middle}

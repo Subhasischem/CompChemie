@@ -22,7 +22,29 @@ function batchMonday(day){
  date.setUTCDate(date.getUTCDate()-(date.getUTCDay()+6)%7);
  return date;
 }
+const quickTeacher=$('batch-teacher');
+let quickTicket=0;
+function resetQuick(label){
+ quickTicket++;saveWeekly.disabled=quickTeacher.disabled=true;
+ quickTeacher.replaceChildren(new Option(label,''));
+}
+quickTeacher.onchange=()=>{saveWeekly.disabled=savingBatch||!quickTeacher.value};
+async function loadQuick(grade,subject,first){
+ resetQuick('Checking availability…');
+ const ticket=quickTicket;
+ try{
+  const {data,error}=await c.rpc('cc_batch_week',{p_monday:first});
+  if(ticket!==quickTicket)return;
+  if(error)throw error;
+  const slot=data.find(s=>s.grade===grade&&s.subject===subject&&!s.id);
+  if(!slot?.choices.length)return resetQuick('No available teacher');
+  resetQuick('Choose teacher');
+  for(const t of slot.choices)quickTeacher.add(new Option(t.label,t.id));
+  quickTeacher.disabled=false;
+ }catch{if(ticket===quickTicket)resetQuick('Refresh to retry')}
+}
 function drawBatches(){
+ resetQuick('Select a class and time');
  const grade=batchGrade.value,day=batchDate.value;
  batchGrid.replaceChildren();$('batch-slots').hidden=true;
  $('batch-preview').textContent='';$('meet').value='';saveWeekly.disabled=true;
@@ -50,7 +72,7 @@ function drawBatches(){
    radio.onchange=()=>{
     invalidate();$('meet').value='';
     $('batch-preview').textContent='Class '+grade+' · '+name+' · '+date+' · '+hours+' IST';
-    saveWeekly.disabled=savingBatch;
+    loadQuick(grade,name,first);
    };
   });
   monday.setUTCDate(monday.getUTCDate()+1);
@@ -142,20 +164,20 @@ $('meeting').onsubmit=async e=>{
  if(savingBatch)return;
  const slot=batchGrid.querySelector('input:checked:enabled');
  const grade=batchGrade.value,subject=slot?.value,link=$('meet').value.trim(),time=new Date(slot?.dataset.starts);
- if(!subject||!/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(link)||!(time>Date.now())){
+ if(!quickTeacher.value||!subject||!/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(link)||!(time>Date.now())){
   notice.textContent='Choose a future batch and enter a standard Google Meet link.';return;
  }
- if(!confirm('Schedule Class '+grade+' · '+subject+' on '+timeLabel(time)+' (120 minutes)?'))return;
+ if(!confirm('Schedule Class '+grade+' · '+subject+' on '+timeLabel(time)+' (120 minutes) with '+quickTeacher.selectedOptions[0].text+'?'))return;
  const ticket=rev;
  savingBatch=true;saveWeekly.disabled=true;
  try{
-  const r=await c.rpc('cc_book_weekly',{p_class:grade,p_subject:subject,p_starts:time.toISOString(),p_meet:link,p_minutes:120});
+  const r=await c.rpc('cc_staff_week',{p_monday:batchMonday(batchDate.value).toISOString().slice(0,10),p_rows:[{grade,subject,teacher:quickTeacher.value,meet:link}]});
   if(ticket!==rev)return;
-  if(r.error){notice.textContent=r.error.code==='22023'?'Use a separate Meet link for each grade and subject.':r.error.code==='23P01'?'Another weekly session overlaps. Check the batch schedule.':r.error.code==='23505'?'Already scheduled this week. Cancel the existing future session to move it.':'Unable to schedule. Refresh and check the list.';return}
+  if(r.error){notice.textContent=r.error.code==='22023'?'Use a separate Meet link for each grade and subject.':r.error.code==='23P01'?'Teacher or time unavailable. Refresh the schedule.':r.error.code==='23505'?'Already scheduled this week. Cancel the existing future session to move it.':'Unable to schedule. Refresh and check the list.';return}
   invalidate();notice.textContent='Class '+grade+' · '+subject+' scheduled. Select Show recipients to prepare invitations.';
   if(view==='calendar'){listWeekly();loadAgenda()}
  }catch{if(ticket===rev)notice.textContent='Refresh the schedule before retrying.'}
- finally{if(ticket===rev){savingBatch=false;saveWeekly.disabled=!batchGrid.querySelector('input:checked:enabled')}}
+ finally{if(ticket===rev){savingBatch=false;saveWeekly.disabled=!quickTeacher.value||!batchGrid.querySelector('input:checked:enabled')}}
 };
 const booking=$('booking'),gradeInput=$('lesson-grade'),teacher=$('lesson-teacher'),student=$('lesson-student');
 const feedback=$('booking-status'),schedule=$('lesson-list');
@@ -350,13 +372,14 @@ noticeForm.onsubmit=async e=>{
  finally{submit.disabled=false}
 };
 // Studio sections use the existing public links, including #invites and #lessons.
-const titles={overview:'Overview',members:'People',calendar:'Calendar',payments:'Payments',records:'Attendance',analytics:'Analytics','notice-admin':'Notices',more:'More'};
+const titles={batches:'Teacher & batch planner',overview:'Overview',members:'People',calendar:'Calendar',payments:'Payments',records:'Attendance',analytics:'Analytics','notice-admin':'Notices',more:'More'};
 const aliases={teachers:'members',students:'members',pending:'members',review:'members',expiring:'members',invites:'calendar',lessons:'calendar'};
 const form=$('filters'),panels=['lessons','invites','records','notice-admin'];
 const money=n=>'₹'+Number(n).toLocaleString('en-IN');
 const indiaDate=value=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(value))
  .filter(x=>['year','month','day'].includes(x.type)).sort((a,b)=>['year','month','day'].indexOf(a.type)-['year','month','day'].indexOf(b.type)).map(x=>x.value).join('-');
 const today=()=>indiaDate(Date.now());
+const planner=window.createBatchPlanner({c,$,el,today,batchMonday,timeLabel});
 const formatDay=(day,style)=>new Date(day+'T12:00:00+05:30').toLocaleDateString('en-IN',{...style,timeZone:'Asia/Kolkata'});
 const monthName=day=>formatDay(day,{month:'long',year:'numeric'});
 let ready=false,view='',directory=null,peopleTicket=0,reportTicket=0,agendaTicket=0,attendanceTicket=0;
@@ -371,6 +394,7 @@ function resetPayment(){
  if($('verify').open)$('verify').close();
 }
 function clearStudio(){
+ planner.clear();
  ready=false;view='';peopleTicket++;reportTicket++;agendaTicket++;attendanceTicket++;
  directory=null;events=[];offset=payOffset=0;selectedDay=today();
  $('studio').hidden=true;document.body.classList.remove('ready');
@@ -391,6 +415,7 @@ function navigate(initial=false){
  const name=Object.prototype.hasOwnProperty.call(aliases,route)?aliases[route]:route;
  const next=Object.prototype.hasOwnProperty.call(titles,name)?name:'overview';
  const previous=view;
+ if(previous==='batches')planner.clear();
  view=next;
  $('verified-note').hidden=true;
  $('verified-note').textContent='';
@@ -398,7 +423,7 @@ function navigate(initial=false){
  for(const section of document.querySelectorAll('[data-view]'))section.hidden=section.dataset.view!==view;
  for(const a of document.querySelectorAll('nav a')){
   const current=a.hash==='#'+view;
-  a.classList.toggle('more-active',a.hash==='#more'&&['records','analytics','notice-admin'].includes(view));
+  a.classList.toggle('more-active',a.hash==='#more'&&['records','analytics','notice-admin','batches'].includes(view));
   if(current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
  }
  $('view-title').textContent=titles[view];$('view-title').focus({preventScroll:true});
@@ -407,7 +432,8 @@ function navigate(initial=false){
  if(panels.includes(route))$(route).scrollIntoView({block:'start'});
  if(previous==='calendar'&&view!=='calendar'){invalidate();weeklyTicket++;scheduleId++;weeklyList.replaceChildren();upcoming=null;drawBatches();schedule.replaceChildren()}
  if(previous==='members'&&view!=='members'){peopleTicket++;rows.replaceChildren();form.reset()}
- if(view==='members'){
+ if(view==='batches')planner.open();
+ else if(view==='members'){
   if(!initial){setFilters(route);getPeople()}
  }else if(view==='overview'||view==='calendar'){
   selectedDay=today();loadAgenda();
