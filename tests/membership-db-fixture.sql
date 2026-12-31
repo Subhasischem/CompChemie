@@ -238,6 +238,7 @@ alter table auth.users add column raw_user_meta_data jsonb;
 \ir ../supabase/private-lessons-test.sql
 
 \ir ../supabase/weekly-subjects.sql
+\ir ../supabase/mathematics.sql
 \ir ../supabase/weekly-subjects-test.sql
 
 \ir ../supabase/admin-studio.sql

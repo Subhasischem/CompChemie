@@ -603,12 +603,12 @@ for(let i=6;i<=12;i++)grade.add(new Option('Class '+i,String(i)));
 grade.value=(u.kind==='teacher')?'teacher':u.paid_track||'';
 const current=u.approved&&(!u.expires_at||Date.parse(u.expires_at)>Date.now());
 const keep=el('button','Assign only · keep expiry'),pay=el('button','Confirm ₹99 · add one month'),annual=el('button','Confirm ₹999 · add one year'),revoke=el('button','Revoke','danger');
-const subject=el('select',''),bundle=el('button','All 9 subjects · ₹999 for one month');
+const subject=el('select',''),bundle=el('button','All 10 subjects · ₹999 for one month');
 subject.setAttribute('aria-label','Paid weekly subject');
 const coverage=u.kind!=='teacher'&&current&&u.paid_track?{
  grade:u.paid_track,plan:u.weekly_plan||'legacy',subject:u.weekly_plan==='all'?'':u.weekly_subject||'Chemistry'
 }:null;
-if(coverage)d.append(el('p',coverage.plan==='all'?'All subjects · monthly':coverage.subject+' · '+({legacy:'Existing plan',year:'Annual',month:'Monthly'}[coverage.plan])));
+if(coverage)d.append(el('p',coverage.plan==='all'?'All 10 subjects · monthly · 10 classes per week':coverage.subject+' · '+({legacy:'Existing plan',year:'Annual',month:'Monthly'}[coverage.plan])));
 if(!plansReady&&!(u.kind==='teacher'))d.append(el('p','Subject plans unavailable. Student payment confirmation is paused.'));
 let reviewed=false;
 if(u.applied){
@@ -674,7 +674,9 @@ function check(){
  keep.disabled=!valid||!current;
  pay.disabled=!valid||locked||!subject.value||coverage?.plan==='all';
  annual.disabled=teacher?!reviewed||switching||!u.verified:pay.disabled;
- bundle.disabled=!valid||locked||subject.options.length!==10||!!subject.value||!!coverage&&coverage.plan!=='all';
+ const offered=Array.from(subject.options,option=>option.value).filter(Boolean);
+ const complete=offered.length===10&&new Set(offered).size===10&&offered.includes('Mathematics');
+ bundle.disabled=!valid||locked||!complete||!!subject.value||!!coverage&&coverage.plan!=='all';
 }
 grade.onchange=()=>{
  populate(subject,grade.value);
@@ -690,7 +692,7 @@ async function set(mode){
  const chosen=plan==='all'||plan==='keep'?null:subject.value;
  const action=mode==='revoke'?'Revoke access':track==='teacher'?'I verified eligibility and a new ₹999 teacher payment for one year':
   'Class '+track+' · '+(mode==='keep'?'Change class only and keep the current expiry and coverage':
-  plan==='all'?'I verified ₹999 for ALL 9 subjects for ONE MONTH':
+  plan==='all'?'I verified ₹999 for ALL 10 subjects for ONE MONTH':
   'I verified '+(plan==='year'?'₹999 for ONE YEAR':'₹99 for ONE MONTH')+' for '+chosen+' only');
  if(mode!=='keep'&&mode!=='revoke'){
   resetPayment();
@@ -711,7 +713,7 @@ async function set(mode){
 keep.onclick=()=>set('keep');pay.onclick=()=>set('pay');annual.onclick=()=>set('annual');revoke.onclick=()=>set('revoke');
 bundle.onclick=()=>set('all');
 if((u.kind==='teacher'))actions.append(grade,annual,revoke);
-else actions.append(grade,el('p','Choose a subject for single-subject access. Leave it blank for all nine.'),subject,pay,annual,bundle,keep,revoke);
+else actions.append(grade,el('p','Choose a subject for single-subject access. Leave it blank for all 10 subjects.'),subject,pay,annual,bundle,keep,revoke);
 
  manage.append(actions);d.append(manage);rows.append(d);
  }

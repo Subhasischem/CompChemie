@@ -34,7 +34,9 @@ async function dimensions(page,label,width){
   assert.equal(await banner.getAttribute('href'),'#membership');
   assert.match(await banner.innerText(),/Live online classes.*Classes 6–12/);
   assert.equal(await register.evaluate(a=>a.matches('.actions > .primary:first-child')),true);
-  for(const subject of ['English','Bengali','Physics','Chemistry','Biology','Hindi','History','Geography','Computer']){
+  assert.match(await p.innerText('.intro h1'),/^10 subjects/);
+  assert.match(await p.innerText('.student-prices'),/All 10 subjects[\s\S]*10 live classes per week, one per subject/);
+  for(const subject of ['English','Bengali','Mathematics','Physics','Chemistry','Biology','Hindi','History','Geography','Computer']){
    assert.ok((await p.innerText('.intro .lead')).includes(subject),subject);
   }
   const address='Near B. Phari, Noongola Road, Bankura, West Bengal 722101';
