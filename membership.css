@@ -284,16 +284,27 @@ body:not(.landing) h1{font:400 clamp(30px,5vw,48px)/1.1 Georgia,serif;letter-spa
 body:not(.landing) pre{white-space:pre-wrap;overflow-wrap:anywhere}
 
 /* The public timetable contains no meeting links. */
-.landing .batch-plan{display:grid;grid-template-columns:1fr 1.25fr;align-items:center;gap:clamp(24px,5vw,68px);margin-block:36px;scroll-margin-top:20px}
+.landing .batch-plan{display:grid;grid-template-columns:1fr 1.8fr;align-items:center;gap:clamp(24px,5vw,68px);margin-block:36px;scroll-margin-top:20px}
 .landing .batch-plan h3{font:400 clamp(32px,4vw,46px)/1.08 Georgia,serif;letter-spacing:-.03em;margin:0}
 .landing .batch-plan p:last-child{margin-bottom:0}
 .landing .batch-plan table{border-spacing:0;width:100%;background:white;border:1px solid var(--line);border-radius:16px;overflow:hidden;text-align:left;font-size:16px}
-.landing .batch-plan :is(th,td){padding:13px 14px;text-align:left}
+.landing .batch-plan :is(th,td){padding:13px 8px;text-align:left}
 .landing .batch-plan thead{background:var(--ink);color:var(--mint)}
 .landing .batch-plan tbody th{color:var(--pine)}
 .landing .batch-plan tbody tr:nth-child(even){background:#e8f6f0}
-@media(max-width:900px){.landing .batch-plan{grid-template-columns:minmax(0,1fr);gap:18px}}
+@media(max-width:1030px){.landing .batch-plan{grid-template-columns:minmax(0,1fr);gap:18px}}
 @media(max-width:520px){
  .landing .batch-plan table{font-size:clamp(12px,3.55vw,16px);overflow-wrap:anywhere}
  .landing .batch-plan :is(th,td){padding:12px 4px;text-align:center}
+}
+
+/* On narrow screens pair each subject with its own time, keeping the table headers for readers. */
+@media(max-width:620px){
+ .landing .batch-plan table,.landing .batch-plan tbody{display:block}
+ .landing .batch-plan table{font-size:15px}
+ .landing .batch-plan thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .landing .batch-plan tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:14px;gap:12px}
+ .landing .batch-plan tbody :is(th,td){text-align:left;padding:0}
+ .landing .batch-plan tbody th{grid-column:1/-1;font-size:17px}
+ .landing .batch-plan td::before{content:attr(data-time);display:block;color:#426064;font-size:13px;font-weight:600}
 }

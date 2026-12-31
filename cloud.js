@@ -64,8 +64,8 @@ async function mySubjects(id){
 }
 function coverage(row){
  if(!row)return 'Subject plan unavailable';
- if(row.plan==='all')return 'All 10 subjects · monthly · 10 classes per week';
- return row.subject+' · '+(row.plan==='year'?'annual · ':row.plan==='month'?'monthly · ':'')+'1 class per week';
+ if(row.plan==='all')return 'All 10 subjects · monthly · 20 one-hour classes per week';
+ return row.subject+' · '+(row.plan==='year'?'annual · ':row.plan==='month'?'monthly · ':'')+'2 one-hour classes per week';
 }
 async function showPayment(existing=''){
   clearApplication();admissions.clear();$('course-choice').hidden=true;
@@ -121,7 +121,7 @@ async function showPayment(existing=''){
      choice.hidden=false;
      if(!names.includes(subjects.value)){help.textContent='Choose one subject to check availability.';return}
     }
-    included.textContent=all?'10 online classes per week, one each for '+names.join(', ')+'.':subjects.value+' · 1 online class per week.';
+    included.textContent=all?'20 online classes per week, two one-hour classes each for '+names.join(', ')+'.':subjects.value+' · 2 one-hour classes per week.';
     admissions.check(select.value,plan,all?null:subjects.value);
   }
   select.onchange=()=>{

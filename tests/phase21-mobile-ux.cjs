@@ -35,13 +35,17 @@ async function dimensions(page,label,width){
   assert.match(await banner.innerText(),/Live online classes.*Classes 6–12/);
   assert.equal(await register.evaluate(a=>a.matches('.actions > .primary:first-child')),true);
   assert.match(await p.innerText('.intro h1'),/^10 subjects/);
-  assert.match(await p.innerText('.student-prices'),/All 10 subjects[\s\S]*10 live classes per week, one per subject/);
+  assert.match(await p.innerText('.student-prices'),/All 10 subjects[\s\S]*20 live classes per week, two one-hour classes per subject/);
   for(const subject of ['English','Bengali','Mathematics','Physics','Chemistry','Biology','Hindi','History','Geography','Computer']){
    assert.ok((await p.innerText('.intro .lead')).includes(subject),subject);
   }
   assert.deepEqual(await p.locator('#timetable tr').evaluateAll(rows=>rows.map(row=>Array.from(row.cells,cell=>cell.innerText))),[
-   ['Day','5–7 PM','7–9 PM'],['Monday','Mathematics','English'],['Tuesday','Physics','Bengali'],
-   ['Wednesday','Chemistry','Hindi'],['Thursday','Biology','History'],['Friday','Geography','Computer']
+   ['Day','5–6 PM','6–7 PM','7–8 PM','8–9 PM'],
+   ['Monday','Mathematics','Biology','English','History'],
+   ['Tuesday','Physics','Geography','Bengali','Computer'],
+   ['Wednesday','Chemistry','Mathematics','Hindi','English'],
+   ['Thursday','Biology','Physics','History','Bengali'],
+   ['Friday','Geography','Chemistry','Computer','Hindi']
   ]);
   assert.equal(await p.locator('#timetable a[href*="meet.google.com"]').count(),0);
   const address='Near B. Phari, Noongola Road, Bankura, West Bengal 722101';

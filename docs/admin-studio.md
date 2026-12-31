@@ -21,23 +21,23 @@ The release does not send automatic messages. Notices are published on explicit 
 
 For the weekday release, apply `supabase/weekday-batches.sql` after the ten-subject migration and publish the new pages and Admin Studio together. Review any existing off-timetable bookings and shared rooms before changing the schedule. No existing booking changes on installation.
 
-In Calendar, open Weekly classes. Choose a grade and a date in the desired week. Choose one of the 10 slots and choose an eligible teacher. Supply a private Google Meet URL for that grade and subject. Review the grade, subject and date before confirming. Repeat for each session. Bookings do not recur automatically. The same room can be used again for the same grade and subject in another week. Keep private lesson rooms separate.
+In Calendar, open Weekly classes. Choose a grade and a date in the desired week. Choose one of the 20 slots and choose an eligible teacher. Supply a private Google Meet URL for that grade and subject. Review the grade, subject and date before confirming. Repeat for each session. Bookings do not recur automatically. The same room can be used again for the same grade and subject on either day and in later weeks. Keep private lesson rooms separate.
 
-| Day | 5–7 PM IST | 7–9 PM IST |
-| --- | --- | --- |
-| Monday | Mathematics | English |
-| Tuesday | Physics | Bengali |
-| Wednesday | Chemistry | Hindi |
-| Thursday | Biology | History |
-| Friday | Geography | Computer |
+| Day | 5–6 PM IST | 6–7 PM IST | 7–8 PM IST | 8–9 PM IST |
+| --- | --- | --- | --- | --- |
+| Monday | Mathematics | Biology | English | History |
+| Tuesday | Physics | Geography | Bengali | Computer |
+| Wednesday | Chemistry | Mathematics | Hindi | English |
+| Thursday | Biology | Physics | History | Bengali |
+| Friday | Geography | Chemistry | Computer | Hindi |
 
-Plan for seven simultaneous rooms and seven instructors per slot. A complete week across Classes 6–12 has 70 bookings. Review consent and membership eligibility before sending any invitation. WhatsApp opt-in remains required for invitations.
+Plan for seven simultaneous rooms and seven instructors per slot. A complete week across Classes 6–12 has 140 bookings. Review consent and membership eligibility before sending any invitation. WhatsApp opt-in remains required for invitations.
 
 ## Phase 3.1 · Teacher and batch planner
 
 For a separately authorized release, verify a recoverable database backup, apply supabase/phase31-batches.sql once after weekday-batches.sql and publish the matching shell immediately. Refresh existing Admin Studio tabs. Older clients cannot use the retired teacherless booking endpoint. The migration preserves existing bookings. Check any unassigned bookings in Batches. Never apply the disposable test fixture to production.
 
-1. Open Batches (More on mobile). Choose a date in the week you want. The planner shows all 70 slots before creating any bookings. Staffing counts published assignments, including substitutes. The completion count measures delivered classes separately.
+1. Open Batches (More on mobile). Choose a date in the week you want. The planner shows all 140 slots before creating any bookings. Staffing counts published assignments, including substitutes. The completion count measures delivered classes separately.
 2. Choose a class or leave all selected. Suggest teachers considers future vacancies in the selected grades, skips cancelled dates, and checks reviewed subjects, grades, membership duration and private sessions. List subjects separately with commas in teacher applications. Free-form descriptions may need review. No matching teacher means the slot stays vacant.
 3. Supply a separate Google Meet room for each grade and subject. Suggestions may reuse the previous booking’s room for that combination. Verify every room and teacher. Drafts stay in memory until you leave or reload. Review covers all grades, even hidden rows. Publishing saves ready entries together. Use Calendar to manage cancellations and invitations separately.
 4. Choose Manage teacher for a published session. Select a substitute for one date or choose the original teacher to restore them. Only the effective teacher gets teacher access. Changing a booking cannot retract an already shared URL. Rotate the room by cancelling and rebooking if required.
@@ -58,8 +58,12 @@ For a separately approved release, apply supabase/managed-enrolment.sql once aft
 
 Release order matters. Run the disposable membership fixture, install supabase/admissions.sql after managed-enrolment.sql, apply supabase/batch-limit.sql, and publish the matching website. Refresh existing tabs. For sites already on Phase 3.2 apply only the batch-limit migration. Batches without settings default to Open when ready with a maximum of 30 students. Existing pauses, waiting lists and smaller limits remain in effect. Existing access, teacher subscriptions and free enrolment remain available. Previously shared payment details cannot be recalled.
 
-1. In Admissions, choose a grade and a subject. Choose All 10 subjects to replace the settings for the whole grade. Set a student limit of 1–30 excluding the host. There is no separate admission approval. Keep verifying payments as usual. Confirm the host can run two-hour group meetings for that group size. The app checks the saved room URL and teacher eligibility, not the host's external subscription.
-2. Paused means unavailable. Waiting list only shows Starting soon. Open when ready also requires study materials, a published 120-minute session with an eligible assigned teacher starting in the next seven days, and capacity. Missing study materials close checkout. A missing booking shows Starting soon. Full includes managed students and unexpired reservations. One unavailable subject closes the bundle. Continue scheduling weekly throughout the membership term.
+1. In Admissions, choose a grade and a subject. Choose All 10 subjects to replace the settings for the whole grade. Set a student limit of 1–30 excluding the host. There is no separate admission approval. Keep verifying payments as usual. Confirm the host can run one-hour group meetings for that group size. The app checks the saved room URL and teacher eligibility, not the host's external subscription.
+2. Paused means unavailable. Waiting list only shows Starting soon. Open when ready also requires study materials, two published 60-minute sessions on different days in the next seven days, each with an eligible assigned teacher and a Meet link, and capacity. Missing study materials close checkout. A missing booking shows Starting soon. Full includes managed students and unexpired reservations. One unavailable subject closes the bundle. Continue scheduling weekly throughout the membership term.
 3. A signed-in, verified student can join or leave the waiting list or request the next batch when full. The administrator can review requests oldest first and close them manually. This does not send a message, allocate a seat or take payment.
 4. Reserving opens UPI for 15 minutes and replaces the student's previous hold. A bundle holds one seat per subject. A renewal reuses the student's seat. A hold is not a payment. Check the UPI reference promptly. Approval checks current availability again, including after a hold expires. If a transfer has arrived for a closed batch, reconcile it privately and arrange a replacement or refund before proceeding. Never ask for a second transfer.
 5. The limit also applies to managed enrolments and restorations, even when public sales are paused. At capacity the next student can request the next batch. A vacancy reopens a ready batch automatically, without assigning the seat to anyone. Lowering limits does not remove existing students. Review any over-capacity batches before reopening. Pausing new sales does not cancel bookings.
+
+## Twice-weekly timetable
+
+Apply supabase/twice-weekly.sql after batch-limit.sql and publish the matching site. The migration stops if there are active or upcoming weekly sessions. Refresh open tabs. Each grade and subject still has one shared roster of up to 30 students. Each student receives two 60-minute classes on different weekdays. Staff the current and following week to maintain the rolling seven-day window. Publish, cancel, assign cover and record attendance separately by start time. Prices, payment verification and private lessons remain unchanged.

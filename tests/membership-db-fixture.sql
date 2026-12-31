@@ -260,3 +260,6 @@ alter table auth.users add column raw_user_meta_data jsonb;
 
 \ir ../supabase/batch-limit.sql
 \ir ../supabase/batch-limit-test.sql
+
+\ir ../supabase/twice-weekly.sql
+\ir ../supabase/twice-weekly-test.sql
