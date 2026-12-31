@@ -45,6 +45,7 @@ $('login').onsubmit=e=>e.preventDefault();
 const paymentId="9635614109@ibl", payeeName="SUBHASIS DEY";
 let requestNo=0;
 function hidePayment(){
+  admissions.clear();
   clearApplication();$('apply-teacher').hidden=true;
   $('show-plans').hidden=true;
   requestNo++;
@@ -67,7 +68,7 @@ function coverage(row){
  return row.subject+' · '+(row.plan==='year'?'annual · ':row.plan==='month'?'monthly · ':'')+'1 class per week';
 }
 async function showPayment(existing=''){
-  clearApplication();clearQR();$('course-choice').hidden=true;
+  clearApplication();admissions.clear();$('course-choice').hidden=true;
   $('payment-plan').value='';
   const current=++requestNo;
   $('payment').hidden=false;
@@ -102,11 +103,11 @@ async function showPayment(existing=''){
     select.value=existing;
   }
   $('course-choice').hidden=false;
-  help.textContent='Choose your class and plan to see the payment QR. If your class is missing, please do not pay.';
+  help.textContent='Choose your class and plan to check availability. If your class is missing, please do not pay.';
   const duration=$('payment-plan');
   function update(){
     if(current!==requestNo)return;
-    clearQR();
+    admissions.clear();
     const names=catalog.filter(row=>row.grade===select.value).map(row=>row.subject);
     const plan=duration.value,all=plan==='all';
     included.textContent='';choice.hidden=true;
@@ -118,10 +119,10 @@ async function showPayment(existing=''){
     }
     if(!all){
      choice.hidden=false;
-     if(!names.includes(subjects.value)){help.textContent='Choose one subject to see the payment QR.';return}
+     if(!names.includes(subjects.value)){help.textContent='Choose one subject to check availability.';return}
     }
     included.textContent=all?'10 online classes per week, one each for '+names.join(', ')+'.':subjects.value+' · 1 online class per week.';
-    renderPayment(select.value,plan,all?null:subjects.value);
+    admissions.check(select.value,plan,all?null:subjects.value);
   }
   select.onchange=()=>{
     subjects.replaceChildren(new Option('Choose a subject',''));
@@ -131,6 +132,7 @@ async function showPayment(existing=''){
     update();
   };
   duration.onchange=subjects.onchange=update;
+  $('admit-retry').onclick=update;
   if(existing)select.onchange();
 }
 function renderPayment(track,plan,subject){
@@ -175,6 +177,8 @@ if(!window.supabase){say('Account service unavailable. Retry online.');return}
 const client=window.supabase.createClient('https://xocwzadyaiqqoavdfwtr.supabase.co','sb_publishable_PHdWh-OsGkPZtietctKbBA_SGaXJmbi');
 const redirect=new URL('./account.html',location.href).href.split('#')[0].split('?')[0]+(teacherPage?'?role=teacher':'');
 const keys=['cc-premium-history-v1','cc-premium-bookmarks-v1','cc-pro-goal-v1','cc-saved'];let user=null,busy=false,recovery=false;
+const admissions=window.CCAdmission?CCAdmission.checkout(client,$,()=>!!user&&!recovery,renderPayment,clearQR):
+ {clear:clearQR,check:()=>{$('payment-help').textContent='Availability unavailable. Please do not pay.'}};
 const check=r=>{if(r.error)throw r.error;return r.data};
 const run=async fn=>{if(busy)return;busy=true;try{await fn()}catch(e){say(e.message||'Request failed. Try online again.')}finally{busy=false}};
 let applicationVersion=0;

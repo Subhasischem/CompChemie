@@ -372,8 +372,111 @@ noticeForm.onsubmit=async e=>{
  finally{submit.disabled=false}
 };
 // Studio sections use the existing public links, including #invites and #lessons.
+// Only loaded after the server has confirmed Admin Studio access.
+function createAdmissions(){
+ const ui=id=>$('admission-'+id),grade=ui('grade'),form=ui('form'),subject=ui('subject'),mode=ui('mode');
+ const limit=ui('limit'),verified=ui('verified'),status=ui('status'),grid=ui('grid'),queue=ui('queue');
+ let version=0,offset=0,slots=[],writing=false;
+ for(let g=6;g<=12;g++)grade.add(new Option('Class '+g,g));
+ function clear(){
+  version++;offset=0;slots=[];writing=false;form.reset();form.hidden=true;grade.value='6';
+  grade.disabled=ui('reload').disabled=form.inert=false;
+  for(const id of ['grid','queue','summary','status','total'])ui(id).replaceChildren();
+  ui('nav').hidden=true;subject.replaceChildren();
+ }
+ function configure(){
+  verified.checked=false;
+  verified.required=limit.required=mode.value==='open';
+  ui('assurance').hidden=!verified.required;
+ }
+ subject.onchange=()=>{
+  const slot=slots.find(x=>x.subject===subject.value);
+  mode.value=slot?.mode||'closed';limit.value=slot?.capacity||'';configure();
+ };
+ mode.onchange=configure;
+ limit.oninput=()=>{verified.checked=false};
+ function render(){
+  const count=slots.filter(x=>x.state==='available').length;
+  ui('summary').textContent=count+' of 10 available · '+(count===10?'Bundle open':'Bundle closed');
+  subject.replaceChildren();
+  for(const r of slots){
+   subject.add(new Option(r.subject,r.subject));
+   const card=el('article','','card');
+   card.append(CCAdmission.badge(r.state),el('strong',r.subject),el('div',r.reason),
+    el('p',r.enrolled+' enrolled · '+r.held+' held · Limit '+(r.capacity??'unset')));
+   if(r.starts)card.append(el('small',timeLabel(r.starts)));
+   const edit=el('button','Edit '+r.subject,'secondary');
+   edit.onclick=()=>{if(!writing){subject.value=r.subject;subject.onchange();subject.focus();form.scrollIntoView({block:'center'})}};
+   card.append(edit);grid.append(card);
+  }
+  subject.add(new Option('All 10 subjects','*'));
+  subject.onchange();form.hidden=false;
+ }
+ async function requests(){
+  const ticket=version,page=offset;
+  queue.replaceChildren();ui('total').textContent='Checking requests…';ui('nav').hidden=true;
+  try{
+   const {data,error}=await c.rpc('cc_admission_queue',{p_grade:grade.value,p_offset:page});
+   if(ticket!==version||page!==offset)return;
+   if(error||!Array.isArray(data?.people))throw Error();
+   if(!data.people.length&&page){offset=0;return requests()}
+   ui('total').textContent=data.total?data.total+' waiting · Oldest first. Contact students privately.':'No requests for this class.';
+   ui('prev').disabled=!page;ui('next').disabled=page+20>=data.total;ui('nav').hidden=data.total<=20;
+   for(const r of data.people){
+    const row=el('article','','line'),who=el('div',''),close=el('button','Close request','secondary');
+    who.append(el('strong',r.email),el('p',(r.subject||'All subjects')+' · '+(r.plan==='year'?'Annual':'Monthly')),el('small',timeLabel(r.requested_at)));
+    row.append(who,close);queue.append(row);
+    close.onclick=async()=>{
+     if(!confirm('Remove this waiting list request? No message or membership will be issued.'))return;
+     close.disabled=true;
+     try{
+      const {error}=await c.rpc('cc_close_request',{p_id:r.id});
+      if(ticket!==version||page!==offset)return;
+      if(error)throw error;
+      requests();
+     }catch{if(ticket===version){close.disabled=false;ui('total').textContent='Could not close request. Refresh and retry.'}}
+    };
+   }
+  }catch{if(ticket===version)ui('total').textContent='Waiting list unavailable. Refresh to retry.'}
+ }
+ async function open(note=''){
+  if(writing)return;
+  const ticket=++version;
+  form.hidden=true;offset=0;grid.replaceChildren();ui('summary').textContent='';
+  status.textContent='Checking availability…';requests();
+  try{
+   const data=await CCAdmission.read(c,grade.value);
+   if(ticket!==version)return;
+   if(!data.rows.every(r=>['soon','closed','open'].includes(r.mode)))throw Error();
+   slots=data.rows;render();status.textContent=note;
+  }catch{if(ticket===version)status.textContent='Could not load settings. Refresh to retry.'}
+ }
+ form.onsubmit=async e=>{
+  e.preventDefault();
+  if(writing||form.hidden)return;
+  const all=subject.value==='*';
+  const changes=slots.filter(r=>all||r.subject===subject.value).map(r=>({
+   subject:r.subject,mode:mode.value,capacity:limit.value?Number(limit.value):null,revision:r.revision,verified:verified.checked
+  }));
+  if(!changes.length||all&&!confirm('Replace admission settings for all 10 subjects in Class '+grade.value+'?'))return;
+  const ticket=version;
+  writing=grade.disabled=ui('reload').disabled=form.inert=true;status.textContent='Saving…';
+  try{
+   const {error}=await c.rpc('cc_set_admissions',{p_grade:grade.value,p_changes:changes});
+   if(ticket!==version)return;
+   if(error)throw error;
+   writing=false;open('Settings saved. Availability reflects current bookings.');
+  }catch{if(ticket===version)status.textContent='Could not save. Refresh and check limits before retrying.'}
+  finally{if(ticket===version||!writing)writing=grade.disabled=ui('reload').disabled=form.inert=false}
+ };
+ grade.onchange=ui('reload').onclick=()=>open();
+ ui('prev').onclick=()=>{offset=Math.max(0,offset-20);requests()};
+ ui('next').onclick=()=>{offset+=20;requests()};
+ return {open,clear};
+}
+const admissions=createAdmissions();
 const managed=window.createManagedRoster({c,$,el,subjects:()=>[...new Set(catalog.map(x=>x.subject))]});
-const titles={managed:'Managed roster',batches:'Teacher & batch planner',overview:'Overview',members:'People',calendar:'Calendar',payments:'Payments',records:'Attendance',analytics:'Analytics','notice-admin':'Notices',more:'More'};
+const titles={admissions:'Admissions',managed:'Managed roster',batches:'Teacher & batch planner',overview:'Overview',members:'People',calendar:'Calendar',payments:'Payments',records:'Attendance',analytics:'Analytics','notice-admin':'Notices',more:'More'};
 const aliases={teachers:'members',students:'members',pending:'members',review:'members',expiring:'members',invites:'calendar',lessons:'calendar'};
 const form=$('filters'),panels=['lessons','invites','records','notice-admin'];
 const money=n=>'₹'+Number(n).toLocaleString('en-IN');
@@ -395,7 +498,7 @@ function resetPayment(){
  if($('verify').open)$('verify').close();
 }
 function clearStudio(){
- planner.clear();managed.clear();
+ planner.clear();managed.clear();admissions.clear();
  ready=false;view='';peopleTicket++;reportTicket++;agendaTicket++;attendanceTicket++;
  directory=null;events=[];offset=payOffset=0;selectedDay=today();
  $('studio').hidden=true;document.body.classList.remove('ready');
@@ -419,6 +522,7 @@ function navigate(initial=false){
  if(previous==='batches'&&next==='batches')return;
  if(previous==='batches')planner.clear();
  if(previous==='managed')managed.clear();
+ if(previous==='admissions')admissions.clear();
  view=next;
  $('verified-note').hidden=true;
  $('verified-note').textContent='';
@@ -426,7 +530,7 @@ function navigate(initial=false){
  for(const section of document.querySelectorAll('[data-view]'))section.hidden=section.dataset.view!==view;
  for(const a of document.querySelectorAll('nav a')){
   const current=a.hash==='#'+(view==='managed'?'members':view);
-  a.classList.toggle('more-active',a.hash==='#more'&&['records','analytics','notice-admin','batches'].includes(view));
+  a.classList.toggle('more-active',a.hash==='#more'&&['records','analytics','notice-admin','batches','admissions'].includes(view));
   if(current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
  }
  $('view-title').textContent=titles[view];$('view-title').focus({preventScroll:true});
@@ -435,7 +539,8 @@ function navigate(initial=false){
  if(panels.includes(route))$(route).scrollIntoView({block:'start'});
  if(previous==='calendar'&&view!=='calendar'){invalidate();weeklyTicket++;scheduleId++;weeklyList.replaceChildren();upcoming=null;drawBatches();schedule.replaceChildren()}
  if(previous==='members'&&view!=='members'){peopleTicket++;rows.replaceChildren();form.reset()}
- if(view==='managed')managed.open();
+ if(view==='admissions')admissions.open();
+ else if(view==='managed')managed.open();
  else if(view==='batches')planner.open();
  else if(view==='members'){
   if(!initial){setFilters(route);getPeople()}
@@ -635,7 +740,7 @@ $('confirm-form').onsubmit=async e=>{
   }
  }catch(err){
   if(n===rev&&!accessLost(err)){
-   $('payment-error').textContent=err.code==='23505'?'Already recorded. No extra access granted.':'Could not confirm. Check payment history and refresh before retrying.';
+   $('payment-error').textContent=err.code==='P3201'?'Batch no longer ready. Resolve the payment before retrying. No membership issued.':err.code==='23505'?'Already recorded. No extra access granted.':'Could not confirm. Check payment history and refresh before retrying.';
    if(err.code!=='23505')request=null;
   }
  }finally{busy=false;$('confirm-pay').disabled=!request;$('dismiss').disabled=false}
@@ -758,7 +863,10 @@ if(u.applied){
   finally{review.disabled=false}
  };
 }
+const admitResult=el('p','');admitResult.setAttribute('role','alert');
+manage.append(admitResult);
 function check(){
+ admitResult.textContent='';
  const teacher=grade.value==='teacher';
  const switching=current&&(u.paid_track==='teacher')!==teacher;
  const valid=plansReady&&classes.includes(grade.value)&&u.verified&&!switching&&!teacher&&!!grade.value;
@@ -784,6 +892,17 @@ async function set(mode){
  if(track==='teacher'&&mode!=='revoke'&&!reviewed)return;
  const plan=mode==='annual'?'year':mode==='pay'?'month':mode;
  const chosen=plan==='all'||plan==='keep'?null:subject.value;
+ if(track!=='teacher'&&mode!=='revoke'&&(mode!=='keep'||u.paid_track!==track)){
+  const scope=mode==='keep'?coverage?.subject||null:chosen;
+  const selected=subject.value;
+  try{
+   const data=await CCAdmission.read(c,track,u.user_id);
+   if(n!==rev||ticket!==peopleTicket||busy||grade.value!==track||subject.value!==selected||request)return;
+   const state=CCAdmission.summary(data.rows,scope);
+   if(state!=='available'){admitResult.textContent=CCAdmission.labels[state]+' · Check Admissions before approval.';return}
+   admitResult.textContent='';
+  }catch{if(n===rev&&ticket===peopleTicket)admitResult.textContent='Seat check failed. Refresh before approval.';return}
+ }
  const action=mode==='revoke'?'Revoke access':track==='teacher'?'I verified eligibility and a new ₹999 teacher payment for one year':
   'Class '+track+' · '+(mode==='keep'?'Change class only and keep the current expiry and coverage':
   plan==='all'?'I verified ₹999 for ALL 10 subjects for ONE MONTH':
