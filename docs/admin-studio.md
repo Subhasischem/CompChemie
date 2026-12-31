@@ -21,7 +21,7 @@ The release does not send automatic messages. Notices are published on explicit 
 
 For the weekday release, apply `supabase/weekday-batches.sql` after the ten-subject migration and publish the new pages and Admin Studio together. Review any existing off-timetable bookings and shared rooms before changing the schedule. No existing booking changes on installation.
 
-In Calendar, open Weekly classes. Choose a grade and a date in the desired week. Choose one of the 10 slots and supply a private Google Meet URL for that grade and subject. Review the grade, subject and date before confirming. Repeat for each session. Bookings do not recur automatically. The same room can be used again for the same grade and subject in another week. Keep private lesson rooms separate.
+In Calendar, open Weekly classes. Choose a grade and a date in the desired week. Choose one of the 10 slots and choose an eligible teacher. Supply a private Google Meet URL for that grade and subject. Review the grade, subject and date before confirming. Repeat for each session. Bookings do not recur automatically. The same room can be used again for the same grade and subject in another week. Keep private lesson rooms separate.
 
 | Day | 5–7 PM IST | 7–9 PM IST |
 | --- | --- | --- |
@@ -31,4 +31,14 @@ In Calendar, open Weekly classes. Choose a grade and a date in the desired week.
 | Thursday | Biology | History |
 | Friday | Geography | Computer |
 
-Plan for seven simultaneous rooms and seven instructors per slot. A complete week across Classes 6–12 has 70 bookings. The administrator arranges staffing separately. Review consent and membership eligibility before sending any invitation. Teacher opt-in remains unchanged.
+Plan for seven simultaneous rooms and seven instructors per slot. A complete week across Classes 6–12 has 70 bookings. Review consent and membership eligibility before sending any invitation. WhatsApp opt-in remains required for invitations.
+
+## Phase 3.1 · Teacher and batch planner
+
+For a separately authorized release, verify a recoverable database backup, apply supabase/phase31-batches.sql once after weekday-batches.sql and publish the matching shell immediately. Refresh existing Admin Studio tabs. Older clients cannot use the retired teacherless booking endpoint. The migration preserves existing bookings. Check any unassigned bookings in Batches. Never apply the disposable test fixture to production.
+
+1. Open Batches (More on mobile). Choose a date in the week you want. The planner shows all 70 slots before creating any bookings. Staffing counts published assignments, including substitutes. The completion count measures delivered classes separately.
+2. Choose a class or leave all selected. Suggest teachers considers future vacancies in the selected grades, skips cancelled dates, and checks reviewed subjects, grades, membership duration and private sessions. List subjects separately with commas in teacher applications. Free-form descriptions may need review. No matching teacher means the slot stays vacant.
+3. Supply a separate Google Meet room for each grade and subject. Suggestions may reuse the previous booking’s room for that combination. Verify every room and teacher. Drafts stay in memory until you leave or reload. Review covers all grades, even hidden rows. Publishing saves ready entries together. Use Calendar to manage cancellations and invitations separately.
+4. Choose Manage teacher for a published session. Select a substitute for one date or choose the original teacher to restore them. Only the effective teacher gets teacher access. Changing a booking cannot retract an already shared URL. Rotate the room by cancelling and rebooking if required.
+5. Mark the effective teacher present or absent after the start. Mark a delivered class completed after the end. Completed counts as attended. Check Teacher attendance for the selected week. Private lesson attendance remains separate.

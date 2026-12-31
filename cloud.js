@@ -373,7 +373,7 @@ async function contactRequest(mode,number=null){
   $('phone').value=number?'+'+number:'';
   $('consent').checked=false;
   $('remove-contact').hidden=!number;
-  status.textContent=number?'Number saved. Active students receive invitations for their class and teachers for all classes.':mode==='remove'?'Number removed. Invitations stopped.':'No number saved.';
+  status.textContent=number?'Number saved. Students receive invitations for their paid subjects and teachers for their assigned batches.':mode==='remove'?'Number removed. Invitations stopped.':'No number saved.';
  }catch{if(token===sequence)status.textContent='Unable to confirm your settings. Check your email verification and connection, then reload.'}
  finally{if(token===sequence)$('save-contact').disabled=$('remove-contact').disabled=false}
 }
