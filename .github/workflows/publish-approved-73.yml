@@ -1,0 +1,48 @@
+name: Publish approved CompChemie PR 73
+on:
+  push:
+    branches: ['release/pages-006d7da']
+    paths: ['.github/workflows/publish-approved-73.yml']
+permissions: {}
+jobs:
+  publish:
+    if: github.repository == 'Subhasischem/CompChemie' && github.actor == 'Subhasischem' && github.event.before == '006d7da3843ae88ca4d60aaf871a62d7b65d13ae' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Dispatch the existing Pages workflow for the approved release only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/Subhasischem/CompChemie/commits/main --jq '.sha')" = "006d7da3843ae88ca4d60aaf871a62d7b65d13ae"
+          # The previously verified private question bank is unchanged by this interface release.
+          gh workflow run public-shell-pages.yml --repo Subhasischem/CompChemie --ref main -f confirm=true
+  verify:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions: {}
+    steps:
+      - name: Compare the public website to the approved release
+        run: |
+          set -euo pipefail
+          cat > checksums <<'SUMS'
+          0875d6783ea4f9a48cb13578bf03a8b3467a9f49897d37cb0a7940792cec9d68  account.html
+          40d3b78cd4132f2004e827381e785e6e6faa368e554c4c92f0952db562fbd5f0  membership.html
+          33efc2fb48e6dc9868a9ca764fd1e05a9692bd330c9d26e0c019d83a246c17cf  cloud.js
+          133e1ddbcd3bf9014eb26e77ba84b0e5752ad1ab7d131c6b7e7685e253e2e4f7  membership-admin.js
+          34e6c087c908ccb0eb9618a0c2838452bce4c25a2b1b0ddba97fe7901517d50e  membership-admin.html
+          SUMS
+          for i in {1..20}; do
+            sleep 12
+            ok=true
+            while read -r hash file; do
+              curl -fsS --retry 1 --max-time 10 "https://subhasischem.github.io/CompChemie/$file?release=006d7da-$i" -o "$file" || ok=false
+            done < checksums
+            if "$ok" && sha256sum -c checksums; then exit 0; fi
+          done
+          exit 1
