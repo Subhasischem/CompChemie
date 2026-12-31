@@ -208,3 +208,4 @@ body:not(.ready) #refresh:focus-visible{outline-color:#ffcf79}
 #admission-status{font-weight:600;color:#783909}
 #admission-form{border-top:1px solid var(--line);margin-top:14px}
 #admission-verified{display:inline-block;width:20px;min-height:20px;margin:0 6px 0 0;vertical-align:middle}
+#admission-form .plan-bar label{flex-basis:190px}

@@ -237,6 +237,17 @@ async function landing(){
   assert.equal(await p.isVisible('#payment-subject'),false);
   assert.match(await p.innerText('#subject-included'),/10 online classes per week.*Bengali.*Mathematics.*Geography.*Computer/);
   assert.notEqual(await p.getAttribute('#upi-qr','src'),monthlyQR);
+  await p.evaluate(()=>{
+   const now=Date.now;
+   try{
+    Date.now=()=>Date.parse(window.qaHold.expires)+1;
+    window.dispatchEvent(new Event('pageshow'));
+   }finally{Date.now=now}
+  });
+  await p.getByText(/Payment details expired/).waitFor();
+  assert.equal(await p.getAttribute('#upi-link','href'),null);
+  assert.equal(await p.getAttribute('#upi-qr','src'),null);
+  console.log('PASS expired reservation clears payment details on return');
   console.log('PASS one-subject monthly, one-subject annual and ten-subject monthly UPI separation including Mathematics');
   await p.selectOption('#payment-plan','');
   assert.equal(await p.getAttribute('#upi-link','href'),null);
@@ -653,7 +664,8 @@ async function weekly(){
  await p.getByText(/Settings saved/).waitFor();
  assert.equal(await p.evaluate(()=>window.qaSettings.p_changes[0].capacity),22);
  await p.setViewportSize({width:390,height:844});
- await p.evaluate(()=>window.scrollTo(0,0));await p.screenshot({path:'qa-output/admissions.png'});
+ assert(await p.locator('#admission-mode').evaluate(el=>el.clientWidth>=190),'mobile settings need room for the selected option');
+ await p.evaluate(()=>window.scrollTo(0,0));await p.screenshot({path:'qa-output/admissions.png',fullPage:true});
  console.log('PASS admission limits, meeting confirmation and administrator waiting list');
  await p.click('nav a[href="#members"]');
  await p.click('[data-view=members] a[href="#managed"]');
