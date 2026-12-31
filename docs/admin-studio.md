@@ -42,3 +42,14 @@ For a separately authorized release, verify a recoverable database backup, apply
 3. Supply a separate Google Meet room for each grade and subject. Suggestions may reuse the previous booking’s room for that combination. Verify every room and teacher. Drafts stay in memory until you leave or reload. Review covers all grades, even hidden rows. Publishing saves ready entries together. Use Calendar to manage cancellations and invitations separately.
 4. Choose Manage teacher for a published session. Select a substitute for one date or choose the original teacher to restore them. Only the effective teacher gets teacher access. Changing a booking cannot retract an already shared URL. Rotate the room by cancelling and rebooking if required.
 5. Mark the effective teacher present or absent after the start. Mark a delivered class completed after the end. Completed counts as attended. Check Teacher attendance for the selected week. Private lesson attendance remains separate.
+
+## Admin-managed free enrolment
+
+Open People → Free enrolment. Choose Add student or Add teacher. Enter a name or nickname, select the class or classes and choose the weekly subjects. Only a verified membership administrator can view or change this roster. Use initials to distinguish people with the same name and enrolment. The short identifier helps match each person in the planner.
+
+- Students appear in the current managed student list for their grade and subjects in Batches. This list reflects current enrolment, including when browsing older weeks. It does not record student attendance.
+- Teachers appear as Managed in the weekly planner, including the substitute selection. They can teach the grades and subjects you selected. Review their qualifications yourself before assigning them. Attendance and overlapping weekly class checks apply.
+- Edit details or archive inactive entries. Reassign any current or upcoming classes before archiving a teacher or removing assigned subjects. Switch to Archived to restore a record. Records remain active until archived.
+- These entries have no Auth identity, dashboard, paid membership, payment receipt or automatic invitation. Regular registration, payment, private lessons and membership reporting remain separate. A later independent sign-up does not link the two records. Archive the managed entry if moving to a registered account.
+
+For a separately approved release, apply supabase/managed-enrolment.sql once after phase31-batches.sql, then publish the matching public shell. The disposable database fixture reruns the original booking tests and checks managed enrolment without touching real accounts. Never run test fixtures on production.

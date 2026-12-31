@@ -81,6 +81,7 @@ window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
    const state=s.draft?(s.draft.meet?'Draft':'Draft · needs room'):s.cancelled?'Cancelled':
     vacant?(teacher(s)?'Needs cover':'Vacant'):s.attendance||(!future(s)?'Attendance due':s.cover?'Substitute':'Assigned');
    card.append(el('span',state,'plan-tag'),el('strong',title(s)),el('div',timeLabel(s.starts)+' · '+s.minutes+' min'));
+   if(s.managed_count)card.append(button('Managed students ('+s.managed_count+')',()=>roster(s),'secondary'));
    if(teacher(s))card.append(el('div',name(s)+(s.cover?' covering '+s.lead_label:'')));
    if(s.draft)card.append(el('div','Proposed · '+draftLabel(s)));
    if(future(s)){
@@ -90,6 +91,27 @@ window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
    list.append(card);
   }
   if(!list.childElementCount)list.append(el('p','No matching slots this week.'));
+ }
+ // Roster membership reflects the current list, not historical attendance.
+ function roster(s){
+  modal(title(s));
+  dialog.append(el('p','Currently enrolled · Admin-managed students'));
+  const names=el('ul',''),bar=el('div','','plan-bar'),more=button('Show more',read,'secondary');
+  bar.append(button('Close',close),more);dialog.append(names,bar);dialog.showModal();
+  const token=epoch;
+  async function read(){
+   more.disabled=true;
+   try{
+    const {data,error}=await c.rpc('cc_managed_directory',{p_kind:'student',p_search:'',p_archived:false,
+     p_grade:Number(s.grade),p_subject:s.subject,p_offset:names.childElementCount});
+    if(token!==epoch||!names.isConnected||!dialog.open)return;
+    if(error||!Array.isArray(data?.people))throw Error();
+    for(const row of data.people)names.append(el('li',row.label+' · '+row.id.slice(0,6)));
+    if(!names.childElementCount)names.textContent='No students enrolled.';
+    more.hidden=names.childElementCount>=data.total;more.disabled=false;
+   }catch{more.textContent='Retry';more.disabled=false}
+  }
+  read();
  }
  function choices(s){
   return s.choices.filter(t=>!rows.some(o=>o!==s&&o.draft?.teacher===t.id&&

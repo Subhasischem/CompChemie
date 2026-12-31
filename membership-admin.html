@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self'; connect-src https://xocwzadyaiqqoavdfwtr.supabase.co; base-uri 'none'; form-action 'none'"><title>Admin Studio · CompChemie</title><link rel="stylesheet" href="./admin-studio.css?v=staff1"><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="./batch-planner.js?v=1"></script><script defer src="./membership-admin.js?v=staff1"></script></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self'; connect-src https://xocwzadyaiqqoavdfwtr.supabase.co; base-uri 'none'; form-action 'none'"><title>Admin Studio · CompChemie</title><link rel="stylesheet" href="./admin-studio.css?v=roster1"><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="./batch-planner.js?v=2"></script><script defer src="./managed-roster.js?v=1"></script><script defer src="./membership-admin.js?v=roster1"></script></head>
 <body>
 <header><a href="./membership.html"><svg class="studio-atom" width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
 <ellipse cx="20" cy="20" rx="19" ry="7.4" transform="rotate(-35 20 20)"/>
@@ -41,9 +41,40 @@
 <p>Pending student accounts may still be awaiting payment. Check the UPI receipt before approval.</p></section>
 </div>
 <h2>Quick actions</h2><div class="actions">
-<a href="#invites">Schedule a class</a><a href="#lessons">Assign a teacher</a><a href="#notice-admin">Publish a notice</a><a href="#records">Record attendance</a></div>
+<a href="#managed">Free enrolment</a><a href="#invites">Schedule a class</a><a href="#lessons">Assign a teacher</a><a href="#notice-admin">Publish a notice</a><a href="#records">Record attendance</a></div>
+</section>
+<section data-view="managed" hidden id="managed">
+<div class="card managed-intro">
+<strong>Free enrolment · Admin only</strong>
+<p>Manage weekly classes here. These records have no login, dashboard, payments or automated invitations.</p>
+<div class="plan-bar"><button id="add-student">+ Add student</button><button id="add-teacher">+ Add teacher</button></div>
+<a href="#batches">Plan weekly classes →</a>
+</div>
+<form id="managed-filters" class="plan-bar">
+<label>Find by name<input id="managed-search" type="search" maxlength="80" autocomplete="off"></label>
+<label>Role<select id="managed-kind"><option value="">Everyone</option><option value="student">Students</option><option value="teacher">Teachers</option></select></label>
+<label>View<select id="managed-state"><option value="active">Active</option><option value="archived">Archived</option></select></label>
+<button>Search</button></form>
+<p id="managed-status" role="status"></p>
+<div id="managed-list"></div>
+<div class="pager" id="managed-pages" hidden><button id="managed-back" class="secondary">Previous</button><button id="managed-next" class="secondary">Next</button></div>
+<dialog id="managed-dialog" aria-labelledby="managed-title">
+<form id="managed-form" autocomplete="off">
+<h2 id="managed-title"></h2>
+<p>Admin-managed · ₹0 · No sign-in</p>
+<label>Name or nickname<input id="managed-name" required maxlength="80"></label>
+<label id="managed-grade-label">Class<select id="managed-grade"></select></label>
+<fieldset id="managed-grades"><legend>Classes taught</legend></fieldset>
+<fieldset id="managed-subjects"><legend>Weekly subjects</legend>
+<label><input id="managed-all" type="checkbox"> All 10 subjects</label>
+</fieldset>
+<p id="managed-error" role="alert"></p>
+<div class="plan-bar"><button id="managed-save">Save</button><button type="button" id="managed-close" class="secondary">Cancel</button></div>
+</form>
+</dialog>
 </section>
 <section data-view="members" hidden>
+<div class="actions"><a href="#managed">Free enrolment →</a></div>
 <form id="filters" class="card">
 <label>Find by email<input type="search" id="search" maxlength="200" autocomplete="off" placeholder="Email address"></label>
 <label>Role<select id="kind"><option value="">All roles</option><option value="student">Students</option><option value="teacher">Teachers</option><option value="unassigned">No role yet</option></select></label>
@@ -152,7 +183,7 @@
 <a href="#records" class="line">Attendance and feedback →</a>
 <a href="#analytics" class="line">Analytics →</a>
 <a href="#notice-admin" class="line">Notices →</a>
-<a href="#teachers" class="line">Teachers →</a>
+<a href="#managed" class="line">Free enrolment →</a><a href="#teachers" class="line">Teachers →</a>
 <a href="#students" class="line">Students →</a>
 <a href="./membership.html" class="line">Membership home →</a>
 </section>
