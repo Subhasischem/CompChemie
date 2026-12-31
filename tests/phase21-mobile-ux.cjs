@@ -46,7 +46,7 @@ async function dimensions(page,label,width){
     assert.equal(await link.isVisible(),true);assert.ok((await link.boundingBox()).height>=44);
    }
    for(const link of await p.locator('#guest-actions a').all())assert.ok((await link.boundingBox()).height>=44);
-   for(const link of await p.locator('#support a.support-email,#contact-support,.footer-help a').all()){
+   for(const link of await p.locator('#support a.support-email,#support a.support-call,#contact-support,.footer-help a').all()){
     assert.ok((await link.boundingBox()).height>=44,'support tap target at '+width);
    }
    assert(await p.locator('#role-login').evaluate(a=>{
@@ -84,7 +84,7 @@ async function dimensions(page,label,width){
   await p.setViewportSize({width:320,height:568});
   await p.reload();
   assert.equal(await p.locator('#support-shortcut').evaluate(el=>getComputedStyle(el).position),'static');
-  console.log('PASS: WhatsApp shortcut dismissal, accessible email and mobile help');
+  console.log('PASS: WhatsApp shortcut dismissal, call and email links, hours and mobile help');
   await guest.close();
   console.log('PASS: public section navigation, guest actions and membership boundary at six viewport widths');
   const member=await context(browser,true),page=await member.newPage();

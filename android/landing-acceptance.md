@@ -10,9 +10,9 @@ Choose Register and confirm that the keyboard submits registration. Use Sign in 
 
 ## Support on Android
 
-Open Help. Verify that WhatsApp opens a draft for +91 96356 14109 and the email link opens a blank message addressed to compchemie@gmail.com. Close both without sending. If an app is unavailable, check that the address and number can be copied from Help. Expand each FAQ. Scroll past the molecule and preview controls and verify that the shortcut never blocks them. Dismiss the shortcut and confirm Help and the footer still work.
+Open Help. Confirm the hours read “8 AM to 8 PM IST”. Check that Call opens the dialler with +91 96356 14109 and return without placing a call. Verify that WhatsApp opens a draft for +91 96356 14109 and the email link opens a blank message addressed to compchemie@gmail.com. Close both without sending. If an app is unavailable, check that the address and number can be copied from Help. Expand each FAQ. Scroll past the molecule and preview controls and verify that the shortcut never blocks them. Dismiss the shortcut and confirm Help and the footer still work.
 
-Check both contacts on registration, sign-in, teacher application, payment and student and teacher dashboards. Confirm that no personal details, references or class links appear in drafts.
+Check all three contact options and the hours on registration, sign-in, teacher application, payment and student and teacher dashboards. Confirm that no personal details, references or class links appear in drafts.
 
 ## Returning visitors after a deployment
 

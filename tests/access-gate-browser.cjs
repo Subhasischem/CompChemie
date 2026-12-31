@@ -17,7 +17,12 @@ async function checkSupport(page,selector,topic){
  assert.equal(url.searchParams.get('text'),topic?'Hello CompChemie, I need help with '+topic+'.':'Hello CompChemie, I have a question.');
  assert.equal(await link.getAttribute('target'),'_blank');
  assert.equal(await link.getAttribute('rel'),'noopener noreferrer');
- const email=link.locator('..').locator('.support-email');
+ const group=link.locator('..'),phone=group.locator('.support-call'),hours=group.locator('.support-hours');
+ assert(await phone.isVisible()&&await hours.isVisible(),selector+' call support and availability');
+ assert.equal(await phone.getAttribute('href'),'tel:+919635614109');
+ assert.equal(await phone.innerText(),'Call +91 96356 14109');
+ assert.equal(await hours.innerText(),'Support hours · 8 AM to 8 PM IST');
+ const email=group.locator('.support-email');
  assert(await email.isVisible(),selector+' email');
  assert.equal(await email.getAttribute('href'),'mailto:compchemie@gmail.com');
 }
