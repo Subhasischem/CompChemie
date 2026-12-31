@@ -62,7 +62,13 @@ $('meeting').oninput=invalidate;
 $('invites').ontoggle=()=>{
  invalidate();
  if($('invites').open){
-  if(!batchDate.value)batchDate.value=today();
+  if(!batchDate.value){
+   const start=batchMonday(today());
+   // After Friday's last start time, default to the next teaching week.
+   const friday=new Date(start);friday.setUTCDate(start.getUTCDate()+4);
+   if(Date.now()>=Date.parse(friday.toISOString().slice(0,10)+'T19:00:00+05:30'))start.setUTCDate(start.getUTCDate()+7);
+   batchDate.value=start.toISOString().slice(0,10);
+  }
   listWeekly();
  }
 };
@@ -139,7 +145,7 @@ $('meeting').onsubmit=async e=>{
  if(!subject||!/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(link)||!(time>Date.now())){
   notice.textContent='Choose a future batch and enter a standard Google Meet link.';return;
  }
- if(!confirm('Schedule Class '+grade+' · '+subject+' on '+timeLabel(time)+' for 120 minutes for this batch only?'))return;
+ if(!confirm('Schedule Class '+grade+' · '+subject+' on '+timeLabel(time)+' (120 minutes)?'))return;
  const ticket=rev;
  savingBatch=true;saveWeekly.disabled=true;
  try{

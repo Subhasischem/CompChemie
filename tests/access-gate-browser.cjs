@@ -593,6 +593,9 @@ async function weekly(){
  assert.match(await p.innerText('#batch-preview'),/Class 10 .*Mathematics.*Monday.*5–7 PM IST/);
  await p.setViewportSize({width:320,height:844});
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'admin batch overflow');
+ assert(await p.locator('#slot-grid input:checked+span').evaluate(label=>
+  getComputedStyle(label.querySelector('small')).color===getComputedStyle(label).color &&
+  getComputedStyle(label).color==='rgb(255, 255, 255)'),'selected subject and time both use white text');
  await p.locator('#batch-slots').screenshot({path:'qa-output/grade-batches.png'});
  await p.setViewportSize({width:390,height:844});
  await p.fill('#meet','https://meet.google.com.evil.invalid/abc-defg-hij');await p.click('#meeting button');assert.equal(await p.locator('#recipients button').count(),0);
