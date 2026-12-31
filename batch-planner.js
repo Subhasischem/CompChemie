@@ -60,7 +60,7 @@ window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
   const drafts=rows.filter(s=>s.draft);
   const progress=el('progress','');progress.max=70;progress.value=staffed;progress.setAttribute('aria-label','Staffed slots');
   summary.replaceChildren(el('strong',Math.round(staffed*100/70)+'% staffed · '+staffed+' of 70'),progress,
-   el('div',(70-staffed)+' vacant or need cover · '+done+' completed · '+drafts.length+' drafts'));
+   el('div',(70-staffed)+' vacant or need cover · '+done+' completed ('+Math.round(done*100/70)+'%) · '+drafts.length+' drafts'));
   ui('review').disabled=!drafts.length;ui('review').textContent='Review drafts ('+drafts.length+')';
   roll.replaceChildren();
   const totals=new Map();
@@ -101,7 +101,7 @@ window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
  ui('fill').onclick=()=>{
   const groups=new Map();
   for(const s of rows){
-   if(!future(s)||s.cancelled||s.draft||teacher(s)||grade.value&&grade.value!==s.grade)continue;
+   if(!future(s)||s.cancelled||s.draft||s.id||grade.value&&grade.value!==s.grade)continue;
    const pool=groups.get(s.starts)||[];
    pool.push(s);groups.set(s.starts,pool);
   }
@@ -160,9 +160,10 @@ window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
   const ul=el('ul','');
   for(const s of drafts)ul.append(el('li',title(s)+' · '+timeLabel(s.starts)+' · '+draftLabel(s)+
    (s.draft.substitute?' (substitute)':'')+' · '+(s.draft.meet||'Needs room')+(future(s)?'':' · Started')));
-  const publish=button('Publish '+ready.length+' classes',()=>{
+  const count=ready.length+(ready.length===1?' class':' classes');
+  const publish=button('Publish '+count,()=>{
    const p_rows=ready.map(s=>({grade:s.grade,subject:s.subject,version:s.version,...s.draft}));
-   write('cc_staff_week',{p_monday:monday,p_rows},ready.length+' classes saved.',ready);
+   write('cc_staff_week',{p_monday:monday,p_rows},count+' saved.',ready);
   });
   publish.disabled=!ready.length;
   const bar=el('div','','plan-bar');bar.append(button('Back',close,'secondary'),publish);
