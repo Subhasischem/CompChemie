@@ -415,6 +415,7 @@ function navigate(initial=false){
  const name=Object.prototype.hasOwnProperty.call(aliases,route)?aliases[route]:route;
  const next=Object.prototype.hasOwnProperty.call(titles,name)?name:'overview';
  const previous=view;
+ if(previous==='batches'&&next==='batches')return;
  if(previous==='batches')planner.clear();
  view=next;
  $('verified-note').hidden=true;
@@ -808,7 +809,7 @@ else actions.append(grade,el('p','Choose a subject for single-subject access. Le
  manage.append(actions);d.append(manage);rows.append(d);
  }
 }
-$('refresh').onclick=()=>load(true);
+$('refresh').onclick=()=>view==='batches'?planner.refresh():load(true);
 c.auth.onAuthStateChange((event,session)=>{
  rev++;clear();setFilters(routeName());status.textContent='Checking administrator access…';
  if(!session){status.textContent='Sign in with an administrator account.';return}

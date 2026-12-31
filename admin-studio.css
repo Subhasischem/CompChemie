@@ -171,3 +171,9 @@ body:not(.ready) #refresh:focus-visible{outline-color:#ffcf79}
 #plan-dialog{width:min(540px,94%);max-height:85dvh;overflow:auto;color:var(--ink)}
 #plan-dialog li,#plan-roll p{padding:10px 0;border-bottom:1px solid var(--line)}
 #plan-dialog input[type=checkbox]{display:inline-block;width:20px;min-height:20px;margin:0 8px 0 0;vertical-align:middle}
+@media(max-width:640px){
+ .plan-dates label{flex-basis:100%}
+ .plan-dates button{flex:1}
+ #plan-tools .plan-bar button{width:100%}
+ #plan-tools .plan-bar a{margin:auto}
+}

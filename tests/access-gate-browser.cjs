@@ -652,6 +652,9 @@ async function weekly(){
  assert.equal(await p.locator('#plan-list .draft').count(),70);
  await p.setViewportSize({width:390,height:844});
  await p.evaluate(()=>window.scrollTo(0,0));await p.screenshot({path:'qa-output/batch-planner.png'});
+ assert.equal(await p.getByRole('button',{name:'Refresh',exact:true}).count(),1);
+ p.once('dialog',d=>d.dismiss());await p.click('#refresh');
+ assert.equal(await p.locator('#plan-list .draft').count(),70);
  await p.click('#plan-review');
  assert.equal(await p.locator('#plan-dialog li').count(),70);
  assert(!await p.evaluate(()=>window.qaBatchPublished));

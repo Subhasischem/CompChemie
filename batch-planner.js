@@ -26,7 +26,7 @@ window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
  }
  function lock(flag){
   busy=flag;
-  for(const id of ['week','back','next','refresh','tools','list'])ui(id).inert=flag;
+  for(const id of ['week','back','next','tools','list'])ui(id).inert=flag;
  }
  function clear(){
   epoch++;lock(false);close();rows=[];monday='';week.value=filter.value=grade.value='';
@@ -53,7 +53,6 @@ window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
  for(const [id,days] of [['back',-7],['next',7]])ui(id).onclick=()=>{
   const date=batchMonday(monday);date.setUTCDate(date.getUTCDate()+days);change(day(date));
  };
- ui('refresh').onclick=()=>change(monday);
  grade.onchange=filter.onchange=render;
  function render(){
   const staffed=rows.filter(qualified).length,done=rows.filter(s=>s.attendance==='completed').length;
@@ -201,5 +200,5 @@ window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
     'Could not confirm changes. Refresh and check staffing, times and existing bookings before retrying.');
   }finally{if(token===epoch)lock(false)}
  }
- return {open:()=>load(today()),clear};
+ return {open:()=>load(today()),refresh:()=>change(monday),clear};
 };
