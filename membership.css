@@ -352,6 +352,7 @@ body:not(.landing) pre{white-space:pre-wrap;overflow-wrap:anywhere}
 .landing .exam-plans h3{font-size:26px;margin:0}
 .landing .exam-plans strong{font-size:18px}
 .landing .exam-plans p{margin:14px 0;line-height:1.9;color:#243f48}
+.landing .exam-plans .exam-state{font-weight:650;font-size:14px;line-height:1.45;color:#24504b}
 .landing .exam-plans a{padding:12px 18px;color:white;background:var(--pine);min-height:48px;text-align:center}
 .landing .exam-link,.landing .exam-list a{text-decoration:underline;text-underline-offset:4px}
 .landing .exam-link{color:var(--pine);font-weight:700}

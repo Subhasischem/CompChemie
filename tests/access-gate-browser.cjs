@@ -99,6 +99,7 @@ async function landing(){
   await p.setViewportSize({width:390,height:844});
   await p.selectOption('#entrance-board','cb');
   await p.selectOption('#entrance-grade','12');
+  for(const exam of ['neet','jee'])await p.locator('#'+exam+'-state').filter({hasText:'Seats available'}).waitFor();
   for(const exam of ['neet','jee'])assert.equal(await p.getAttribute('#choose-'+exam,'href'),'./account.html?batch='+exam+'-cb&grade=12#entrance');
   await p.selectOption('#availability-grade','12');
   for(const [code,label] of [['ic','ICSE / ISC'],['cb','CBSE'],['wb','West Bengal']]){
@@ -199,6 +200,7 @@ async function landing(){
   for(const exam of ['neet','jee']){
    await p.selectOption('#entrance-exam',exam);
    assert.equal(await p.getAttribute('#exam-pay','href'),null);
+   if(exam==='jee')p.once('dialog',d=>d.accept());
    await p.click('#exam-action');await p.locator('#exam-qr').waitFor();
    const fee=new URL(await p.getAttribute('#exam-pay','href')).searchParams;
    assert.equal(fee.get('am'),'1499.00');

@@ -504,7 +504,7 @@ if(examTarget){
  $('switch-account').href=url.href;
  $('account-message').textContent=CCAdmission.boardName(query.get('batch'))+' · Class '+query.get('grade')+' · ₹1,499 per month. Sign in after email verification to check seats.';
 }
-let examVersion=0,holdTimer,validateTimer;
+let examVersion=0,holdTimer,validateTimer,lastExam;
 function resetExam(){
  examVersion++;clearTimeout(holdTimer);clearTimeout(validateTimer);
  $('exam-payment').hidden=true;$('exam-pay').removeAttribute('href');$('exam-qr').removeAttribute('src');
@@ -528,6 +528,10 @@ async function examCheck(action){
   const x=action?check(await client.rpc('cc_exam_action',{...args,p_action:action})):await info();
   if(id!==examVersion)return;
   if(x?.cohort!==group||x.grade!==g||x.fee!==1499)throw Error();
+  if(action){
+   lastExam=action==='leave'?null:x;
+   if(!x.expires_at)$('exam-current').textContent=action==='leave'?'':name+(x.waiting?' · Waiting list':' · Seat reserved');
+  }
   if(x.state==='conflict'){examMessage.textContent='Your current exam batch runs at the same time. Contact support before changing.';return}
   if(action==='reserve'){
    const until=Date.parse(x.held_until);
@@ -562,6 +566,8 @@ async function examCheck(action){
   examLeave.hidden=!x.waiting;examButton.hidden=!ready&&(x.waiting||active);
   examButton.textContent=ready?(active?'Renew':'Reserve seat')+' · ₹1,499':'Join waiting list';
   examButton.onclick=()=>{
+   if((lastExam?.waiting||lastExam?.held_until)&&(lastExam.cohort!==group||lastExam.grade!==g)&&
+    !confirm('Replace your previous exam request with '+name+'? If you have already paid, cancel and contact support.'))return;
    if(ready&&!$('payment').hidden){hidePayment();$('show-plans').hidden=false}
    if(ready&&active&&!confirm('Renew '+name+' for one month at ₹1,499?'))return;
    examCheck(ready?'reserve':'join');
@@ -582,7 +588,7 @@ async function openExams(id){
  let own;
  try{own=check(await client.rpc('cc_exam_info'))}catch{}
  if(user?.id!==id||recovery||token!==examVersion)return false;
- const hasGroup=CCAdmission.exam(own?.cohort);
+ const hasGroup=CCAdmission.exam(own?.cohort);lastExam=hasGroup?own:null;
  const active=hasGroup&&Date.parse(own.expires_at)>Date.now();
  const group=examTarget?query.get('batch'):hasGroup?own.cohort:'';
  examType.value=group.split('-')[0];examBoard.value=group.slice(-2)||'wb';
@@ -595,7 +601,7 @@ async function openExams(id){
  return active;
 }
 function view(){
- resetExam();examBox.hidden=true;$('exam-current').textContent='';$('exam-subjects').textContent='';
+ resetExam();lastExam=null;examBox.hidden=true;$('exam-current').textContent='';$('exam-subjects').textContent='';
  document.body.classList.toggle('account-entry',!user&&!recovery);
  $('admin-links').hidden=true;
  $('profile-support').hidden=!user&&!recovery;
