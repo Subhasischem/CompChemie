@@ -79,7 +79,7 @@ async function dimensions(page,label,width){
   assert.match(await p.innerText('#role-description'),/₹999\/year after approval/);
   assert.equal(await register.getAttribute('href'),'./account.html?mode=register&role=teacher');
   await p.click('#role-student');
-  assert.match(await p.innerText('#role-description'),/Starting at ₹99\/month/);
+  assert.match(await p.innerText('#role-description'),/Starting at ₹299\/month/);
   await banner.click();
   assert.equal(await p.evaluate(()=>location.hash),'#membership');
   await p.locator('nav[aria-label="Explore"] a[href="#tools"]').click();
