@@ -56,7 +56,7 @@ window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
   const date=batchMonday(monday);date.setUTCDate(date.getUTCDate()+days);change(day(date));
  };
  board.onchange=()=>{
-  if(busy||rows.some(s=>s.draft)&&!confirm('Discard this board’s drafts?')){board.value=currentBoard;return}
+  if(busy||rows.some(s=>s.draft)&&!confirm('Discard the current drafts?')){board.value=currentBoard;return}
   load(week.value||today());
  };
  grade.onchange=filter.onchange=render;
@@ -182,13 +182,13 @@ window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
   }
   const room=el('input','');room.type='url';room.placeholder='https://meet.google.com/abc-defg-hij';
   room.value=s.draft?.meet??(s.meet||s.prior_meet||'');room.readOnly=!!s.id;
-  const field=el('label','Private Meet room for this board, grade and subject');field.append(room);dialog.append(field);
+  const field=el('label','Private Meet room for this programme, class and subject');field.append(room);dialog.append(field);
   const error=el('p','');error.setAttribute('role','alert');dialog.append(error);
   const bar=el('div','','plan-bar');
   bar.append(button('Save draft',()=>{
    const url=room.value.trim();
    if(!select.value||!validRoom(url)){error.textContent='Choose a teacher and a valid Google Meet link.';return}
-   if(rows.some(o=>o!==s&&(o.grade!==s.grade||o.subject!==s.subject)&&(o.meet===url||o.draft?.meet===url))){error.textContent='Choose a different room for each board, grade and subject.';return}
+   if(rows.some(o=>o!==s&&(o.grade!==s.grade||o.subject!==s.subject)&&(o.meet===url||o.draft?.meet===url))){error.textContent='Choose a different room for each programme, class and subject.';return}
    s.draft={teacher:select.value,meet:url,substitute:!!s.teacher&&sub.checked&&select.value!==s.teacher};
    close();render();message('Draft saved. Review drafts to publish.');
   }),button('Close',close,'secondary'));
@@ -240,7 +240,7 @@ window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
    rows=data;if(filter.value==='draft'&&!rows.some(s=>s.draft))filter.value='';
    render();message(notice);
   }catch(e){
-   if(token===epoch)message(e.code==='22023'?'Check that each board, grade and subject has a separate room.':
+   if(token===epoch)message(e.code==='22023'?'Check that each programme, class and subject has a separate room.':
     'Could not confirm changes. Refresh and check staffing, times and existing bookings before retrying.');
   }finally{if(token===epoch)lock(false)}
  }

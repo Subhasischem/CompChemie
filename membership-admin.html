@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self'; connect-src https://xocwzadyaiqqoavdfwtr.supabase.co; base-uri 'none'; form-action 'none'"><title>Admin Studio · CompChemie</title><link rel="stylesheet" href="./admin-studio.css?v=batch30"><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="./batch-planner.js?v=ops33"></script><script defer src="./managed-roster.js?v=ops33"></script><link rel="stylesheet" href="./admissions.css?v=ops33"><link rel="stylesheet" href="./operations.css?v=ops33"><script defer src="./operations.js?v=ops33"></script><script defer src="./admissions.js?v=ops33"></script><script defer src="./membership-admin.js?v=ops33"></script></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self'; connect-src https://xocwzadyaiqqoavdfwtr.supabase.co; base-uri 'none'; form-action 'none'"><title>Admin Studio · CompChemie</title><link rel="stylesheet" href="./admin-studio.css?v=batch30"><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="./batch-planner.js?v=exams4"></script><script defer src="./managed-roster.js?v=ops33"></script><link rel="stylesheet" href="./admissions.css?v=ops33"><link rel="stylesheet" href="./operations.css?v=ops33"><script defer src="./operations.js?v=ops33"></script><script defer src="./admissions.js?v=exams4"></script><script defer src="./membership-admin.js?v=ops33"></script></head>
 <body>
 <header><a href="./membership.html"><svg class="studio-atom" width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
 <ellipse cx="20" cy="20" rx="19" ry="7.4" transform="rotate(-35 20 20)"/>
@@ -73,7 +73,7 @@
 </div>
 <form id="managed-filters" class="plan-bar">
 <label>Find by name<input id="managed-search" type="search" maxlength="80" autocomplete="off"></label>
-<label>Board<select id="managed-filter-board"><option value="">All boards</option><option value="wb">West Bengal</option><option value="cb">CBSE</option><option value="ic">ICSE / ISC</option></select></label><label>Role<select id="managed-kind"><option value="">Everyone</option><option value="student">Students</option><option value="teacher">Teachers</option></select></label>
+<label>Board or exam<select id="managed-filter-board"><option value="">All programmes</option><option value="wb">West Bengal</option><option value="cb">CBSE</option><option value="ic">ICSE / ISC</option></select></label><label>Role<select id="managed-kind"><option value="">Everyone</option><option value="student">Students</option><option value="teacher">Teachers</option></select></label>
 <label>View<select id="managed-state"><option value="active">Active</option><option value="archived">Archived</option></select></label>
 <button>Search</button></form>
 <p id="managed-status" role="status"></p>
@@ -84,7 +84,7 @@
 <h2 id="managed-title"></h2>
 <p>Admin-managed · ₹0 · No sign-in</p>
 <label>Name or nickname<input id="managed-name" required maxlength="80"></label>
-<label>Board or exam<select id="managed-school"><option value="">Choose board</option><option value="wb">West Bengal</option><option value="cb">CBSE</option><option value="ic">ICSE / ISC</option></select></label><fieldset id="managed-boards"><legend>Boards taught</legend></fieldset><label id="managed-grade-label">Class<select id="managed-grade"></select></label>
+<label>Board or exam<select id="managed-school"><option value="">Choose board or exam</option><option value="wb">West Bengal</option><option value="cb">CBSE</option><option value="ic">ICSE / ISC</option></select></label><fieldset id="managed-boards"><legend>Boards taught</legend></fieldset><label id="managed-grade-label">Class<select id="managed-grade"></select></label>
 <fieldset id="managed-grades"><legend>Classes taught</legend></fieldset>
 <fieldset id="managed-subjects"><legend>Weekly subjects</legend>
 <label><input id="managed-all" type="checkbox"> All 10 subjects</label>
@@ -193,7 +193,7 @@
 <div id="plan-tools" hidden>
 <div class="plan-bar"><button id="plan-fill" class="secondary">Suggest teachers</button><button id="plan-review">Review drafts</button>
 <a href="#calendar">Teacher availability &amp; student attendance →</a><a href="#invites">Manage invitations →</a></div>
-<p>School subjects meet twice a week. NEET and JEE each meet Monday to Friday, 5–8 PM IST, with three one-hour sessions daily. Select an exam and board above to schedule Classes 11 and 12. Suggestions use available teachers and previous rooms. Drafts last until you leave this planner. Only publishing adds classes.</p>
+<p>School subjects meet twice a week. NEET and JEE each meet Monday to Friday, 5–8 PM IST, with three one-hour sessions daily. Select NEET or JEE, then choose Class 11 or 12. Each exam batch has 30 seats shared across all boards. Suggestions use available teachers and previous rooms. Drafts last until you leave this planner. Only publishing adds classes.</p>
 <details><summary>Teacher attendance</summary><div id="plan-roll"></div></details>
 <div class="plan-bar"><label>Class<select id="plan-class"><option value="">All classes</option></select></label>
 <label>Show<select id="plan-state"><option value="">All slots</option><option value="vacant">Vacant / needs cover</option><option value="draft">Drafts</option><option value="cover">Substitutes</option><option value="due">Attendance due</option><option value="completed">Completed</option></select></label></div>

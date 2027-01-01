@@ -496,14 +496,16 @@ async function loadPast(message=''){
 pastClasses.ontoggle=()=>loadPast();
 $('history-refresh').onclick=()=>loadPast();
 // Entrance subscriptions are independent of the school membership and its QR.
-const examBox=$('entrance'),examType=$('entrance-exam'),examBoard=$('entrance-board'),examGrade=$('entrance-grade');
+const examBox=$('entrance'),examType=$('entrance-exam'),examGrade=$('entrance-grade');
 const examButton=$('exam-action'),examMessage=$('exam-status'),examLeave=$('exam-leave');
-const examTarget=CCAdmission.exam(query.get('batch'))&&['11','12'].includes(query.get('grade'))&&!teacherPage&&!adminEntry;
+// Preserve older links while sending only the shared exam code to the server.
+const requestedExam=(query.get('batch')||'').replace(/^(neet|jee)-(wb|cb|ic)$/,'$1');
+const examTarget=CCAdmission.exam(requestedExam)&&['11','12'].includes(query.get('grade'))&&!teacherPage&&!adminEntry;
 if(examTarget){
  const url=new URL($('switch-account').href);
- url.searchParams.set('batch',query.get('batch'));url.searchParams.set('grade',query.get('grade'));url.hash='entrance';
+ url.searchParams.set('batch',requestedExam);url.searchParams.set('grade',query.get('grade'));url.hash='entrance';
  $('switch-account').href=url.href;
- $('account-message').textContent=CCAdmission.boardName(query.get('batch'))+' · Class '+query.get('grade')+' · ₹1,499 per month. Sign in after email verification to check seats.';
+ $('account-message').textContent=CCAdmission.boardName(requestedExam)+' · Class '+query.get('grade')+' · ₹1,499 per month. Sign in after email verification to check seats.';
 }
 let examVersion=0,holdTimer,validateTimer,lastExam;
 function resetExam(){
@@ -513,7 +515,7 @@ function resetExam(){
 }
 async function examCheck(action){
  resetExam();
- const id=examVersion,group=examType.value+'-'+examBoard.value,g=examGrade.value;
+ const id=examVersion,group=examType.value,g=examGrade.value;
  $('exam-subjects').textContent='';
  if(!user||recovery||examBox.hidden||!CCAdmission.exam(group))return;
  const name=CCAdmission.boardName(group)+' · Class '+g;
@@ -537,7 +539,7 @@ async function examCheck(action){
   if(action==='reserve'){
    const until=Date.parse(x.held_until);
    if(x.state!=='available'||!(until>Date.now())||!paymentId||!payeeName)throw Error();
-   const note='CompChemie '+examType.value.toUpperCase()+' '+({wb:'WB',cb:'CBSE',ic:'ICSE-ISC'})[examBoard.value]+' Class '+g+' monthly';
+   const note='CompChemie '+examType.value.toUpperCase()+' Class '+g+' monthly';
    const uri='upi://pay?pa='+encodeURIComponent(paymentId)+'&pn='+encodeURIComponent(payeeName)+'&am=1499.00&cu=INR&tn='+encodeURIComponent(note);
    const qr=window.qrcode(0,'M');qr.addData(uri);qr.make();
    $('exam-qr').src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(qr.createSvgTag(8,32));
@@ -579,7 +581,7 @@ async function examCheck(action){
   examButton.textContent='Check again';examButton.onclick=()=>examCheck();examButton.hidden=false;
  }
 }
-examType.onchange=examBoard.onchange=examGrade.onchange=()=>examCheck();
+examType.onchange=examGrade.onchange=()=>examCheck();
 examLeave.onclick=()=>examCheck('leave');
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('exam-payment').hidden)examCheck()});
 window.addEventListener('pagehide',()=>{resetExam();mySchedule.replaceChildren();scheduleVersion++});
@@ -591,8 +593,8 @@ async function openExams(id){
  if(user?.id!==id||recovery||token!==examVersion)return false;
  const hasGroup=CCAdmission.exam(own?.cohort);lastExam=hasGroup?own:null;
  const active=hasGroup&&Date.parse(own.expires_at)>Date.now();
- const group=examTarget?query.get('batch'):hasGroup?own.cohort:'';
- examType.value=group.split('-')[0];examBoard.value=group.slice(-2)||'wb';
+ const group=examTarget?requestedExam:hasGroup?own.cohort:'';
+ examType.value=group;
  examGrade.value=examTarget?query.get('grade'):hasGroup?own.grade:'11';
  $('exam-current').textContent=hasGroup?CCAdmission.boardName(own.cohort)+' · Class '+own.grade+
   (active?' · Active until '+CCAdmission.stamp(own.expires_at):own.waiting?' · Waiting list':own.held_until?' · Reservation requested':' · Previous plan'):'';
