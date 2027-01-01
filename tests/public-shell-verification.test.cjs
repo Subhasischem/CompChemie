@@ -28,3 +28,14 @@ test('batch admission screens ship together without the private migrations or fi
  }
  for(const name of allow)assert(!/^(?:supabase|tests)\/|\.sql$/i.test(name),'Private file '+name);
 });
+
+test('each board can be selected for availability, checkout, scheduling and admissions',()=>{
+ for(const [name,fields] of Object.entries({'membership.html':['availability-board'],'account.html':['payment-board'],
+  'membership-admin.html':['admission-board','batch-board','plan-board','managed-school']})){
+  const html=fs.readFileSync(path.join(__dirname,'..',name),'utf8');
+  for(const id of fields){
+   const field=html.split('id="'+id+'"')[1]?.split('</select>')[0]||'';
+   for(const code of ['wb','cb','ic'])assert(field.includes('value="'+code+'"'),id+' missing '+code);
+  }
+ }
+});

@@ -291,13 +291,13 @@ function resetDashboard(){
  $('account-link').href='./account.html';
 }
 const accountFor=track=>'./account.html'+(track==='teacher'?'?role=teacher':'');
-async function showDashboard(n,track){
+async function showDashboard(n,track,schoolBoard){
  if(n!==rev)return;
  const ticket=++dashVersion;
  clearTimeout(refreshTimer);
  const isTeacher=track==='teacher',account=accountFor(track);
  hero.classList.add('has-dashboard');$('dashboard').hidden=false;
- $('dash-track').textContent=isTeacher?'Classes 6–12 · All boards':'Class '+track+' · All boards';
+ $('dash-track').textContent=isTeacher?'Classes 6–12 · Assigned boards':'Class '+track+(schoolBoard?' · '+schoolBoard:'');
  const help=$('dash-support');
  help.href='https://wa.me/919635614109?text='+encodeURIComponent('Hello CompChemie, I need help with '+(isTeacher?'teaching or assigned lessons':'classes or study materials')+'.');
  $('dash-title').textContent=isTeacher?'Teacher Studio':'Student Studio';
@@ -316,7 +316,7 @@ async function showDashboard(n,track){
  if(!next.childElementCount)next.textContent=history.textContent=expiry.textContent='Loading…';
  const read=async name=>{try{const r=await c.rpc(name);return r.error?null:r.data}catch{return null}};
  const [privateRows,rows,term,weekly]=await Promise.all(['cc_lesson_schedule','cc_class_history','cc_my_term','cc_weekly_schedule'].map(read));
- const sessions=[...(Array.isArray(privateRows)?privateRows:[]),...(Array.isArray(weekly)?weekly.map(x=>({...x,topic:x.topic+' · Weekly'})):[])];
+ const sessions=[...(Array.isArray(privateRows)?privateRows:[]),...(Array.isArray(weekly)?weekly.map(x=>({...x,topic:x.topic+' · Weekly'+(x.board?' · '+CCAdmission.boardName(x.board):'')})):[])];
  if(n!==rev||ticket!==dashVersion)return;
  if(!term?.track){
   const status=await read('cc_membership_status');
@@ -360,7 +360,7 @@ async function showDashboard(n,track){
   show(expiry,due?(seconds<=86400?'Expires within 24 hours':days+' days left'):'Active','Until '+stamp(term.expires_at)+(due?'. Renew before expiry to keep access.':''));
   if(seconds<=86400)termTimer=setTimeout(load,seconds*1000+250);
  }
- refreshTimer=setTimeout(()=>{if(!document.hidden&&n===rev)showDashboard(n,track)},60000);
+ refreshTimer=setTimeout(()=>{if(!document.hidden&&n===rev)showDashboard(n,track,schoolBoard)},60000);
 }
 $('dash-refresh').onclick=()=>load();
 window.addEventListener('pagehide',resetDashboard);
@@ -376,7 +376,7 @@ const clear=()=>{resetDashboard();resetNotices();closeStudy();$('share-membershi
 if(data==='admin'||data==='active'){allGrades=data==='admin';
 if(allGrades){$('enter').hidden=false}
 else{
- const track=await c.rpc('cc_paid_track');
+ let schoolBoard='';const track=await c.rpc('cc_paid_track');
  if(n!==rev)return;
  if(!track.error&&track.data==='teacher'){
   teacher=true;allGrades=true;$('share-membership').hidden=false;
@@ -388,15 +388,22 @@ else{
  if(track.error||!/^([6-9]|1[012])$/.test(track.data))throw Error();
  const grade=track.data;
  $('share-membership').hidden=false;
- status.textContent='Revision membership active · Class '+grade+' · All boards';
+ let code='';
+ try{
+  const plans=await c.rpc('cc_subject_plans',{p_users:[s.session.user.id]});
+  if(n!==rev)return;
+  code=plans.data?.find(p=>p.user_id===s.session.user.id&&p.grade===grade)?.board;
+  schoolBoard=CCAdmission.boardName(code);
+ }catch{if(n!==rev)return}
+ status.textContent='Revision membership active · Class '+grade+(schoolBoard?' · '+schoolBoard:'');
  if(['10','12'].includes(grade)){
-  $('study-booster').href='./booster.html?track=cb'+grade+'&paper=1';
+  $('study-booster').href=schoolBoard?'./booster.html?track='+code+grade+'&paper=1':'./booster.html';
   $('study-booster').hidden=false;
  }
  const full=await c.rpc('cc_open_courses');
  if(n!==rev)return;
  $('enter').hidden=!!full.error||!Array.isArray(full.data)||!full.data.includes(grade);
  }
- showDashboard(n,track.data);
+ showDashboard(n,track.data,schoolBoard);
 }
 display(true,true);$('member-links').hidden=false;$('manage').hidden=data!=='admin'}}catch(e){if(n!==rev)return;display(false,false);$('member-retry').hidden=false;status.textContent=e.code==='PGRST202'?'Membership database setup required.':'Cannot verify access. Retry online.'}}$('member-retry').onclick=load;c.auth.onAuthStateChange(()=>{rev++;clear();setTimeout(load,0)});load()})();

@@ -64,8 +64,9 @@ async function mySubjects(id){
 }
 function coverage(row){
  if(!row)return 'Subject plan unavailable';
- if(row.plan==='all')return 'All 10 subjects · monthly · 20 one-hour classes per week';
- return row.subject+' · '+(row.plan==='year'?'annual · ':row.plan==='month'?'monthly · ':'')+'2 one-hour classes per week';
+ const prefix=row.board?CCAdmission.boardName(row.board)+' · ':'';
+ if(row.plan==='all')return prefix+'All 10 subjects · monthly · 20 one-hour classes per week';
+ return prefix+row.subject+' · '+(row.plan==='year'?'annual · ':row.plan==='month'?'monthly · ':'')+'2 one-hour classes per week';
 }
 async function showPayment(existing=''){
   clearApplication();admissions.clear();$('course-choice').hidden=true;
@@ -75,7 +76,8 @@ async function showPayment(existing=''){
   $('show-plans').hidden=true;
   $('login-fields').hidden=true;
   $('status').scrollIntoView({block:'start'});
-  const help=$('payment-help'),select=$('payment-course');
+  const help=$('payment-help'),select=$('payment-course'),board=$('payment-board');
+  board.value='';board.disabled=false;
   help.textContent='Checking available courses…';
   if(teacherPage){application();return}
   let courses=[],catalog=[],active;
@@ -92,18 +94,21 @@ async function showPayment(existing=''){
     help.textContent='Registration received. Payments are paused until course materials are ready. Please do not pay yet.';
     return;
   }
+  if(active){board.value=active.board||'';board.disabled=true;
+   if(!board.value){help.textContent='Cannot confirm the board for renewal. Please contact support.';return}
+  }
   select.replaceChildren(new Option('Choose a class',''));
   for(const track of courses){
     if(existing&&track!==existing)continue;
     if(!/^([6-9]|1[012])$/.test(track))continue;
-    select.add(new Option('Class '+track+' · All boards',track));
+    select.add(new Option('Class '+track,track));
   }
   if(existing){
     if(select.options.length<2){help.textContent='Renewals are paused for your class. Please do not pay.';return}
     select.value=existing;
   }
   $('course-choice').hidden=false;
-  help.textContent='Choose your class and plan to check availability. If your class is missing, please do not pay.';
+  help.textContent='Choose your board, class and plan to check availability. If your class is missing, please do not pay.';
   const duration=$('payment-plan');
   function update(){
     if(current!==requestNo)return;
@@ -111,6 +116,7 @@ async function showPayment(existing=''){
     const names=catalog.filter(row=>row.grade===select.value).map(row=>row.subject);
     const plan=duration.value,all=plan==='all';
     included.textContent='';choice.hidden=true;
+    if(!board.value){help.textContent='Choose a school board first.';return}
     if(!select.value){help.textContent='Choose your class to continue.';return}
     if(!['month','year','all'].includes(plan)){help.textContent='Select a subject plan and duration.';return}
     if(names.length!==10||new Set(names).size!==10||!names.includes('Mathematics')){help.textContent='Subject list unavailable. Please do not pay.';return}
@@ -122,7 +128,7 @@ async function showPayment(existing=''){
      if(!names.includes(subjects.value)){help.textContent='Choose one subject to check availability.';return}
     }
     included.textContent=all?'20 online classes per week, two one-hour classes each for '+names.join(', ')+'.':subjects.value+' · 2 one-hour classes per week.';
-    admissions.check(select.value,plan,all?null:subjects.value);
+    admissions.check(select.value,plan,all?null:subjects.value,board.value);
   }
   select.onchange=()=>{
     subjects.replaceChildren(new Option('Choose a subject',''));
@@ -131,11 +137,11 @@ async function showPayment(existing=''){
     if(active?.subject)subjects.value=active.subject;
     update();
   };
-  duration.onchange=subjects.onchange=update;
+  board.onchange=duration.onchange=subjects.onchange=update;
   $('admit-retry').onclick=update;
   if(existing)select.onchange();
 }
-function renderPayment(track,plan,subject){
+function renderPayment(track,plan,subject,board){
   const teacher=plan==='teacher';
   if(!teacher&&(!['month','year','all'].includes(plan)||(!subject&&plan!=='all')))return;
   const amount=plan==='month'?'99':'999';
@@ -143,7 +149,7 @@ function renderPayment(track,plan,subject){
   const label=teacher?'₹999 for one year · Teacher':'₹'+amount+' for one '+(plan==='year'?'year':'month')+' · '+scope;
   if(!paymentId || !payeeName || typeof window.qrcode!=='function')return;
   const uri='upi://pay?pa='+encodeURIComponent(paymentId)+'&pn='+encodeURIComponent(payeeName)+'&am='+amount+'.00&cu=INR&tn='+
-    encodeURIComponent(teacher?'CompChemie Teacher annual':'CompChemie Class '+track+' '+scope+' '+(plan==='year'?'annual':'monthly'));
+    encodeURIComponent(teacher?'CompChemie Teacher annual':'CompChemie '+({wb:'WB',cb:'CBSE',ic:'ICSE-ISC'})[board]+' Class '+track+' '+scope+' '+(plan==='year'?'annual':'monthly'));
   try{
     const qr=window.qrcode(0,'M');
     qr.addData(uri);
@@ -155,7 +161,7 @@ function renderPayment(track,plan,subject){
   $('upi-link').href=uri;
   $('upi-link').textContent='Open UPI app to pay '+label;
   $('upi-qr').alt='Scan to pay '+label;
-  $('payment-help').textContent=teacher?'Teacher · All classes and teaching tools for one year. Eligibility approved. Pay ₹999 only once for this term. Share your UPI reference and registered email with the administrator.':'Class '+track+' · 5 topics and 25 questions with answers'+(['10','12'].includes(track)?' plus 18 Booster papers with solutions.':'.')+' Scan with another phone or open your UPI app. Verify the payee and amount of '+label+'.';
+  $('payment-help').textContent=teacher?'Teacher · All classes and teaching tools for one year. Eligibility approved. Pay ₹999 only once for this term. Share your UPI reference and registered email with the administrator.':CCAdmission.boardName(board)+' · Class '+track+' · 5 topics and 25 questions with answers'+(['10','12'].includes(track)?' plus 18 Booster papers with solutions.':'.')+' Scan with another phone or open your UPI app. Verify the payee and amount of '+label+'.';
   $('upi-details').hidden=false;
 }
 $('login').addEventListener('input',hidePayment);
@@ -420,7 +426,7 @@ async function refreshClasses(){
   if(!Array.isArray(weeklyResult.data)||weeklyResult.error)mySchedule.append(' Weekly schedule unavailable. Refresh to retry.');
   for(const item of rows){
    const card=document.createElement('article'),heading=document.createElement('h4'),details=document.createElement('p');
-   heading.textContent='Class '+item.grade+' · '+item.topic;
+   heading.textContent=(item.board?CCAdmission.boardName(item.board)+' · ':'')+'Class '+item.grade+' · '+item.topic;
    const time=new Date(item.starts).toLocaleString('en-IN',{dateStyle:'full',timeStyle:'short',timeZone:'Asia/Kolkata'});
    const person=item.weekly?'Class '+item.grade+' batch':teacherPage?(item.student_label?'Student · '+item.student_label:'Individual session'):'Teacher expertise · '+item.teacher_label;
    const end=new Date(Date.parse(item.starts)+item.minutes*60000);
