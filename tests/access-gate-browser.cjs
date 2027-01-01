@@ -97,10 +97,10 @@ async function landing(){
     if([390,1440].includes(width))await p.screenshot({path:'qa-output/landing-'+width+'.png',fullPage:true});
   }
   await p.setViewportSize({width:390,height:844});
-  await p.selectOption('#entrance-board','cb');
+  assert.equal(await p.locator('#entrance-board').count(),0);
   await p.selectOption('#entrance-grade','12');
   for(const exam of ['neet','jee'])await p.locator('#'+exam+'-state').filter({hasText:'Seats available'}).waitFor();
-  for(const exam of ['neet','jee'])assert.equal(await p.getAttribute('#choose-'+exam,'href'),'./account.html?batch='+exam+'-cb&grade=12#entrance');
+  for(const exam of ['neet','jee'])assert.equal(await p.getAttribute('#choose-'+exam,'href'),'./account.html?batch='+exam+'&grade=12#entrance');
   await p.selectOption('#availability-grade','12');
   for(const [code,label] of [['ic','ICSE / ISC'],['cb','CBSE'],['wb','West Bengal']]){
    const card=p.locator('#boards [data-board="'+code+'"]');
@@ -196,7 +196,7 @@ async function landing(){
   assert.equal(await p.getAttribute('#upi-link','href'),null);
   await p.evaluate(()=>{window.qaStudent=true;window.qaEvent('SIGNED_IN',{user:{id:'qa',email:'qa@example.invalid'}})});
   await p.locator('#entrance-exam').waitFor();
-  await p.selectOption('#entrance-grade','12');await p.selectOption('#entrance-board','cb');
+  await p.selectOption('#entrance-grade','12');assert.equal(await p.locator('#entrance-board').count(),0);
   for(const exam of ['neet','jee']){
    await p.selectOption('#entrance-exam',exam);
    assert.equal(await p.getAttribute('#exam-pay','href'),null);
@@ -204,10 +204,10 @@ async function landing(){
    await p.click('#exam-action');await p.locator('#exam-qr').waitFor();
    const fee=new URL(await p.getAttribute('#exam-pay','href')).searchParams;
    assert.equal(fee.get('am'),'1499.00');
-   assert.equal(fee.get('tn'),'CompChemie '+exam.toUpperCase()+' CBSE Class 12 monthly');
+   assert.equal(fee.get('tn'),'CompChemie '+exam.toUpperCase()+' Class 12 monthly');
    assert.match(await p.innerText('#exam-subjects'),exam==='neet'?/Biology/:/Mathematics/);
   }
-  await p.selectOption('#entrance-board','ic');assert(!await p.isVisible('#exam-qr'));
+  await p.selectOption('#entrance-grade','11');assert(!await p.isVisible('#exam-qr'));
   console.log('PASS exam checkout, separate UPI notes and cleared QR after switching');
   await p.click('#show-plans');
   await p.locator('#payment-course').waitFor();
@@ -510,7 +510,7 @@ async function weekly(){
   return {data:{people,total:people.length,teachers:people.filter(x=>x.kind==='teacher').length,students:people.filter(x=>x.kind==='student').length}};
  }
  if(fn==='cc_batch_week'){
-  if(args.p_board.includes('-'))return {data:Array.from({length:30},(_,i)=>({
+  if(['neet','jee'].includes(args.p_board))return {data:Array.from({length:30},(_,i)=>({
    board:args.p_board,grade:String(11+Math.floor(i/15)),subject:['Physics','Chemistry',args.p_board.startsWith('neet')?'Biology':'Mathematics'][i%3],
    starts:new Date(Date.parse(args.p_monday+'T11:30:00Z')+(Math.floor(i%15/3)*24+i%3)*3600000).toISOString(),choices:[],minutes:60
   }))};
@@ -544,7 +544,7 @@ async function weekly(){
   window.lastFilter=args;
   if(window.denied)return {error:{code:'42501'}};
   const person={user_id:'test',email:'test@example.invalid',verified:true,approved:false,state:'pending',kind:'student'};
-  if(window.verified)person.exam={cohort:'jee-ic',grade:'12',held_until:'2030-01-01T05:00:00Z',updated_at:'v3'};
+  if(window.verified)person.exam={cohort:'jee',grade:'12',held_until:'2030-01-01T05:00:00Z',updated_at:'v3'};
   const people=!args.p_people||args.p_search==='missing'?[]:[person];
   return {data:{people,total:people.length,students:23,teachers:4,pending:1,review:2,expiring:3,mix:{Monthly:20,Annual:3}}};
  }
@@ -817,7 +817,7 @@ async function weekly(){
  await p.locator('#rows summary').filter({hasText:'JEE'}).click();
  await p.getByRole('button',{name:/Verify ₹1,499/}).click();await p.fill('#reference','EXAM12345');await p.click('#confirm-pay');
  await p.waitForFunction(()=>window.examConfirmed);
- assert.deepEqual(await p.evaluate(()=>window.examConfirmed),{p_user:'test',p_grade:'12',p_group:'jee-ic',p_expected:'v3',p_reference:'EXAM12345'});
+ assert.deepEqual(await p.evaluate(()=>window.examConfirmed),{p_user:'test',p_grade:'12',p_group:'jee',p_expected:'v3',p_reference:'EXAM12345'});
  await p.getByText('Payment recorded and membership updated.').waitFor();
  await p.click('nav a[href="#calendar"]');await p.click('#invites summary');
  const ops=p.locator('#admin-ops');
@@ -885,12 +885,16 @@ async function weekly(){
  await p.evaluate(()=>window.optout=true);await p.click('#recipients button');assert(!draft);assert.equal(await p.locator('#recipients button').count(),0);
  await p.evaluate(()=>window.optout=false);await p.click('#weekly-list button:first-of-type');await p.click('#recipients button');await p.waitForTimeout(250);assert.equal(draft.pathname,'/919000000001');assert.match(draft.searchParams.get('text'),/Class 10.*Weekly Mathematics class/);
  await p.click('nav a[href="#more"]');await p.click('[data-view=more] a[href="#batches"]');
- await p.selectOption('#plan-board','neet-cb');
+ for(const id of ['plan-board','batch-board','managed-school','managed-filter-board']){
+  const options=await p.locator('#'+id+' option').evaluateAll(opts=>opts.map(x=>x.value).filter(Boolean));
+  assert.deepEqual(options,['wb','cb','ic','neet','jee']);
+ }
+ await p.selectOption('#plan-board','neet');
  await p.waitForFunction(()=>document.querySelectorAll('#plan-list article').length===30);
  await p.selectOption('#plan-class','11');
  assert.equal(await p.locator('#plan-list article').count(),15);
  assert.equal(await p.locator('#plan-list article').filter({hasText:'Biology'}).count(),5);
- await p.selectOption('#plan-board','jee-wb');
+ await p.selectOption('#plan-board','jee');
  await p.locator('#plan-list article').filter({hasText:'Mathematics'}).first().waitFor();
  assert.equal(await p.locator('#plan-list article').filter({hasText:'Mathematics'}).count(),5);
  await p.selectOption('#plan-class','');

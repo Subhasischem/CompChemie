@@ -1,17 +1,13 @@
 'use strict';
 window.CCAdmission=(()=>{
  const boards={wb:'West Bengal',cb:'CBSE',ic:'ICSE / ISC'};
- const exam=code=>/^(neet|jee)-(wb|cb|ic)$/.test(code);
- const boardName=code=>exam(code)?code.split('-')[0].toUpperCase()+' · '+boards[code.slice(-2)]:Object.hasOwn(boards,code)?boards[code]:'';
- const examSubjects=group=>['Physics','Chemistry',group.startsWith('neet-')?'Biology':'Mathematics'];
+ const exam=code=>code==='neet'||code==='jee';
+ const boardName=code=>exam(code)?code.toUpperCase()+' · All boards':Object.hasOwn(boards,code)?boards[code]:'';
+ const examSubjects=group=>['Physics','Chemistry',group==='neet'?'Biology':'Mathematics'];
  function addExams(select){
-  for(const id of ['neet','jee']){
-   const group=document.createElement('optgroup');group.label=id.toUpperCase()+' · Classes 11–12';
-   for(const code of Object.keys(boards)){
-    const key=id+'-'+code;group.append(new Option(boardName(key),key));
-   }
-   select.append(group);
-  }
+  const group=document.createElement('optgroup');group.label='Entrance exams · Classes 11–12';
+  for(const id of ['neet','jee'])group.append(new Option(boardName(id),id));
+  select.append(group);
  }
  function limitGrades(select,code){
   for(const opt of select.options)opt.disabled=exam(code)&&!!opt.value&&Number(opt.value)<11;

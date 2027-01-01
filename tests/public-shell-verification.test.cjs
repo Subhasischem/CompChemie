@@ -68,3 +68,21 @@ test('operations on member and staff screens only uses approved public assets',(
  }
  assert.ok(!allowed.some(x=>x.endsWith('.sql')));
 });
+
+test('only exam and grade select a competitive batch, school boards stay separate',()=>{
+ const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
+ for(const page of ['membership.html','account.html']){
+  const html=read(page);
+  assert.ok(!html.includes('entrance-board'));
+  assert.ok(html.includes('id="entrance-grade"'));
+  assert.match(html,/all (school )?boards/i);
+ }
+ const api={};
+ require('node:vm').runInNewContext(read('admissions.js'),{window:api});
+ assert.deepEqual(Object.keys(api.CCAdmission.boards),['wb','cb','ic']);
+ for(const exam of ['neet','jee']){
+  assert.ok(api.CCAdmission.exam(exam));
+  assert.ok(read('membership.html').includes('batch='+exam+'&amp;grade=11'));
+  for(const board of ['wb','cb','ic'])assert.ok(!api.CCAdmission.exam(exam+'-'+board));
+ }
+});

@@ -356,7 +356,7 @@ body:not(.landing) pre{white-space:pre-wrap;overflow-wrap:anywhere}
 .landing .exam-plans a{padding:12px 18px;color:white;background:var(--pine);min-height:48px;text-align:center}
 .landing .exam-link,.landing .exam-list a{text-decoration:underline;text-underline-offset:4px}
 .landing .exam-link{color:var(--pine);font-weight:700}
-.landing .exam-choice{max-width:480px;margin:20px 0;grid-template-columns:1.5fr 1fr}
+.landing .exam-choice{max-width:220px;margin:20px 0;grid-template-columns:1fr}
 .landing .exam-choice label{font-weight:650;min-width:0}
 .landing .exam-choice select{width:100%;border:1px solid #95b9b1;background:white;color:var(--ink);border-radius:10px;padding:8px;min-height:46px;display:block;font:inherit}
 @media(max-width:620px){.landing .exam-plans{grid-template-columns:1fr}.landing .exam-plans a{width:100%}}

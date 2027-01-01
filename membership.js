@@ -128,13 +128,13 @@ function display(signedIn,approved){
 }
 // Board cards only change the public preview, never a student's paid plan.
 const boardSelect=$('availability-board'),boardCards=document.querySelectorAll('#boards [data-board]');
-const entranceBoard=$('entrance-board'),entranceGrade=$('entrance-grade');
+const entranceGrade=$('entrance-grade');
 let previewVersion=0,previewClient;
 function examLinksState(){
  if(!previewClient)return;
  const token=++previewVersion,grade=entranceGrade.value;
  for(const type of ['neet','jee']){
-  const cohort=type+'-'+entranceBoard.value,tag=$(type+'-state');
+  const cohort=type,tag=$(type+'-state');
   tag.textContent='Checking availability…';
   (async()=>{
    try{
@@ -151,18 +151,14 @@ function examLinksState(){
 function examLinks(){
  examLinksState();
  for(const type of ['neet','jee']){
-  const link=$('choose-'+type),cohort=type+'-'+entranceBoard.value,grade=entranceGrade.value;
+  const link=$('choose-'+type),cohort=type,grade=entranceGrade.value;
   link.href='./account.html?batch='+cohort+'&grade='+grade+'#entrance';
-  link.textContent='Check '+type.toUpperCase()+' seats →';
-  link.setAttribute('aria-label','Check '+type.toUpperCase()+' seats for '+entranceBoard.selectedOptions[0].text+', Class '+grade);
+  link.textContent='Check '+type.toUpperCase()+' Class '+grade+' seats →';
  }
 }
-entranceBoard.onchange=entranceGrade.onchange=examLinks;
+entranceGrade.onchange=examLinks;
 examLinks();
 function syncBoardCards(){
- entranceBoard.value=boardSelect.value;
- if(['11','12'].includes($('availability-grade').value))entranceGrade.value=$('availability-grade').value;
- examLinks();
  for(const card of boardCards){
   if(card.dataset.board===boardSelect.value)card.setAttribute('aria-current','true');
   else card.removeAttribute('aria-current');
@@ -428,9 +424,9 @@ if(['pending','expired','active','unassigned'].includes(data)){
   const e=(await c.rpc('cc_exam_info')).data;
   if(n!==rev)return;
   if(CCAdmission.exam(e?.cohort)&&Date.parse(e.expires_at)>Date.now()){
-   const link=$('choose-'+e.cohort.split('-')[0]);
-   entranceBoard.value=e.cohort.slice(-2);entranceGrade.value=e.grade;examLinks();
-   link.href='./account.html#my-lessons';link.textContent='Open my '+e.cohort.split('-')[0].toUpperCase()+' classes →';link.removeAttribute('aria-label');
+   const link=$('choose-'+e.cohort);
+   entranceGrade.value=e.grade;examLinks();
+   link.href='./account.html#my-lessons';link.textContent='Open my '+e.cohort.toUpperCase()+' classes →';link.removeAttribute('aria-label');
    if(data!=='active'){status.textContent=CCAdmission.boardName(e.cohort)+' · Class '+e.grade+' · Active';$('account-link').href=link.href}
   }
  }catch{if(n!==rev)return}
