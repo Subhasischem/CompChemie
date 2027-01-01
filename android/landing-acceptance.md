@@ -4,7 +4,7 @@ Open the website from a signed-out Chrome tab on Android. Confirm the page scrol
 
 At 320 and 390 CSS pixels wide, check that the opening section lists all 10 subjects including Mathematics without horizontal scrolling. Tap “Live online classes · Classes 6–12” and confirm it takes you to “Choose your plan”. Return to the top and verify that Register is the first and most prominent action beside Sign in.
 
-With Student selected, check that “Starting at ₹99/month” appears above Register and that the page describes one weekly class in the chosen subject. Switch to Teacher and check for ₹999/year after approval and the PDF CV requirement. Confirm that Register and Sign in open the teacher forms. Switch back to Student and check that the student price and both student links return.
+With Student selected, check that “Starting at ₹299/month” appears above Register and that the page describes two one-hour classes per week in the chosen subject. Switch to Teacher and check for ₹999/year after approval and the PDF CV requirement. Confirm that Register and Sign in open the teacher forms. Switch back to Student and check that the student price and both student links return.
 
 Choose Register and confirm that the keyboard submits registration. Use Sign in for existing users. A pending account must remain outside the workspace. An approved account should be able to return to the requested module. Use separate browser profiles for different accounts to preserve saved records.
 
@@ -26,7 +26,7 @@ On a signed-out Android phone open the gold banner. Check every board and class,
 
 ### Monthly membership on Android
 
-Check the ₹99 monthly price before registration. Verify that failed registration, ordinary login and recovery never show payment. After a successful test signup, check the inbox reminder and scan the code on another phone. Compare the UPI recipient and ₹99 amount with the same-device link, then cancel before paying. Confirm that the account still needs approval.
+Check the ₹299 monthly price before registration. Verify that failed registration, ordinary login and recovery never show payment. After a successful test signup, verify the email, sign in, reserve one subject and scan the code on another phone. Compare the UPI recipient and ₹299 amount with the same-device link, then cancel before paying. Confirm that the account still needs approval.
 
 Verify a Class 10 membership can switch between CBSE, West Bengal and ICSE on Android. Try Class 12 by direct link. Protected questions and solutions must stay hidden. Verify expiry, account switching and sign-out. Paper 1 questions remain public.
 
@@ -41,8 +41,8 @@ Verify the revision membership scope is visible before payment. Compare Class 7 
 ## Student membership sharing
 After approval open Share paid class details. Check the registered email, class and entered WhatsApp number. Cancel before opening WhatsApp. Confirm that weekly opt-in is unchanged and that pending students cannot share.
 
-## Annual membership
-Select a class and duration. Check the QR and UPI link show ₹99 monthly or ₹999 annually. Verify the amount before confirming the matching term. Check early renewal preserves remaining time.
+## Student renewals
+Check that the only single-subject option is ₹299 per month. Verify that the QR code, UPI link and admin confirmation agree. In staging, renew an existing annual membership for one month. Verify the new month starts at the existing expiry and previous receipts remain unchanged.
 
 ## Teacher annual plan
 Sign in through Teacher, attach a CV, complete the application and wait for administrator review. After eligibility approval verify ₹999 with the Teacher annual note. Check that no student class payment option appears in the teacher portal. Verify teacher eligibility and payment before approving. Check classes 6 and 12, both Booster levels and the teaching workspace. Membership management must stay hidden.
@@ -83,7 +83,7 @@ In separate test profiles, verify that both participants see Mathematics · Quad
 
 ### Studio plans and weekly classes
 
-On Android Chrome at 320 px and on the installed web app, open CompChemie Studio and choose each role. Check that students can pick any of the 10 subjects for ₹99/month or ₹999/year and that ₹999/month shows all 10 subjects with 10 online classes per week, one per subject. Verify the payment summary distinguishes both ₹999 options before opening a payment app. Stop before sending money.
+On Android Chrome at 320 px and on the installed web app, open CompChemie Studio and choose each role. Check that students can pick any of the 10 subjects for ₹299/month and that ₹999/month covers all 10 subjects with 20 online classes each week. Check that switching plans clears the previous QR code and updates the amount after reservation. Stop before sending money.
 
 Using synthetic accounts in staging, confirm that the teacher application keeps the selected subjects through the CV and consent steps. Book separate weekly Mathematics and Bengali sessions for one grade. Check that a Mathematics student sees only Mathematics, a bundle student sees both in IST, and a different grade sees neither. Cancel one session, refresh, and check that its Meet link disappears. Verify sign-out clears the timetable.
 
@@ -97,7 +97,7 @@ Book weekly and private sessions on different days across a month boundary in In
 
 ### Shared Studio interface
 
-Compare the student and teacher forms at 320, 390 and 768 CSS pixels with the keyboard open. Check that the password control, submit button and link between registration and sign-in remain reachable. Try larger text, dark mode and keyboard focus. Verify the three plan durations and prices against checkout. Use synthetic accounts only.
+Compare the student and teacher forms at 320, 390 and 768 CSS pixels with the keyboard open. Check that the password control, submit button and link between registration and sign-in remain reachable. Try larger text, dark mode and keyboard focus. Verify both monthly school prices and the annual teacher price against checkout. Use synthetic accounts only.
 
 Check that the administrator link opens the account sign-in form and returns a verified administrator to Admin Studio. Verify an ordinary account receives no admin controls and can return to its own account. Check print preview for a worksheet and an exam. On an upgrade, close existing tabs and confirm the new layout appears with saved progress intact.
 
