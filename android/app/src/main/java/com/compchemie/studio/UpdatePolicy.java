@@ -1,23 +1,34 @@
 package com.compchemie.studio;
 
+import java.math.BigInteger;
 import java.util.Set;
+import java.util.regex.Pattern;
 
-/** Pure JVM policy shared by the native update checker and its tests. */
+/** Stable three-component semantic versions; Android versionCode is independent. */
 final class UpdatePolicy {
  static final String RELEASES_URL = "https://github.com/Subhasischem/CompChemie/releases";
  static final String API_URL = "https://api.github.com/repos/Subhasischem/CompChemie/releases/latest";
- static int code(String tag) {
-  if(tag==null || !tag.matches("android-v[0-9]{1,2}\\.[0-9]\\.[0-9]")) return -1;
-  String[] p=tag.substring(9).split("\\.");
-  return Integer.parseInt(p[0])*100+Integer.parseInt(p[1])*10+Integer.parseInt(p[2]);
+ private static final String PREFIX = "android-v";
+ private static final Pattern STABLE = Pattern.compile("(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)");
+ static int compare(String left, String right) {
+  if (!valid(left) || !valid(right)) throw new IllegalArgumentException("Invalid stable version");
+  String[] a=left.split("\\."), b=right.split("\\.");
+  for(int i=0;i<3;i++){
+   int c=new BigInteger(a[i]).compareTo(new BigInteger(b[i]));
+   if(c!=0)return c;
+  }
+  return 0;
  }
- static boolean newer(String tag, int current, boolean draft, boolean prerelease, Set<String> assets) {
-  int v=code(tag);
-  if(v<0 || draft || prerelease || assets==null ||
-     !assets.contains("CompChemie-Studio-"+tag.substring(9)+"-release.apk") ||
+ private static boolean valid(String version) {
+  return version != null && version.length() <= 128 && STABLE.matcher(version).matches();
+ }
+ static boolean newer(String tag, String current, boolean draft, boolean prerelease, Set<String> assets) {
+  if(tag==null || !tag.startsWith(PREFIX) || !valid(tag.substring(PREFIX.length())) ||
+     draft || prerelease || assets==null ||
+     !assets.contains("CompChemie-Studio-"+tag.substring(PREFIX.length())+"-release.apk") ||
      !assets.contains("SHA256SUMS.txt") || !assets.contains("signature.txt"))
    throw new IllegalArgumentException("Unexpected release");
-  return v>current;
+  return compare(tag.substring(PREFIX.length()),current)>0;
  }
  private UpdatePolicy() {}
 }
