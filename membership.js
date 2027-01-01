@@ -91,7 +91,7 @@ function positionShortcut(){
   }
   shortcut.classList.toggle('obstructed',overlaps.size>0);
  },{rootMargin:(4-top)+'px 0px 0px '+(4-left)+'px'});
- const controls='#guest-actions,#member-links,#expired-renew,#member-retry,figcaption,#study,#notice-board,.booster-link,#preview,#membership a,#membership details,#support,footer';
+ const controls='#guest-actions,#boards,.admission-controls,#member-links,#expired-renew,#member-retry,figcaption,#study,#notice-board,.booster-link,#preview,#membership a,#membership details,#support,footer';
  document.querySelectorAll(controls).forEach(el=>clearance.observe(el));
 }
 $('close-support').hidden=false;
@@ -108,7 +108,7 @@ function chooseRole(teaching){
  $('role-student').setAttribute('aria-pressed',String(!teaching));
  $('role-teacher').setAttribute('aria-pressed',String(teaching));
  $('role-price').textContent=teaching?'₹999/year after approval':'Starting at ₹99/month';
- $('role-detail').textContent=teaching?'Apply with a PDF CV to teach assigned students.':'Two one-hour classes a week in your chosen subject.';
+ $('role-detail').textContent=teaching?'Apply with a PDF CV to teach assigned students.':'Two 1-hour classes per subject each week.';
  $('role-login').setAttribute('aria-label',label+' sign in');
  $('role-login').href=teaching?'./account.html?role=teacher':'./account.html';
  $('role-signup').setAttribute('aria-label','Register for a '+label.toLowerCase()+' account');
@@ -126,6 +126,20 @@ function display(signedIn,approved){
   $('join').hidden=signedIn;
   $('account-link').textContent=signedIn?'My account':'Sign in ↗';
 }
+// Board cards only change the public preview, never a student's paid plan.
+const boardSelect=$('availability-board'),boardCards=document.querySelectorAll('#boards [data-board]');
+function syncBoardCards(){
+ for(const card of boardCards){
+  if(card.dataset.board===boardSelect.value)card.setAttribute('aria-current','true');
+  else card.removeAttribute('aria-current');
+ }
+}
+boardSelect.addEventListener('change',syncBoardCards);
+for(const card of boardCards)card.addEventListener('click',event=>{
+ if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+ boardSelect.value=card.dataset.board;
+ boardSelect.dispatchEvent(new Event('change',{bubbles:true}));
+});
 if(!window.supabase){status.textContent='Account service unavailable. Retry online.';return}const c=window.supabase.createClient('https://xocwzadyaiqqoavdfwtr.supabase.co','sb_publishable_PHdWh-OsGkPZtietctKbBA_SGaXJmbi');if(window.CCAdmission)CCAdmission.landing(c,$);
 const pages=new Set(['index.html','worksheet.html','pyq.html','organic.html','ncert.html','physical.html','exam.html','lab.html','offline.html','ai.html','classroom.html','pwa.html','shared-worksheets.html','share.html']);let rev=0;const next=new URLSearchParams(location.search).get('next');if(pages.has(next)){$('enter').href='./'+next;if(next==='share.html'){try{const h=sessionStorage.getItem('cc-member-share-hash');if(/^#[0-9a-f-]{36}$/i.test(h||''))$('enter').hash=h}catch{}}}
 // Study records stay in memory only for the current verified session.

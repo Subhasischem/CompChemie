@@ -83,9 +83,32 @@ async function landing(){
   for(const width of [320,390,768,1024,1440]){
     await p.setViewportSize({width,height:width>800?960:844});
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow '+width);
+    const cards=p.locator('#boards a[data-board]');
+    assert.deepEqual(await cards.allInnerTexts(),['West Bengal','CBSE','ICSE / ISC']);
+    const boxes=await cards.evaluateAll(links=>links.map(link=>{
+     const {x,y,width,height}=link.getBoundingClientRect();return {x,y,width,height,overflow:link.scrollWidth-link.clientWidth};
+    }));
+    assert(boxes.every(b=>b.width>=44&&b.height>=44&&b.x>=0&&b.x+b.width<=width+1&&b.overflow<2&&b.y===boxes[0].y),'board cards at '+width);
+    if(width<=768)assert(boxes[0].y+boxes[0].height<=(await p.locator('.model').boundingBox()).y);
+    if(width===390)assert(boxes[0].y+boxes[0].height<775,'all boards fit above support on mobile');
+    console.log('Board layout',width,boxes[0].y,boxes[0].height);
     if([390,1440].includes(width))await p.screenshot({path:'qa-output/landing-'+width+'.png',fullPage:true});
   }
+  await p.setViewportSize({width:390,height:844});
+  await p.selectOption('#availability-grade','12');
+  for(const [code,label] of [['ic','ICSE / ISC'],['cb','CBSE'],['wb','West Bengal']]){
+   const card=p.locator('#boards [data-board="'+code+'"]');
+   if(code==='cb'){await card.focus();await p.keyboard.press('Enter')}else await card.click();
+   await p.getByText(label+' · Class 12 · 10 of 10 available').waitFor();
+   assert.equal(await p.inputValue('#availability-board'),code);
+   assert.equal(await p.inputValue('#availability-grade'),'12');
+   assert.equal(await p.locator('#boards [aria-current=true]').getAttribute('data-board'),code);
+   assert.equal(await p.evaluate(()=>document.activeElement.id),'availability-title');
+   assert(await p.locator('#availability-grade').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
+  }
   await p.selectOption('#availability-board','ic');
+  assert.equal(await p.locator('#boards [aria-current=true]').getAttribute('data-board'),'ic');
+  console.log('PASS mobile board cards, keyboard activation, grade retention and dropdown sync');
   await p.selectOption('#availability-grade','10');
   await p.getByText(/ICSE \/ ISC · Class 10 · 10 of 10 available/).waitFor();
   assert.equal(await p.locator('#availability-items li').count(),10);

@@ -9,9 +9,9 @@
 <meta name="description" content="Choose weekly live online classes for Classes 6–12 in one or all 10 subjects, including Mathematics. Student plans start at ₹99/month for one subject. Try a free chemistry question.">
 <meta name="theme-color" content="#08272b">
 <link rel="icon" href="./icon-192.png">
-<link rel="stylesheet" href="./membership.css?v=twice1">
+<link rel="stylesheet" href="./membership.css?v=cards1">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<link rel="stylesheet" href="./admissions.css?v=1"><script defer src="./admissions.js?v=boards1"></script><script defer src="./membership.js?v=boards1"></script>
+<link rel="stylesheet" href="./admissions.css?v=1"><script defer src="./admissions.js?v=boards1"></script><script defer src="./membership.js?v=cards1"></script>
 <link rel="stylesheet" href="./studio-support.css?v=1">
 </head>
 <body class="landing">
@@ -43,7 +43,7 @@ Live online classes · Classes 6–12 <span aria-hidden="true">→</span></a>
 <div id="role-actions">
 <p id="role-description" aria-live="polite" aria-atomic="true">
 <strong id="role-price">Starting at ₹99/month</strong>
-<span id="role-detail">Two one-hour classes a week in your chosen subject.</span></p>
+<span id="role-detail">Two 1-hour classes per subject each week.</span></p>
 <div class="actions"><a id="role-signup" class="primary" href="./account.html?mode=register" aria-label="Register for a student account">Register</a>
 <a id="role-login" class="secondary-link" href="./account.html" aria-label="Student sign in">Sign in</a></div>
 </div></div>
@@ -83,6 +83,21 @@ Live online classes · Classes 6–12 <span aria-hidden="true">→</span></a>
 </div>
 <button id="member-retry" type="button" hidden>Check access again</button>
 </div>
+<section id="boards" aria-labelledby="boards-title">
+<div><h2 id="boards-title">Find classes by board</h2>
+<p>Choose a board to see availability.</p></div>
+<div class="board-cards">
+<a href="#availability-title" data-board="wb">
+<svg viewBox="0 0 32 32" aria-hidden="true"><path d="m3 11 13-8 13 8H3Zm2 14h22M3 29h26M7 14v8m6-8v8m6-8v8m6-8v8"/><circle cx="16" cy="8" r="1"/></svg>
+<span>West Bengal</span></a>
+<a href="#availability-title" data-board="cb">
+<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 9Q10 5 3 6v19q7-1 13 3 6-4 13-3V6q-7-1-13 3v19M7 12l5 1m-5 4 5 1m8-5 5-1m-5 6 5-1"/></svg>
+<span>CBSE</span></a>
+<a href="#availability-title" data-board="ic">
+<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 12 16 5l14 7-14 7L2 12Zm6 3v8q8 6 16 0v-8m5-2v9"/><circle cx="29" cy="24" r="1.5"/></svg>
+<span>ICSE / ISC</span></a>
+</div>
+</section>
 <figure class="model" aria-label="Explore molecular structures">
 <svg id="molecule" viewBox="0 0 520 370" role="img" aria-label="Ball-and-stick model of ethanol">
 <defs>
@@ -100,9 +115,9 @@ Live online classes · Classes 6–12 <span aria-hidden="true">→</span></a>
 <figcaption><button id="earlier" aria-label="Previous molecule">←</button>
 <span aria-live="polite"><strong id="formula">C₂H₅OH</strong> <span id="compound">Ethanol</span></span>
 <button id="later" aria-label="Next molecule">→</button></figcaption>
+<p class="exam-list">Entrance exams <strong>NEET · JEE · WBJEE</strong></p>
 </figure>
 </div>
-<div class="bound boards"><span>School boards</span> West Bengal · CBSE · ICSE / ISC <i></i> <span>Entrance exams</span> NEET · JEE · WBJEE</div>
 </section>
 <section class="bound" id="study" hidden aria-labelledby="study-heading">
 <div class="study-panel">
@@ -144,7 +159,7 @@ Live online classes · Classes 6–12 <span aria-hidden="true">→</span></a>
 <article><h4>All 10 subjects</h4><p><strong>₹999</strong> per month</p><p>20 live classes per week, two one-hour classes per subject.</p></article>
 </div>
 <section class="admission-box" aria-labelledby="availability-title">
-<h3 id="availability-title">Check live class availability</h3>
+<h3 id="availability-title" tabindex="-1">Check live class availability</h3>
 <p>Next seven days · India time. Each board has separate batches of up to 30 students per class and subject. Each subject needs two scheduled classes with a teacher and a room. The bundle opens when all 10 subjects have places.</p>
 <div class="admission-controls"><label>Board<select id="availability-board"><option value="wb">West Bengal</option><option value="cb">CBSE</option><option value="ic">ICSE / ISC</option></select></label><label>Class<select id="availability-grade"><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label>
 <button id="availability-check" type="button">Refresh availability</button></div>
