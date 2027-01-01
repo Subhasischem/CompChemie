@@ -90,6 +90,7 @@ async function landing(){
     }));
     assert(boxes.every(b=>b.width>=44&&b.height>=44&&b.x>=0&&b.x+b.width<=width+1&&b.overflow<2&&b.y===boxes[0].y),'board cards at '+width);
     if(width<=768)assert(boxes[0].y+boxes[0].height<=(await p.locator('.model').boundingBox()).y);
+    if(width===390)assert(boxes[0].y+boxes[0].height<775,'all boards fit above support on mobile');
     console.log('Board layout',width,boxes[0].y,boxes[0].height);
     if([390,1440].includes(width))await p.screenshot({path:'qa-output/landing-'+width+'.png',fullPage:true});
   }

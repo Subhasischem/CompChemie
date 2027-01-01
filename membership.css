@@ -321,7 +321,7 @@ body:not(.landing) pre{white-space:pre-wrap;overflow-wrap:anywhere}
 #availability-title{scroll-margin-top:32px}
 .landing .has-dashboard #boards{margin-top:28px}
 @media(min-width:851px){
- .landing .hero-grid{row-gap:36px;padding-bottom:36px}
+ .landing .hero-grid{row-gap:24px;padding-block:clamp(32px,3vw,48px) 30px}
  .landing .model{grid-area:1/2}
  #boards{grid-template-columns:1fr 2.65fr}
 }
@@ -337,5 +337,10 @@ body:not(.landing) pre{white-space:pre-wrap;overflow-wrap:anywhere}
  .board-cards a{flex-direction:column;justify-content:center;text-align:center;padding:14px 3px 12px;font-size:clamp(13px,3.55vw,16px);border-radius:13px}
  .board-cards a:after{position:absolute;top:11px;right:10px;width:6px;height:6px}
  .board-cards a[aria-current=true]:after{width:5px;height:10px;top:9px}
- #boards p{font-size:13px}
+ .landing .hero .intro .lead{line-height:1.4;margin:10px auto 12px}
+ .landing .hero #role-description{line-height:1.4;margin:8px 0}
+ #boards{margin-top:5px;padding-top:12px;gap:10px}
+ #boards h2{font-size:23px}
+ #boards p{display:none}
+ .board-cards a{padding-block:11px 10px;gap:6px}
 }
