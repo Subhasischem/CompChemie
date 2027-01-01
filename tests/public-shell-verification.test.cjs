@@ -39,3 +39,12 @@ test('each board can be selected for availability, checkout, scheduling and admi
   }
  }
 });
+
+test('board cards point to the live availability checker and match every option',()=>{
+ const html=fs.readFileSync(path.join(__dirname,'..','membership.html'),'utf8');
+ const cards=[...html.matchAll(/href="#availability-title" data-board="(\w+)"/g)].map(x=>x[1]);
+ const selector=html.split('id="availability-board"')[1].split('</select>')[0];
+ assert.deepEqual(cards,[...selector.matchAll(/value="(\w+)"/g)].map(x=>x[1]));
+ assert.equal(cards.length,3);
+ assert(html.includes('id="availability-title" tabindex="-1"'));
+});
