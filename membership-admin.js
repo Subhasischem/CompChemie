@@ -13,6 +13,7 @@ function populate(select,grade){
  select.disabled=select.options.length<2;
 }
 const batchBoard=$('batch-board'),batchDate=$('batch-date'),batchGrade=$('grade'),batchGrid=$('slot-grid'),saveWeekly=$('save-weekly');
+CCAdmission.addExams(batchBoard);
 const weekdaySlots=[['Mathematics','Biology','English','History'],['Physics','Geography','Bengali','Computer'],['Chemistry','Mathematics','Hindi','English'],['Biology','Physics','History','Bengali'],['Geography','Chemistry','Computer','Hindi']];
 let upcoming=null,savingBatch=false;
 // Date inputs represent calendar days in India. Use UTC for calendar arithmetic
@@ -53,7 +54,8 @@ function drawBatches(){
  const offered=new Set(catalog.filter(row=>row.grade===grade).map(row=>row.subject));
  $('batch-week').textContent=CCAdmission.boardName(batchBoard.value)+' · Class '+grade+' · Week of '+formatDay(first,{day:'numeric',month:'short',year:'numeric'})+' · IST';
  $('batch-slots').hidden=false;
- for(const row of weekdaySlots){
+ const days=CCAdmission.exam(batchBoard.value)?Array(5).fill(CCAdmission.examSubjects(batchBoard.value)):weekdaySlots;
+ for(const row of days){
   const iso=monday.toISOString().slice(0,10);
   const date=formatDay(iso,{weekday:'long',day:'numeric',month:'short'});
   batchGrid.append(el('strong',date));
@@ -78,7 +80,7 @@ function drawBatches(){
   monday.setUTCDate(monday.getUTCDate()+1);
  }
 }
-batchBoard.onchange=()=>{$('meet').value='';batchGrade.onchange()};
+batchBoard.onchange=()=>{CCAdmission.limitGrades(batchGrade,batchBoard.value);$('meet').value='';batchGrade.onchange()};
 batchGrade.onchange=()=>{invalidate();resetQuick('Choose a class time');listWeekly()};
 batchDate.onchange=()=>{invalidate();drawBatches()};
 $('meeting').oninput=invalidate;
@@ -671,7 +673,7 @@ async function loadReport(){
   if(view==='analytics'){renderTrends(data.trends);return}
   target.textContent=money(summary.gross)+' · '+summary.payments+' confirmations';
   for(const r of data.receipts){
-   const plan={teacher:'Teacher · annual',month:'One subject · monthly',year:'One subject · annual',all:'All subjects · monthly'}[r.plan];
+   const plan={neet:'NEET · monthly',jee:'JEE · monthly',teacher:'Teacher · annual',month:'One subject · monthly',year:'One subject · annual',all:'All subjects · monthly'}[r.plan];
    const row=el('article','','member-row');
    row.append(el('strong',money(r.amount)+' · '+(r.member_email||'Deleted account')),
     el('p',[plan,CCAdmission.boardName(r.board),r.track==='teacher'?'':'Class '+r.track,r.subject,r.renewal?'Renewal':''].filter(Boolean).join(' · ')),
@@ -719,12 +721,12 @@ $('verify').oncancel=e=>{e.preventDefault();if(!busy)resetPayment()};
 $('confirm-form').onsubmit=async e=>{
  e.preventDefault();
  if(!request||busy||request.n!==rev||request.ticket!==peopleTicket)return;
- const {n,args}=request;
+ const {n,args,exam}=request;
  const ref=$('reference').value.trim();
  if(!/^[a-zA-Z0-9-]{6,64}$/.test(ref)){$('payment-error').textContent='Check the UPI reference format.';return}
  busy=true;$('confirm-pay').disabled=$('dismiss').disabled=true;
  try{
-  const {error}=await c.rpc('cc_studio_confirm',{...args,p_reference:ref});
+  const {error}=await c.rpc(exam?'cc_exam_confirm':'cc_studio_confirm',{...args,p_reference:ref});
   if(n!==rev)return;
   if(error)throw error;
   resetPayment();await load(true);
@@ -927,6 +929,34 @@ bundle.onclick=()=>set('all');
 if((u.kind==='teacher'))actions.append(grade,annual,revoke);
 else actions.append(school,grade,el('p','Choose a subject for single-subject access. Leave it blank for all 10 subjects.'),subject,pay,annual,bundle,keep,revoke);
 
+ if(u.kind==='student'&&CCAdmission.exam(u.exam?.cohort)){
+  const e=u.exam,name=CCAdmission.boardName(e.cohort)+' · Class '+e.grade;
+  const panel=el('details',''),active=Date.parse(e.expires_at)>Date.now();
+  const state=e.waiting?'Waiting list':e.held_until?(Date.parse(e.held_until)>Date.now()?'Reserved':'Hold expired'):active?'Active':'Expired';
+  panel.append(el('summary',name+' · '+state),el('p','₹1,499 per month · '+CCAdmission.examSubjects(e.cohort).join(', ')));
+  if(e.expires_at)panel.append(el('p','Exam expiry · '+timeLabel(e.expires_at)));
+  if(e.held_until&&u.verified){
+   const payExam=el('button','Verify ₹1,499 · '+(active?'Renew':'Activate'));
+   payExam.onclick=()=>{
+    if(busy||n!==rev||ticket!==peopleTicket)return;
+    resetPayment();request={n,ticket,exam:true,args:{p_user:u.user_id,p_group:e.cohort,p_grade:e.grade,p_expected:e.updated_at}};
+    $('confirm-info').textContent=u.email+' · '+name+' · I verified ₹1,499 for one month.';
+    $('confirm-pay').disabled=false;$('verify').showModal();$('reference').focus();
+   };
+   panel.append(payExam);
+  }
+  const cancel=el('button',active?'Revoke exam access':'Remove exam request','danger');
+  cancel.onclick=async()=>{
+   if(busy||n!==rev||ticket!==peopleTicket||!confirm(cancel.textContent+' for '+u.email+' · '+name+'?'))return;
+   busy=true;
+   try{
+    const {error}=await c.rpc('cc_exam_revoke',{p_user:u.user_id,p_expected:e.updated_at});
+    if(error)throw error;
+    if(n===rev)await load(true);
+   }catch{if(n===rev)panel.append(el('p','Refresh before retrying.'))}finally{busy=false}
+  };
+  panel.append(cancel);d.append(panel);
+ }
  manage.append(actions);d.append(manage);rows.append(d);
  }
 }

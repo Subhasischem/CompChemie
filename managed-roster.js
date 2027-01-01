@@ -6,6 +6,17 @@ window.createManagedRoster=function({c,$,el,subjects}){
  const status=ui('status'),error=ui('error'),all=ui('all');
  const count=(n,role)=>n+' '+role+(n===1?'':'s');
  let epoch=0,offset=0,current=null,saving=false;
+ CCAdmission.addExams(ui('school'));CCAdmission.addExams(ui('filter-board'));
+ function program(){
+  const code=ui('school').value;
+  CCAdmission.limitGrades(ui('grade'),code);
+  ui('subjects').disabled=CCAdmission.exam(code);
+  if(CCAdmission.exam(code)){
+   for(const box of checks('subjects'))box.checked=CCAdmission.examSubjects(code).includes(box.value);
+   syncAll();
+  }
+ }
+ ui('school').onchange=program;
  const checks=id=>Array.from(ui(id).querySelectorAll('input[data-choice]'));
  const selected=id=>checks(id).filter(x=>x.checked).map(x=>x.value);
  function choice(container,value,text){
@@ -53,7 +64,7 @@ window.createManagedRoster=function({c,$,el,subjects}){
   ui('grades').hidden=!teacher;
   for(const box of checks('grades'))box.checked=!!row?.grades.includes(Number(box.value));
   for(const box of checks('subjects'))box.checked=!!row?.subjects.includes(box.value);
-  syncAll();dialog.showModal();dialog.scrollTop=0;ui('name').focus();
+  syncAll();program();dialog.showModal();dialog.scrollTop=0;ui('name').focus();
  }
  for(const role of ['student','teacher'])$('add-'+role).onclick=()=>edit(role);
  ui('close').onclick=dismiss;

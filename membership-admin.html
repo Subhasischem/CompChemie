@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self'; connect-src https://xocwzadyaiqqoavdfwtr.supabase.co; base-uri 'none'; form-action 'none'"><title>Admin Studio · CompChemie</title><link rel="stylesheet" href="./admin-studio.css?v=batch30"><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="./batch-planner.js?v=boards1"></script><script defer src="./managed-roster.js?v=boards1"></script><link rel="stylesheet" href="./admissions.css?v=1"><script defer src="./admissions.js?v=boards1"></script><script defer src="./membership-admin.js?v=boards1"></script></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self'; connect-src https://xocwzadyaiqqoavdfwtr.supabase.co; base-uri 'none'; form-action 'none'"><title>Admin Studio · CompChemie</title><link rel="stylesheet" href="./admin-studio.css?v=batch30"><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="./batch-planner.js?v=entrance1"></script><script defer src="./managed-roster.js?v=entrance1"></script><link rel="stylesheet" href="./admissions.css?v=entrance1"><script defer src="./admissions.js?v=entrance1"></script><script defer src="./membership-admin.js?v=entrance1"></script></head>
 <body>
 <header><a href="./membership.html"><svg class="studio-atom" width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
 <ellipse cx="20" cy="20" rx="19" ry="7.4" transform="rotate(-35 20 20)"/>
@@ -84,7 +84,7 @@
 <h2 id="managed-title"></h2>
 <p>Admin-managed · ₹0 · No sign-in</p>
 <label>Name or nickname<input id="managed-name" required maxlength="80"></label>
-<label>Board<select id="managed-school"><option value="">Choose board</option><option value="wb">West Bengal</option><option value="cb">CBSE</option><option value="ic">ICSE / ISC</option></select></label><fieldset id="managed-boards"><legend>Boards taught</legend></fieldset><label id="managed-grade-label">Class<select id="managed-grade"></select></label>
+<label>Board or exam<select id="managed-school"><option value="">Choose board</option><option value="wb">West Bengal</option><option value="cb">CBSE</option><option value="ic">ICSE / ISC</option></select></label><fieldset id="managed-boards"><legend>Boards taught</legend></fieldset><label id="managed-grade-label">Class<select id="managed-grade"></select></label>
 <fieldset id="managed-grades"><legend>Classes taught</legend></fieldset>
 <fieldset id="managed-subjects"><legend>Weekly subjects</legend>
 <label><input id="managed-all" type="checkbox"> All 10 subjects</label>
@@ -103,7 +103,7 @@
 <label>Class<select id="filter-grade"><option value="">All classes</option><option value="6">Class 6</option><option value="7">Class 7</option><option value="8">Class 8</option><option value="9">Class 9</option><option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option></select></label>
 <button>Search</button><button type="reset" class="secondary">Reset</button></form>
 <p id="verified-note" role="status" hidden></p>
-<p id="result-count" role="status"></p>
+<p>Exam reservations, waiting lists and monthly confirmations appear under each student. Exam access is independent of school plans.</p><p id="result-count" role="status"></p>
 <div id="rows"></div><div class="pager"><button id="prev" class="secondary">Previous</button><button id="next" class="secondary">Next</button></div>
 </section>
 <section data-view="calendar" hidden>
@@ -113,9 +113,9 @@
 <div id="dates"></div><p>Days with dots have sessions. All times are in India (IST).</p><button class="secondary" id="today-button">Today</button></section>
 <section class="card"><h2 id="agenda-title"></h2><div id="agenda" aria-live="polite"></div></section>
 </div><details id="invites"><summary>Weekly subject classes · Schedule and invite</summary>
-<p>Classes 6–12 meet in separate batches at the same times. Arrange a teacher for each batch and use a separate Google Meet room for each grade and subject. Book both one-hour sessions for each subject on different days. Each booking covers one date only.</p>
+<p>Classes 6–12 meet in separate batches at the same times. Arrange a teacher for each batch and use a separate Google Meet room for each grade and subject. Schedule two sessions per school subject or all 15 NEET or JEE sessions in the next seven days to open payment. Each booking covers one date only.</p>
 <form id="meeting" autocomplete="off">
-<label>Board<select id="batch-board"><option value="wb">West Bengal</option><option value="cb">CBSE</option><option value="ic">ICSE / ISC</option></select></label><label for="grade">Class batch</label><select id="grade" required><option value="">Choose class</option><option value="6">Class 6</option><option value="7">Class 7</option><option value="8">Class 8</option><option value="9">Class 9</option><option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option></select>
+<label>Board or exam<select id="batch-board"><option value="wb">West Bengal</option><option value="cb">CBSE</option><option value="ic">ICSE / ISC</option></select></label><label for="grade">Class batch</label><select id="grade" required><option value="">Choose class</option><option value="6">Class 6</option><option value="7">Class 7</option><option value="8">Class 8</option><option value="9">Class 9</option><option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option></select>
 <label for="batch-date">Week containing this date (IST)</label><input id="batch-date" type="date" required>
 <fieldset id="batch-slots" hidden><legend id="batch-week"></legend><div id="slot-grid"></div></fieldset>
 <p id="batch-preview" role="status"></p>
@@ -183,7 +183,7 @@
 </section>
 <section data-view="batches" id="planner" hidden>
 <div class="card">
-<div class="plan-bar plan-dates"><label>Board<select id="plan-board"><option value="wb">West Bengal</option><option value="cb">CBSE</option><option value="ic">ICSE / ISC</option></select></label><label>Week containing (IST)<input id="plan-week" type="date"></label>
+<div class="plan-bar plan-dates"><label>Board or exam<select id="plan-board"><option value="wb">West Bengal</option><option value="cb">CBSE</option><option value="ic">ICSE / ISC</option></select></label><label>Week containing (IST)<input id="plan-week" type="date"></label>
 <button id="plan-back" class="secondary">← Previous</button><button id="plan-next" class="secondary">Next →</button>
 </div>
 <div id="plan-summary"></div>
@@ -191,7 +191,7 @@
 <div id="plan-tools" hidden>
 <div class="plan-bar"><button id="plan-fill" class="secondary">Suggest teachers</button><button id="plan-review">Review drafts</button>
 <a href="#invites">Manage invitations →</a></div>
-<p>Each subject meets twice a week for 60 minutes per class. Suggestions use available teachers and previous rooms. Drafts last until you leave this planner. Only publishing adds classes.</p>
+<p>School subjects meet twice a week. NEET and JEE each meet Monday to Friday, 5–8 PM IST, with three one-hour sessions daily. Select an exam and board above to schedule Classes 11 and 12. Suggestions use available teachers and previous rooms. Drafts last until you leave this planner. Only publishing adds classes.</p>
 <details><summary>Teacher attendance</summary><div id="plan-roll"></div></details>
 <div class="plan-bar"><label>Class<select id="plan-class"><option value="">All classes</option></select></label>
 <label>Show<select id="plan-state"><option value="">All slots</option><option value="vacant">Vacant / needs cover</option><option value="draft">Drafts</option><option value="cover">Substitutes</option><option value="due">Attendance due</option><option value="completed">Completed</option></select></label></div>

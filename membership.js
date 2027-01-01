@@ -91,7 +91,7 @@ function positionShortcut(){
   }
   shortcut.classList.toggle('obstructed',overlaps.size>0);
  },{rootMargin:(4-top)+'px 0px 0px '+(4-left)+'px'});
- const controls='#guest-actions,#boards,.admission-controls,#member-links,#expired-renew,#member-retry,figcaption,#study,#notice-board,.booster-link,#preview,#membership a,#membership details,#support,footer';
+ const controls='#guest-actions,#boards,#entrance,.exam-list,.admission-controls,#member-links,#expired-renew,#member-retry,figcaption,#study,#notice-board,.booster-link,#preview,#membership a,#membership details,#support,footer';
  document.querySelectorAll(controls).forEach(el=>clearance.observe(el));
 }
 $('close-support').hidden=false;
@@ -128,7 +128,21 @@ function display(signedIn,approved){
 }
 // Board cards only change the public preview, never a student's paid plan.
 const boardSelect=$('availability-board'),boardCards=document.querySelectorAll('#boards [data-board]');
+const entranceBoard=$('entrance-board'),entranceGrade=$('entrance-grade');
+function examLinks(){
+ for(const type of ['neet','jee']){
+  const link=$('choose-'+type),cohort=type+'-'+entranceBoard.value,grade=entranceGrade.value;
+  link.href='./account.html?batch='+cohort+'&grade='+grade+'#entrance';
+  link.textContent='Check '+type.toUpperCase()+' seats →';
+  link.setAttribute('aria-label','Check '+type.toUpperCase()+' seats for '+entranceBoard.selectedOptions[0].text+', Class '+grade);
+ }
+}
+entranceBoard.onchange=entranceGrade.onchange=examLinks;
+examLinks();
 function syncBoardCards(){
+ entranceBoard.value=boardSelect.value;
+ if(['11','12'].includes($('availability-grade').value))entranceGrade.value=$('availability-grade').value;
+ examLinks();
  for(const card of boardCards){
   if(card.dataset.board===boardSelect.value)card.setAttribute('aria-current','true');
   else card.removeAttribute('aria-current');
@@ -386,6 +400,18 @@ const clear=()=>{resetDashboard();resetNotices();closeStudy();$('share-membershi
   status.textContent='Membership expired on '+stamp(term.data.expires_at)+'. Renew to resume access.';
   $('expired-renew').href=accountFor(term.data.track)+'#renew';$('expired-renew').hidden=false;
  }
+}
+if(['pending','expired','active','unassigned'].includes(data)){
+ try{
+  const e=(await c.rpc('cc_exam_info')).data;
+  if(n!==rev)return;
+  if(CCAdmission.exam(e?.cohort)&&Date.parse(e.expires_at)>Date.now()){
+   const link=$('choose-'+e.cohort.split('-')[0]);
+   entranceBoard.value=e.cohort.slice(-2);entranceGrade.value=e.grade;examLinks();
+   link.href='./account.html#my-lessons';link.textContent='Open my '+e.cohort.split('-')[0].toUpperCase()+' classes →';link.removeAttribute('aria-label');
+   if(data!=='active'){status.textContent=CCAdmission.boardName(e.cohort)+' · Class '+e.grade+' · Active';$('account-link').href=link.href}
+  }
+ }catch{if(n!==rev)return}
 }
 if(data==='admin'||data==='active'){allGrades=data==='admin';
 if(allGrades){$('enter').hidden=false}

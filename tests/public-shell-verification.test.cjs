@@ -48,3 +48,12 @@ test('board cards point to the live availability checker and match every option'
  assert.equal(cards.length,3);
  assert(html.includes('id="availability-title" tabindex="-1"'));
 });
+
+test('NEET and JEE display separate three-subject plans at the same monthly fee',()=>{
+ const page=fs.readFileSync(path.join(__dirname,'..','membership.html'),'utf8').split('class="exam-plans"')[1].split('</div>')[0];
+ assert.equal((page.match(/₹1,499 per month/g)||[]).length,2);
+ for(const [exam,last] of [['NEET','Biology'],['JEE','Mathematics']]){
+  const card=page.split('<h3>'+exam+'</h3>')[1].split('</article>')[0];
+  assert(card.includes('5 PM · Physics<br>6 PM · Chemistry<br>7 PM · '+last));
+ }
+});

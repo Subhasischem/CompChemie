@@ -1,7 +1,22 @@
 'use strict';
 window.CCAdmission=(()=>{
  const boards={wb:'West Bengal',cb:'CBSE',ic:'ICSE / ISC'};
- const boardName=code=>Object.hasOwn(boards,code)?boards[code]:'';
+ const exam=code=>/^(neet|jee)-(wb|cb|ic)$/.test(code);
+ const boardName=code=>exam(code)?code.split('-')[0].toUpperCase()+' · '+boards[code.slice(-2)]:Object.hasOwn(boards,code)?boards[code]:'';
+ const examSubjects=group=>['Physics','Chemistry',group.startsWith('neet-')?'Biology':'Mathematics'];
+ function addExams(select){
+  for(const id of ['neet','jee']){
+   const group=document.createElement('optgroup');group.label=id.toUpperCase()+' · Classes 11–12';
+   for(const code of Object.keys(boards)){
+    const key=id+'-'+code;group.append(new Option(boardName(key),key));
+   }
+   select.append(group);
+  }
+ }
+ function limitGrades(select,code){
+  for(const opt of select.options)opt.disabled=exam(code)&&!!opt.value&&Number(opt.value)<11;
+  if(select.selectedOptions[0]?.disabled)select.value='';
+ }
  const labels={available:'Available',soon:'Starting soon',full:'Full',unavailable:'Unavailable'};
  const names=['English','Bengali','Mathematics','Physics','Chemistry','Biology','Hindi','History','Geography','Computer'];
  const stamp=value=>new Date(value).toLocaleString('en-IN',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'})+' IST';
@@ -120,5 +135,5 @@ window.CCAdmission=(()=>{
   }
   return {clear,check};
  }
- return {boards,boardName,read,labels,summary,badge,stamp,landing,checkout};
+ return {boards,boardName,exam,examSubjects,addExams,limitGrades,read,labels,summary,badge,stamp,landing,checkout};
 })();

@@ -69,6 +69,7 @@ function coverage(row){
  return prefix+row.subject+' · '+(row.plan==='year'?'annual · ':row.plan==='month'?'monthly · ':'')+'2 one-hour classes per week';
 }
 async function showPayment(existing=''){
+ if(!$('exam-payment').hidden)examCheck();
   clearApplication();admissions.clear();$('course-choice').hidden=true;
   $('payment-plan').value='';
   const current=++requestNo;
@@ -493,7 +494,108 @@ async function loadPast(message=''){
 }
 pastClasses.ontoggle=()=>loadPast();
 $('history-refresh').onclick=()=>loadPast();
+// Entrance subscriptions are independent of the school membership and its QR.
+const examBox=$('entrance'),examType=$('entrance-exam'),examBoard=$('entrance-board'),examGrade=$('entrance-grade');
+const examButton=$('exam-action'),examMessage=$('exam-status'),examLeave=$('exam-leave');
+const examTarget=CCAdmission.exam(query.get('batch'))&&['11','12'].includes(query.get('grade'))&&!teacherPage&&!adminEntry;
+if(examTarget){
+ const url=new URL($('switch-account').href);
+ url.searchParams.set('batch',query.get('batch'));url.searchParams.set('grade',query.get('grade'));url.hash='entrance';
+ $('switch-account').href=url.href;
+ $('account-message').textContent=CCAdmission.boardName(query.get('batch'))+' · Class '+query.get('grade')+' · ₹1,499 per month. Sign in after email verification to check seats.';
+}
+let examVersion=0,holdTimer,validateTimer;
+function resetExam(){
+ examVersion++;clearTimeout(holdTimer);clearTimeout(validateTimer);
+ $('exam-payment').hidden=true;$('exam-pay').removeAttribute('href');$('exam-qr').removeAttribute('src');
+ examButton.hidden=examLeave.hidden=true;examMessage.textContent='';
+}
+async function examCheck(action){
+ resetExam();
+ const id=examVersion,group=examType.value+'-'+examBoard.value,g=examGrade.value;
+ $('exam-subjects').textContent='';
+ if(!user||recovery||examBox.hidden||!CCAdmission.exam(group))return;
+ const name=CCAdmission.boardName(group)+' · Class '+g;
+ const args={p_group:group,p_grade:g};
+ $('exam-subjects').textContent=CCAdmission.examSubjects(group).map((s,i)=>(5+i)+' PM '+s).join(' · ');
+ examMessage.textContent='Checking seats…';
+ const info=async()=>{
+  const x=check(await client.rpc('cc_exam_info',args));
+  if(x?.cohort!==group||x.grade!==g||x.fee!==1499)throw Error();
+  return x;
+ };
+ try{
+  const x=action?check(await client.rpc('cc_exam_action',{...args,p_action:action})):await info();
+  if(id!==examVersion)return;
+  if(x?.cohort!==group||x.grade!==g||x.fee!==1499)throw Error();
+  if(x.state==='conflict'){examMessage.textContent='Your current exam batch runs at the same time. Contact support before changing.';return}
+  if(action==='reserve'){
+   const until=Date.parse(x.held_until);
+   if(x.state!=='available'||!(until>Date.now())||!paymentId||!payeeName)throw Error();
+   const note='CompChemie '+examType.value.toUpperCase()+' '+({wb:'WB',cb:'CBSE',ic:'ICSE-ISC'})[examBoard.value]+' Class '+g+' monthly';
+   const uri='upi://pay?pa='+encodeURIComponent(paymentId)+'&pn='+encodeURIComponent(payeeName)+'&am=1499.00&cu=INR&tn='+encodeURIComponent(note);
+   const qr=window.qrcode(0,'M');qr.addData(uri);qr.make();
+   $('exam-qr').src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(qr.createSvgTag(8,32));
+   $('exam-pay').href=uri;
+   $('exam-help').textContent=name+' · ₹1,499 for one month. Verify '+payeeName+' ('+paymentId+') before paying.';
+   $('exam-payment').hidden=false;examMessage.textContent='Seat held until '+CCAdmission.stamp(x.held_until)+'.';
+   function expire(){
+    if(id!==examVersion)return;
+    resetExam();examMessage.textContent='Hold ended or changed. If you have paid, contact support and do not pay again.';
+    examButton.textContent='Check again';examButton.onclick=()=>examCheck();examButton.hidden=false;
+   }
+   async function validate(){
+    if(id!==examVersion)return;
+    try{
+     const fresh=await info();
+     if(id!==examVersion)return;
+     if(Date.now()>=until||fresh.state!=='available'||Date.parse(fresh.held_until)!==until)return expire();
+     validateTimer=setTimeout(validate,30000);
+    }catch{expire()}
+   }
+   holdTimer=setTimeout(expire,until-Date.now());validateTimer=setTimeout(validate,30000);return;
+  }
+  if(!['soon','full','available'].includes(x.state))throw Error();
+  const ready=x.state==='available',active=Date.parse(x.expires_at)>Date.now();
+  examMessage.textContent=name+' · '+CCAdmission.labels[x.state]+(x.waiting?' · On waiting list.':'')+
+   (ready?' Reserve only if you have not already paid.':' No payment needed.');
+  examLeave.hidden=!x.waiting;examButton.hidden=!ready&&(x.waiting||active);
+  examButton.textContent=ready?(active?'Renew':'Reserve seat')+' · ₹1,499':'Join waiting list';
+  examButton.onclick=()=>{
+   if(ready&&!$('payment').hidden){hidePayment();$('show-plans').hidden=false}
+   if(ready&&active&&!confirm('Renew '+name+' for one month at ₹1,499?'))return;
+   examCheck(ready?'reserve':'join');
+  };
+ }catch{
+  if(id!==examVersion)return;
+  resetExam();examMessage.textContent='Could not verify the batch. Do not pay. Check again or contact support.';
+  examButton.textContent='Check again';examButton.onclick=()=>examCheck();examButton.hidden=false;
+ }
+}
+examType.onchange=examBoard.onchange=examGrade.onchange=()=>examCheck();
+examLeave.onclick=()=>examCheck('leave');
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('exam-payment').hidden)examCheck()});
+window.addEventListener('pagehide',()=>{resetExam();mySchedule.replaceChildren();scheduleVersion++});
+window.addEventListener('pageshow',e=>{if(e.persisted&&user&&!recovery){refreshClasses();examCheck()}});
+async function openExams(id){
+ const token=examVersion;
+ let own;
+ try{own=check(await client.rpc('cc_exam_info'))}catch{}
+ if(user?.id!==id||recovery||token!==examVersion)return false;
+ const hasGroup=CCAdmission.exam(own?.cohort);
+ const active=hasGroup&&Date.parse(own.expires_at)>Date.now();
+ const group=examTarget?query.get('batch'):hasGroup?own.cohort:'';
+ examType.value=group.split('-')[0];examBoard.value=group.slice(-2)||'wb';
+ examGrade.value=examTarget?query.get('grade'):hasGroup?own.grade:'11';
+ $('exam-current').textContent=hasGroup?CCAdmission.boardName(own.cohort)+' · Class '+own.grade+
+  (active?' · Active until '+CCAdmission.stamp(own.expires_at):own.waiting?' · Waiting list':own.held_until?' · Reservation requested':' · Previous plan'):'';
+ examBox.hidden=false;
+ examCheck();
+ if(location.hash==='#entrance')examBox.scrollIntoView({block:'start'});
+ return active;
+}
 function view(){
+ resetExam();examBox.hidden=true;$('exam-current').textContent='';$('exam-subjects').textContent='';
  document.body.classList.toggle('account-entry',!user&&!recovery);
  $('admin-links').hidden=true;
  $('profile-support').hidden=!user&&!recovery;
@@ -531,7 +633,9 @@ async function load(afterLogin=false){if(!user||recovery)return;const id=user.id
 if(user?.id!==id||recovery)return;
 if(track&&afterLogin===true&&!location.hash){location.replace('./membership.html');return}
 resetShare();
-$('my-lessons').hidden=!track||role==='admin';
+const examActive=role==='student'&&await openExams(id);
+if(user?.id!==id||recovery)return;
+$('my-lessons').hidden=(!track&&!examActive)||role==='admin';
 if(!$('my-lessons').hidden){
  refreshClasses();
  if(location.hash==='#class-history'){pastClasses.open=true;pastClasses.scrollIntoView()}
@@ -590,7 +694,7 @@ $('login').onsubmit=e=>{
         $('password').value='';
         if(d.session){user=d.session.user;view();await load()}
         else say('Check your inbox and spam folder for the confirmation link. If you already have an account, sign in.');
-        if(!d.session && d.user?.identities?.length && !user && !recovery)showPayment();
+        if(!examTarget && !d.session && d.user?.identities?.length && !user && !recovery)showPayment();
       }else{
         interactive=true;
         const d=check(await client.auth.signInWithPassword({email,password}));

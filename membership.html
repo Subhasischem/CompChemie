@@ -9,9 +9,9 @@
 <meta name="description" content="Choose weekly live online classes for Classes 6–12 in one or all 10 subjects, including Mathematics. Student plans start at ₹99/month for one subject. Try a free chemistry question.">
 <meta name="theme-color" content="#08272b">
 <link rel="icon" href="./icon-192.png">
-<link rel="stylesheet" href="./membership.css?v=cards1">
+<link rel="stylesheet" href="./membership.css?v=entrance1">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<link rel="stylesheet" href="./admissions.css?v=1"><script defer src="./admissions.js?v=boards1"></script><script defer src="./membership.js?v=cards1"></script>
+<link rel="stylesheet" href="./admissions.css?v=entrance1"><script defer src="./admissions.js?v=entrance1"></script><script defer src="./membership.js?v=entrance1"></script>
 <link rel="stylesheet" href="./studio-support.css?v=1">
 </head>
 <body class="landing">
@@ -115,9 +115,24 @@ Live online classes · Classes 6–12 <span aria-hidden="true">→</span></a>
 <figcaption><button id="earlier" aria-label="Previous molecule">←</button>
 <span aria-live="polite"><strong id="formula">C₂H₅OH</strong> <span id="compound">Ethanol</span></span>
 <button id="later" aria-label="Next molecule">→</button></figcaption>
-<p class="exam-list">Entrance exams <strong>NEET · JEE · WBJEE</strong></p>
+<p class="exam-list"><a href="#entrance"><strong>NEET &amp; JEE live batches →</strong></a> · WBJEE practice</p>
 </figure>
 </div>
+</section>
+<section class="bound" id="entrance" aria-labelledby="entrance-heading">
+<p class="kicker">Entrance preparation · Classes 11 &amp; 12</p>
+<h2 id="entrance-heading">NEET and JEE live batches</h2>
+<p>Monday to Friday · 5–8 PM IST · Three one-hour classes a day, 15 a week. Each board and class has its own 30-seat batch and private Meet links.</p>
+<div class="exam-choice"><label>School board<select id="entrance-board"><option value="wb">West Bengal</option><option value="cb">CBSE</option><option value="ic">ICSE / ISC</option></select></label><label>Class<select id="entrance-grade"><option>11</option><option>12</option></select></label></div>
+<div class="exam-plans">
+<article><h3>NEET</h3><strong>₹1,499 per month</strong>
+<p>5 PM · Physics<br>6 PM · Chemistry<br>7 PM · Biology</p>
+<a class="primary" id="choose-neet" href="./account.html?batch=neet-wb&amp;grade=11#entrance">Check NEET seats →</a></article>
+<article><h3>JEE</h3><strong>₹1,499 per month</strong>
+<p>5 PM · Physics<br>6 PM · Chemistry<br>7 PM · Mathematics</p>
+<a class="primary" id="choose-jee" href="./account.html?batch=jee-wb&amp;grade=11#entrance">Check JEE seats →</a></article>
+</div>
+<p>Each fee covers one exam batch. School plans are separate. Sign in to reserve a seat or join the waiting list for free.</p>
 </section>
 <section class="bound" id="study" hidden aria-labelledby="study-heading">
 <div class="study-panel">
@@ -152,7 +167,8 @@ Live online classes · Classes 6–12 <span aria-hidden="true">→</span></a>
 <section id="membership" class="bound">
 <p class="kicker">Membership</p><h2>Choose your plan</h2>
 <p>Registration is free. An administrator verifies payments. There is no automatic renewal.</p>
-<h3 class="plans-heading">Student plans</h3>
+<p><a class="exam-link" href="#entrance">NEET or JEE · ₹1,499 per month per batch →</a></p>
+<h3 class="plans-heading">School plans</h3>
 <div class="student-prices">
 <article><h4>One subject</h4><p><strong>₹99</strong> per month</p><p>Two one-hour classes each week in your chosen subject.</p></article>
 <article><h4>One subject</h4><p><strong>₹999</strong> per year</p><p>Two one-hour classes each week. Save ₹189 over 12 monthly payments.</p></article>

@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CompChemie Studio | Account</title><link rel="stylesheet" href="./premium.css"><link rel="icon" href="./icon-192.png"><script src="./premium.js"></script><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="./worksheet-qr.js"></script><link rel="stylesheet" href="./admissions.css?v=1"><script defer src="./admissions.js?v=boards1"></script><script defer src="./cloud.js?v=boards1"></script><link rel="stylesheet" href="./mobile.css"><script defer src="./mobile.js"></script><link rel="stylesheet" href="./studio-support.css?v=1"></head><body class="cc-app account-entry" data-module="account"><header class="cc-header"><div class="cc-header-inner"><a class="cc-brand" href="./index.html"><svg class="studio-atom" width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CompChemie Studio | Account</title><link rel="stylesheet" href="./premium.css"><link rel="icon" href="./icon-192.png"><script src="./premium.js"></script><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="./worksheet-qr.js"></script><link rel="stylesheet" href="./admissions.css?v=entrance1"><script defer src="./admissions.js?v=entrance1"></script><script defer src="./cloud.js?v=entrance1"></script><link rel="stylesheet" href="./mobile.css"><script defer src="./mobile.js"></script><link rel="stylesheet" href="./studio-support.css?v=1"></head><body class="cc-app account-entry" data-module="account"><header class="cc-header"><div class="cc-header-inner"><a class="cc-brand" href="./index.html"><svg class="studio-atom" width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
 <ellipse cx="20" cy="20" rx="19" ry="7.4" transform="rotate(-35 20 20)"/>
 <ellipse cx="20" cy="20" rx="19" ry="7.4" transform="rotate(35 20 20)"/>
 <ellipse cx="20" cy="20" rx="7.4" ry="19"/><circle cx="20" cy="20" r="3" fill="currentColor"/></svg><span>CompChemie <b class="studio-word">Studio</b></span></a><button class="cc-theme" type="button"><span>Theme</span></button></div></header><main>
@@ -84,15 +84,30 @@
 <p>Already paid? Keep your transaction reference and share it with the administrator along with your registered email and plan. Students should include class, subject coverage and duration. Please don’t pay twice.</p>
 <p>Verify your email and wait for the administrator to confirm payment. Once approved, sign in to <a href="./account.html#share-paid">share your membership details via WhatsApp</a>. Then open Notes &amp; question bank on Membership home.</p>
 </section><section id="auth"><form id="login" method="post"><div id="login-fields"><h2 id="auth-heading">Sign in</h2>
-<p id="signup-help" hidden>Register free. One subject costs ₹99 per month or ₹999 per year. All 10 subjects cost ₹999 per month for 20 weekly classes, two hours per subject.</p>
+<p id="signup-help" hidden>Register free. NEET and JEE are separate ₹1,499 monthly plans. One subject costs ₹99 per month or ₹999 per year. All 10 subjects cost ₹999 per month for 20 weekly classes, two hours per subject.</p>
 <ol id="signup-path" hidden><li>Create account</li><li>Verify email</li><li id="signup-final">Choose plan</li></ol>
 <label for="email">Email</label><input id="email" type="email" autocomplete="email" required><label for="password">Password (minimum 8 characters)</label><input id="password" type="password" autocomplete="current-password" minlength="8" required><label class="show-password"><input type="checkbox" id="show-password"> Show password</label>
 <p><button id="submit-account" type="submit" disabled>Sign in</button> <button type="button" class="secondary" id="reset">Reset password</button></p>
 </div><p><a id="switch-account" href="./account.html?mode=register">New here? Create an account</a></p></form>
 <div class="help-strip"><span class="support-hours">Support hours · 8 AM to 8 PM IST</span><a id="entry-support" class="wa-help" href="https://wa.me/919635614109?text=Hello%20CompChemie%2C%20I%20need%20help%20with%20my%20account." target="_blank" rel="noopener noreferrer">Account help on WhatsApp ↗</a><a class="support-call" href="tel:+919635614109">Call +91 96356 14109</a><a class="support-email" href="mailto:compchemie@gmail.com">compchemie@gmail.com</a><a href="./membership.html#support-faq">FAQs</a></div>
 </section></div></div><section id="recovery" hidden><form id="newpass"><label for="newpassword">New password</label><input id="newpassword" type="password" minlength="8" autocomplete="new-password" required><button>Save new password</button></form></section><section id="profile" hidden><h2>Account profile</h2><p id="identity"></p><p id="paid-course"></p>
+<section id="entrance" hidden aria-labelledby="exam-heading">
+<h3 id="exam-heading">NEET and JEE · ₹1,499 per month</h3>
+<p>One exam batch · 30 seats · 15 one-hour classes each week · Monday to Friday, 5–8 PM IST. School plans are separate and may overlap.</p>
+<p id="exam-current"></p>
+<label>Exam<select id="entrance-exam"><option value="">Choose exam</option><option value="neet">NEET</option><option value="jee">JEE</option></select></label>
+<label>School board<select id="entrance-board"><option value="wb">West Bengal</option><option value="cb">CBSE</option><option value="ic">ICSE / ISC</option></select></label><label>Class<select id="entrance-grade"><option>11</option><option>12</option></select></label>
+<p id="exam-subjects"></p><p id="exam-status" role="status"></p>
+<button type="button" id="exam-action" hidden></button>
+<button type="button" id="exam-leave" class="secondary" hidden>Leave waiting list</button>
+<div id="exam-payment" hidden>
+<p id="exam-help"></p>
+<img id="exam-qr" width="240" alt="Exam fee UPI QR">
+<p><a id="exam-pay">Open UPI app · ₹1,499</a></p>
+<p>Pay once. Send your registered email, exam, board, class and UPI reference to compchemie@gmail.com for verification. No automatic renewal.</p>
+</div></section>
 <section id="my-lessons" hidden aria-labelledby="lesson-title">
-<h3 id="lesson-title">My scheduled classes</h3>
+<h3 id="lesson-title">My scheduled classes</h3><p><a href="./membership.html#entrance">NEET and JEE weekly timetable</a></p>
 <p>Weekly batches meet separately for each grade. <a href="./membership.html#timetable">View the Monday–Friday timetable (IST)</a></p>
 <p>CompChemie assigns private lessons by subject. These are separate from weekly subject classes. All times are in India (IST). Keep meeting links private.</p>
 <button type="button" id="refresh-lessons">Refresh classes</button>
