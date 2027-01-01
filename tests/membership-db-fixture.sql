@@ -266,3 +266,6 @@ alter table auth.users add column raw_user_meta_data jsonb;
 
 \ir ../supabase/boards.sql
 \ir ../supabase/boards-test.sql
+
+\ir ../supabase/entrance.sql
+\ir ../supabase/entrance-test.sql

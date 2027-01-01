@@ -5,6 +5,8 @@ window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
  const dialog=ui('dialog'),summary=ui('summary'),list=ui('list'),roll=ui('roll');
  const message=text=>{ui('message').textContent=text};
  const day=date=>date.toISOString().slice(0,10);
+ CCAdmission.addExams(board);
+ const slotCount=()=>CCAdmission.exam(currentBoard)?30:140;
  const title=s=>CCAdmission.boardName(s.board)+' · Class '+s.grade+' · '+s.subject;
  const teacher=s=>s.cover||s.teacher;
  const name=s=>s.cover_label||s.lead_label||'';
@@ -34,14 +36,14 @@ window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
   ui('tools').hidden=true;
  }
  async function load(date,notice=''){
-  const token=++epoch;currentBoard=board.value;
+  const token=++epoch;currentBoard=board.value;CCAdmission.limitGrades(grade,currentBoard);
   close();lock(false);rows=[];week.value=monday=day(batchMonday(date));
   list.replaceChildren();roll.replaceChildren();summary.replaceChildren();ui('tools').hidden=true;
   message('Checking teacher availability…');
   try{
    const {data,error}=await c.rpc('cc_batch_week',{p_board:currentBoard,p_monday:monday});
    if(token!==epoch)return;
-   if(error||!Array.isArray(data)||data.length!==140||data.some(s=>s.board!==currentBoard))throw Error();
+   if(error||!Array.isArray(data)||data.length!==slotCount()||data.some(s=>s.board!==currentBoard))throw Error();
    rows=data;render();ui('tools').hidden=false;message(notice);
   }catch{if(token===epoch)message('Could not load the full timetable. Refresh to retry.')}
  }
@@ -214,7 +216,7 @@ window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
    if(error)throw error;
    const {data,error:readError}=await c.rpc('cc_batch_week',{p_board:currentBoard,p_monday:monday});
    if(token!==epoch)return;
-   if(readError||data?.length!==140||data.some(s=>s.board!==currentBoard)){await load(monday,notice);return}
+   if(readError||data?.length!==slotCount()||data.some(s=>s.board!==currentBoard)){await load(monday,notice);return}
    for(const s of rows)if(s.draft&&!saved.includes(s)){
     const next=data.find(o=>o.grade===s.grade&&o.subject===s.subject&&o.starts===s.starts);
     if(next&&next.version===s.version&&next.choices.some(t=>t.id===s.draft.teacher))next.draft=s.draft;

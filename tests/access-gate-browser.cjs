@@ -59,7 +59,9 @@ async function landing(){
     signInWithPassword:async()=>{calls.push('login');return {error:{message:'Synthetic login'}}},
     resetPasswordForEmail:async()=>{calls.push('reset');return {data:{}}}
    },from:()=>({select:()=>({eq:(key,grade)=>({maybeSingle:async()=>({data:null}),order:async()=>({data:Array.from({length:5},(_,i)=>({grade,unit:i+1,title:'Unit '+(i+1),notes:'Notes',example:'Example',items:Array.from({length:5},()=>['Question','Answer'])}))})})})}),
-   rpc:async(name,args)=>({data:name==='cc_admissions'?qaAdmissions(args):name==='cc_admission_action'?qaAction(args):
+   rpc:async(name,args)=>({data:name==='cc_exam_info'||name==='cc_exam_action'?args?.p_group?{
+    cohort:args.p_group,grade:args.p_grade,fee:1499,state:'available',held_until:args.p_action==='reserve'?new Date(Date.now()+900000).toISOString():null
+   }:null:name==='cc_admissions'?qaAdmissions(args):name==='cc_admission_action'?qaAction(args):
    window.qaStudent&&name==='cc_account_portal'?'student':window.qaStudent&&name==='cc_paid_track'?null:
    window.qaStudent&&name==='cc_membership_status'?'pending':name==="cc_subject_catalog"?['7','8','10'].flatMap(grade=>['English','Bengali','Mathematics','Physics','Chemistry','Biology','Hindi','History','Geography','Computer'].filter(subject=>grade!=='8'||subject!=='Mathematics').map(subject=>({grade,subject}))):name==="cc_subject_plans"||name==="cc_weekly_schedule"?[]:name==="cc_my_term"?{track:access==='teacher'?'teacher':'10',seconds_left:access==='expired'?-100:access==='teacher'?700000:604800,expires_at:'2030-02-01T12:00:00Z'}:name==="cc_lesson_schedule"?window.qaSessions||[{grade:10,topic:'Atoms',starts:'2030-01-01T12:00:00Z',minutes:60,meet:'https://meet.google.com/abc-defg-hij'}]:name==="cc_class_history"?[{outcome:'completed',can_rate:access==='active'}]:name==="cc_visible_notices"?[{id:"notice1",audience:"public",title:"Exam notice",body:"Practice <b>today</b>",posted_at:"2026-12-28T04:00:00Z"}]:name==="cc_paid_track"?(access==='teacher'?'teacher':'10'):name==="cc_study_classes"?(window.courses||["7","8","10"]):name==="cc_open_courses"?window.qaOpen||[]:access==="teacher"?"active":access})})}`
   }));
@@ -95,6 +97,10 @@ async function landing(){
     if([390,1440].includes(width))await p.screenshot({path:'qa-output/landing-'+width+'.png',fullPage:true});
   }
   await p.setViewportSize({width:390,height:844});
+  await p.selectOption('#entrance-board','cb');
+  await p.selectOption('#entrance-grade','12');
+  for(const exam of ['neet','jee'])await p.locator('#'+exam+'-state').filter({hasText:'Seats available'}).waitFor();
+  for(const exam of ['neet','jee'])assert.equal(await p.getAttribute('#choose-'+exam,'href'),'./account.html?batch='+exam+'-cb&grade=12#entrance');
   await p.selectOption('#availability-grade','12');
   for(const [code,label] of [['ic','ICSE / ISC'],['cb','CBSE'],['wb','West Bengal']]){
    const card=p.locator('#boards [data-board="'+code+'"]');
@@ -189,6 +195,20 @@ async function landing(){
   assert(!await p.isVisible('#admit-action'));
   assert.equal(await p.getAttribute('#upi-link','href'),null);
   await p.evaluate(()=>{window.qaStudent=true;window.qaEvent('SIGNED_IN',{user:{id:'qa',email:'qa@example.invalid'}})});
+  await p.locator('#entrance-exam').waitFor();
+  await p.selectOption('#entrance-grade','12');await p.selectOption('#entrance-board','cb');
+  for(const exam of ['neet','jee']){
+   await p.selectOption('#entrance-exam',exam);
+   assert.equal(await p.getAttribute('#exam-pay','href'),null);
+   if(exam==='jee')p.once('dialog',d=>d.accept());
+   await p.click('#exam-action');await p.locator('#exam-qr').waitFor();
+   const fee=new URL(await p.getAttribute('#exam-pay','href')).searchParams;
+   assert.equal(fee.get('am'),'1499.00');
+   assert.equal(fee.get('tn'),'CompChemie '+exam.toUpperCase()+' CBSE Class 12 monthly');
+   assert.match(await p.innerText('#exam-subjects'),exam==='neet'?/Biology/:/Mathematics/);
+  }
+  await p.selectOption('#entrance-board','ic');assert(!await p.isVisible('#exam-qr'));
+  console.log('PASS exam checkout, separate UPI notes and cleared QR after switching');
   await p.click('#show-plans');
   await p.locator('#payment-course').waitFor();
   await p.selectOption('#payment-board','cb');
@@ -478,6 +498,10 @@ async function weekly(){
   return {data:{people,total:people.length,teachers:people.filter(x=>x.kind==='teacher').length,students:people.filter(x=>x.kind==='student').length}};
  }
  if(fn==='cc_batch_week'){
+  if(args.p_board.includes('-'))return {data:Array.from({length:30},(_,i)=>({
+   board:args.p_board,grade:String(11+Math.floor(i/15)),subject:['Physics','Chemistry',args.p_board.startsWith('neet')?'Biology':'Mathematics'][i%3],
+   starts:new Date(Date.parse(args.p_monday+'T11:30:00Z')+(Math.floor(i%15/3)*24+i%3)*3600000).toISOString(),choices:[],minutes:60
+  }))};
   const slots=['Mathematics','Biology','English','History','Physics','Geography','Bengali','Computer','Chemistry','Mathematics','Hindi','English','Biology','Physics','History','Bengali','Geography','Chemistry','Computer','Hindi'];
   const subjects=['Mathematics','English','Physics','Bengali','Chemistry','Hindi','Biology','History','Geography','Computer'];
   return {data:Array.from({length:140},(_,i)=>{
@@ -508,6 +532,7 @@ async function weekly(){
   window.lastFilter=args;
   if(window.denied)return {error:{code:'42501'}};
   const person={user_id:'test',email:'test@example.invalid',verified:true,approved:false,state:'pending',kind:'student'};
+  if(window.verified)person.exam={cohort:'jee-ic',grade:'12',held_until:'2030-01-01T05:00:00Z',updated_at:'v3'};
   const people=!args.p_people||args.p_search==='missing'?[]:[person];
   return {data:{people,total:people.length,students:23,teachers:4,pending:1,review:2,expiring:3,mix:{Monthly:20,Annual:3}}};
  }
@@ -518,6 +543,7 @@ async function weekly(){
   return {data:{trends:[{month_start,payments:1,renewals:0,gross:999,registrations:3}],
    receipts:[{id:9,amount:999,track:'10',member_email:'example@example.invalid',plan:'all',verified_at:'2026-06-01T15:00:00Z'}]}};
  }
+ if(fn==='cc_exam_confirm'){window.examConfirmed=args;return {data:null}}
  if(fn==='cc_studio_confirm'){
   if(args.p_reference==='DUPLICATE')return {error:{code:'23505'}};
   window.verified=args;return {data:null};
@@ -768,6 +794,11 @@ async function weekly(){
  await p.waitForFunction(()=>window.verified);
  await p.getByText('Payment recorded and membership updated.').waitFor();
  assert.deepEqual(await p.evaluate(()=>window.verified),{p_board:'cb',p_user:'test',p_track:'10',p_plan:'all',p_subject:null,p_expected_expiry:null,p_reference:'TEST123456'});
+ await p.locator('#rows summary').filter({hasText:'JEE'}).click();
+ await p.getByRole('button',{name:/Verify ₹1,499/}).click();await p.fill('#reference','EXAM12345');await p.click('#confirm-pay');
+ await p.waitForFunction(()=>window.examConfirmed);
+ assert.deepEqual(await p.evaluate(()=>window.examConfirmed),{p_user:'test',p_grade:'12',p_group:'jee-ic',p_expected:'v3',p_reference:'EXAM12345'});
+ await p.getByText('Payment recorded and membership updated.').waitFor();
  await p.click('nav a[href="#calendar"]');await p.click('#invites summary');
  await p.fill('#batch-date','2030-02-01');
  const pick=async (subject,n=0)=>p.locator('#slot-grid label').filter({hasText:subject}).nth(n).locator('span').click();
@@ -818,6 +849,16 @@ async function weekly(){
  await p.evaluate(()=>window.optout=true);await p.click('#recipients button');assert(!draft);assert.equal(await p.locator('#recipients button').count(),0);
  await p.evaluate(()=>window.optout=false);await p.click('#weekly-list button:first-of-type');await p.click('#recipients button');await p.waitForTimeout(250);assert.equal(draft.pathname,'/919000000001');assert.match(draft.searchParams.get('text'),/Class 10.*Weekly Mathematics class/);
  await p.click('nav a[href="#more"]');await p.click('[data-view=more] a[href="#batches"]');
+ await p.selectOption('#plan-board','neet-cb');
+ await p.waitForFunction(()=>document.querySelectorAll('#plan-list article').length===30);
+ await p.selectOption('#plan-class','11');
+ assert.equal(await p.locator('#plan-list article').count(),15);
+ assert.equal(await p.locator('#plan-list article').filter({hasText:'Biology'}).count(),5);
+ await p.selectOption('#plan-board','jee-wb');
+ await p.locator('#plan-list article').filter({hasText:'Mathematics'}).first().waitFor();
+ assert.equal(await p.locator('#plan-list article').filter({hasText:'Mathematics'}).count(),5);
+ await p.selectOption('#plan-class','');
+ console.log('PASS NEET and JEE teacher planner, 15 slots per grade and 5 daily subject repeats');
  await p.selectOption('#plan-board','cb');
  await p.locator('#plan-list article').first().getByText(/CBSE/).first().waitFor();
  await p.selectOption('#plan-board','wb');

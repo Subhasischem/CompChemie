@@ -75,3 +75,11 @@ Apply `supabase/boards.sql` after `twice-weekly.sql` on an empty weekly roster. 
 Choose West Bengal, CBSE or ICSE / ISC in Admissions and the batch planner. Each board has 70 class and subject combinations with 30 seats each and 140 one-hour slots per week. Confirm both upcoming sessions for each subject before taking payment. Assign teachers whose reviewed boards match, or select the boards taught when adding a managed teacher. Use a separate Meet room for each board, class and subject. A teacher can cover several boards at different times. Simultaneous slots require separate teachers.
 
 Match the board in the payment note (WB, CBSE or ICSE-ISC) with the paid board and verify the transaction. A student's study profile cannot change their paid batch. Managed students have one board and no personal login. Learning materials and individual lessons remain separate from weekly batch scheduling.
+
+## NEET and JEE
+
+Apply `supabase/entrance.sql` after boards.sql. In Batches choose one exam and board, then filter Class 11 or Class 12. Each exam and board has 30 weekly slots across those two classes. Use teachers qualified for the corresponding school board, grade and subject. Keep each room private to its exam, board, grade and subject. Book Physics at 5 PM, Chemistry at 6 PM and Biology (NEET) or Mathematics (JEE) at 7 PM Monday through Friday, IST. Check both weeks when the next seven days span a weekend.
+
+The ₹1,499 fee covers one month of one exam batch, independent of school plans. Students can request one exam batch at a time because the schedules overlap. Only offer payment when all 15 upcoming classes have eligible teachers and valid rooms. Each cohort allows 30 students including managed students and unexpired reservations. From Members, match the student's exam request, board and class to the payment note and verify the actual UPI transaction before confirming. An expired hold requires a fresh capacity and schedule check, performed automatically on confirmation. A cancelled or under-staffed week pauses new confirmations. Use the exam-specific revoke action to end exam access. This does not refund payments.
+
+Free exam enrolment remains available under Managed. Select the exam and board for a student, then the class. The three subjects are fixed. A managed record has no personal dashboard.
