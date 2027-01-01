@@ -1,0 +1,52 @@
+name: Publish approved CompChemie PR 80
+on:
+  push:
+    branches: ['release/pages-64d0a68']
+    paths: ['.github/workflows/publish-approved-80.yml']
+permissions: {}
+jobs:
+  publish:
+    if: github.repository == 'Subhasischem/CompChemie' && github.actor == 'Subhasischem' && github.event.before == '64d0a682ec42e9468ae8f306bc9c4bf7182eb2a6' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Dispatch the existing Pages workflow for the approved release only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/Subhasischem/CompChemie/commits/main --jq '.sha')" = "64d0a682ec42e9468ae8f306bc9c4bf7182eb2a6"
+          # The previously verified private question bank is unchanged by this interface release.
+          gh workflow run public-shell-pages.yml --repo Subhasischem/CompChemie --ref main -f confirm=true
+  verify:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions: {}
+    steps:
+      - name: Compare the public website to the approved release
+        run: |
+          set -euo pipefail
+          cat > checksums <<'SUMS'
+          0198ac5cfe49482329aa9a8608183872e240a679471ea042934c485bd845de2b  membership-admin.html
+          ef8323529d75d711b2b4c475552571a6b37de7e913f359f132ce573d4663f8ff  membership-admin.js
+          39e54d9ae17c0c6de0965d9b4e80885996307e8f0a5593ec93c9602e5bf96949  membership.html
+          318db668cae95c36ab46ea0f313eb01b5a8b77aea5f5c643aaab8360bf93dac8  membership.js
+          b319c36545c6df7c7248c9ca0287e09ad300378447167abc503d5c825574d145  account.html
+          e41dcd6f3b1c8bf856441e15851e02a083522fffc00fab88dd17c5c7dd432182  cloud.js
+          93e30f24dc591de0728fb9a859d405c6263711c56b42d1cbcc76a6809bda841e  batch-planner.js
+          21ac4bb50690758e360c05b8ddc93f0eee11c5cbb939e4dd10ea638009a0805d  admissions.js
+          ca2d96b088db3554201b9df2bd9e3459595f9fc2b7e555d80dc8a74cd294a093  managed-roster.js
+          SUMS
+          for i in {1..20}; do
+            sleep 12
+            ok=true
+            while read -r hash file; do
+              curl -fsS --retry 1 --max-time 10 "https://subhasischem.github.io/CompChemie/$file?release=64d0a68-$i" -o "$file" || ok=false
+            done < checksums
+            if "$ok" && sha256sum -c checksums; then exit 0; fi
+          done
+          exit 1
