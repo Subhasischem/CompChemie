@@ -9,8 +9,7 @@ import androidx.browser.customtabs.CustomTabColorSchemeParams;
 final class BrowserGateway {
  static final String ROOT="https://subhasischem.github.io/CompChemie/";
  static void open(Activity a,String page,boolean full){
-  if(!java.util.Arrays.asList("index.html","pwa.html","classroom.html","lab.html","offline.html","worksheet.html","exam.html","account.html").contains(page))throw new IllegalArgumentException("Unknown workspace");
-  Uri uri=Uri.parse(ROOT+page);
+  Uri uri=Uri.parse(ROOT+StudioPages.checked(page));
   if(!full)try{
    new CustomTabsIntent.Builder().setShowTitle(true).setUrlBarHidingEnabled(true).setDefaultColorSchemeParams(new CustomTabColorSchemeParams.Builder().setToolbarColor(0xff123a50).build()).build().launchUrl(a,uri);return;
   }catch(ActivityNotFoundException ignored){}

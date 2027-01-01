@@ -61,9 +61,10 @@ jobs:
           reports = list(pathlib.Path('android/app/build/test-results/testDebugUnitTest').glob('TEST-*.xml'))
           assert reports, 'No native test reports generated'
           cases = [c for p in reports for c in ET.parse(p).getroot().iter('testcase')]
-          assert len(cases) >= 12, 'Native test coverage missing'
+          assert len(cases) >= 18, 'Native test coverage missing'
           assert all(c.find('failure') is None and c.find('error') is None and c.find('skipped') is None for c in cases)
-          assert sum(c.get('classname') == 'com.compchemie.studio.UpdatePolicyTest' for c in cases) >= 12
+          assert sum(c.get('classname') == 'com.compchemie.studio.UpdatePolicyTest' for c in cases) >= 16
+          assert sum(c.get('classname') == 'com.compchemie.studio.StudioPagesTest' for c in cases) >= 2
           print(f'Native JVM tests verified: {len(cases)} executed; zero failures or skips')
           PY
       - name: Validate unsigned release and execute release unit tests
@@ -76,9 +77,10 @@ jobs:
           reports = list(pathlib.Path('android/app/build/test-results/testReleaseUnitTest').glob('TEST-*.xml'))
           assert reports, 'No release native test reports generated'
           cases = [c for p in reports for c in ET.parse(p).getroot().iter('testcase')]
-          assert len(cases) >= 12
+          assert len(cases) >= 18
           assert all(c.find('failure') is None and c.find('error') is None and c.find('skipped') is None for c in cases)
-          assert sum(c.get('classname') == 'com.compchemie.studio.UpdatePolicyTest' for c in cases) >= 12
+          assert sum(c.get('classname') == 'com.compchemie.studio.UpdatePolicyTest' for c in cases) >= 16
+          assert sum(c.get('classname') == 'com.compchemie.studio.StudioPagesTest' for c in cases) >= 2
           print(f'Release native JVM tests verified: {len(cases)} executed; zero failures or skips')
           PY
       - name: Verify original signed release without signing secrets
@@ -90,11 +92,11 @@ jobs:
       - name: Verify APK signature and identity
         run: |
           mkdir -p android-output
-          cp android/app/build/outputs/apk/debug/app-debug.apk android-output/CompChemie-Studio-1.7.8-debug.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk android-output/CompChemie-Studio-1.8.0-debug.apk
           SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.0"
           "$SDK/apksigner" verify --verbose --print-certs android-output/*.apk
           "$SDK/aapt" dump badging android-output/*.apk | tee android-output/apk-info.txt
-          grep -F "package: name='com.compchemie.studio' versionCode='178' versionName='1.7.8'" android-output/apk-info.txt
+          grep -F "package: name='com.compchemie.studio' versionCode='180' versionName='1.8.0'" android-output/apk-info.txt
           (cd android-output && sha256sum *.apk > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v6
         with:
@@ -102,3 +104,35 @@ jobs:
           path: android-output/
           if-no-files-found: error
           retention-days: 30
+      - name: Check launcher links and unsigned 1.8.0 identity
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          pages = Path('android/app/src/main/java/com/compchemie/studio/StudioPages.java').read_text()
+          urls = re.findall(r'"([a-z-]+\.html[^"]*)"', pages)
+          assert len(urls) == 15
+          for url in urls:
+              page, _, fragment = url.partition('#')
+              html = Path(page.split('?')[0]).read_text()
+              if fragment:
+                  assert f'id="{fragment}"' in html, url
+          PY
+          sdk="$ANDROID_HOME/build-tools/35.0.0"
+          apk=CompChemie-Studio-1.8.0-unsigned.apk
+          mkdir candidate
+          cp android/app/build/outputs/apk/release/app-release-unsigned.apk "candidate/$apk"
+          cd candidate
+          "$sdk/aapt" dump badging "$apk" > apk-info.txt
+          grep -F "package: name='com.compchemie.studio' versionCode='180' versionName='1.8.0'" apk-info.txt
+          if "$sdk/apksigner" verify "$apk" > "$RUNNER_TEMP/check-unsigned.txt" 2>&1; then exit 1; fi
+          grep -Fx 'DOES NOT VERIFY' "$RUNNER_TEMP/check-unsigned.txt"
+          sha256sum "$apk" | tee SHA256SUMS.txt
+      - uses: actions/upload-artifact@v6
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: CompChemie-1.8.0-UNSIGNED-NOT-INSTALLABLE
+          path: candidate/
+          if-no-files-found: error
+          retention-days: 7
