@@ -1,0 +1,38 @@
+name: Verify Android 1.8.0 candidate
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/android-180-*.yml'
+      - 'android/scripts/*180*'
+      - 'android/releases/1.8.0-preflight.json'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Test identity checks and simulated draft publication
+        run: |
+          set -euo pipefail
+          python3 android/scripts/test-public-180.py
+          for path in android/scripts/*180.sh; do bash -n "$path"; done
+      - name: Check the pinned build and previous official certificate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" "build-tools;35.0.0"
+          bash android/scripts/verify-candidate-180.sh
+          cd "$RUNNER_TEMP"
+          apk=CompChemie-Studio-1.8.0-unsigned.apk
+          "$SDK/build-tools/35.0.0/aapt" dump badging "$apk" > info.txt
+          grep -F "package: name='com.compchemie.studio' versionCode='180' versionName='1.8.0'" info.txt
+          if "$SDK/build-tools/35.0.0/apksigner" verify "$apk" > check.txt 2>&1; then exit 1; fi
+          grep -Fx 'DOES NOT VERIFY' check.txt
