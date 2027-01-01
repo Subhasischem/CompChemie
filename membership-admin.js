@@ -799,7 +799,7 @@ for(let i=6;i<=12;i++)grade.add(new Option('Class '+i,String(i)));
 }
 grade.value=(u.kind==='teacher')?'teacher':u.paid_track||'';
 const current=u.approved&&(!u.expires_at||Date.parse(u.expires_at)>Date.now());
-const keep=el('button','Assign only · keep expiry'),pay=el('button','Confirm ₹99 · add one month'),annual=el('button','Confirm ₹999 · add one year'),revoke=el('button','Revoke','danger');
+const keep=el('button','Assign only · keep expiry'),pay=el('button','One subject · ₹299 for one month'),teacherPay=el('button','Confirm teacher payment · ₹999 for one year'),revoke=el('button','Revoke','danger');
 const subject=el('select',''),bundle=el('button','All 10 subjects · ₹999 for one month');
 subject.setAttribute('aria-label','Paid weekly subject');
 const coverage=u.kind!=='teacher'&&current&&u.paid_track?{
@@ -874,11 +874,9 @@ function check(){
  const switching=current&&(u.paid_track==='teacher')!==teacher;
  const valid=plansReady&&classes.includes(grade.value)&&u.verified&&!switching&&!teacher&&!!school.value&&!!grade.value;
  const locked=current&&(!coverage||coverage.grade!==grade.value||!u.expires_at);
- pay.textContent='One subject · ₹99 for one month';
- annual.textContent=teacher?'Confirm teacher payment · ₹999 for one year':'One subject · ₹999 for one year';
  keep.disabled=!valid||!current;
  pay.disabled=!valid||locked||!subject.value||coverage?.plan==='all';
- annual.disabled=teacher?!reviewed||switching||!u.verified:pay.disabled;
+ teacherPay.disabled=!teacher||!reviewed||switching||!u.verified;
  const offered=Array.from(subject.options,option=>option.value).filter(Boolean);
  const complete=offered.length===10&&new Set(offered).size===10&&offered.includes('Mathematics');
  bundle.disabled=!valid||locked||!complete||!!subject.value||!!coverage&&coverage.plan!=='all';
@@ -893,7 +891,7 @@ async function set(mode){
  if(busy||n!==rev||ticket!==peopleTicket)return;
  const track=grade.value,selectedBoard=track==='teacher'?null:school.value;
  if(track==='teacher'&&mode!=='revoke'&&!reviewed)return;
- const plan=mode==='annual'?'year':mode==='pay'?'month':mode;
+ const plan=mode==='pay'?'month_299':mode;
  const chosen=plan==='all'||plan==='keep'?null:subject.value;
  if(track!=='teacher'&&mode!=='revoke'&&(mode!=='keep'||u.paid_track!==track)){
   const scope=mode==='keep'?coverage?.subject||null:chosen;
@@ -909,7 +907,7 @@ async function set(mode){
  const action=mode==='revoke'?'Revoke access':track==='teacher'?'I verified eligibility and a new ₹999 teacher payment for one year':
   CCAdmission.boardName(selectedBoard)+' · Class '+track+' · '+(mode==='keep'?'Change class only and keep the current expiry and coverage':
   plan==='all'?'I verified ₹999 for ALL 10 subjects for ONE MONTH':
-  'I verified '+(plan==='year'?'₹999 for ONE YEAR':'₹99 for ONE MONTH')+' for '+chosen+' only');
+  'I verified ₹299 for ONE MONTH for '+chosen+' only');
  if(mode!=='keep'&&mode!=='revoke'){
   resetPayment();
   request={n,ticket,args:{p_board:selectedBoard,p_user:u.user_id,p_track:track,p_plan:track==='teacher'?'teacher':plan,p_subject:chosen,p_expected_expiry:u.expires_at||null}};
@@ -926,10 +924,10 @@ async function set(mode){
  }catch{if(n===rev)status.textContent='Could not confirm the change. Refresh and check the expiry before retrying.'}
  finally{busy=false}
 }
-keep.onclick=()=>set('keep');pay.onclick=()=>set('pay');annual.onclick=()=>set('annual');revoke.onclick=()=>set('revoke');
+keep.onclick=()=>set('keep');pay.onclick=()=>set('pay');teacherPay.onclick=()=>set('teacher');revoke.onclick=()=>set('revoke');
 bundle.onclick=()=>set('all');
-if((u.kind==='teacher'))actions.append(grade,annual,revoke);
-else actions.append(school,grade,el('p','Choose a subject for single-subject access. Leave it blank for all 10 subjects.'),subject,pay,annual,bundle,keep,revoke);
+if((u.kind==='teacher'))actions.append(grade,teacherPay,revoke);
+else actions.append(school,grade,el('p','Choose a subject for single-subject access. Leave it blank for all 10 subjects.'),subject,pay,bundle,keep,revoke);
 
  if(u.kind==='student'&&CCAdmission.exam(u.exam?.cohort)){
   const e=u.exam,name=CCAdmission.boardName(e.cohort)+' · Class '+e.grade;

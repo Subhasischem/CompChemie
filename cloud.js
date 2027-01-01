@@ -119,7 +119,7 @@ async function showPayment(existing=''){
     included.textContent='';choice.hidden=true;
     if(!board.value){help.textContent='Choose a school board first.';return}
     if(!select.value){help.textContent='Choose your class to continue.';return}
-    if(!['month','year','all'].includes(plan)){help.textContent='Select a subject plan and duration.';return}
+    if(!['month_299','all'].includes(plan)){help.textContent='Choose a monthly plan.';return}
     if(names.length!==10||new Set(names).size!==10||!names.includes('Mathematics')){help.textContent='Subject list unavailable. Please do not pay.';return}
     if(active&&(active.grade!==select.value||(active.plan==='all')!==all)){
      help.textContent='Renew with the same subject coverage. You can change coverage after the current term ends.';return;
@@ -144,13 +144,13 @@ async function showPayment(existing=''){
 }
 function renderPayment(track,plan,subject,board){
   const teacher=plan==='teacher';
-  if(!teacher&&(!['month','year','all'].includes(plan)||(!subject&&plan!=='all')))return;
-  const amount=plan==='month'?'99':'999';
+  if(!teacher&&(!['month_299','all'].includes(plan)||(!subject&&plan!=='all')))return;
+  const amount=plan==='month_299'?'299':'999';
   const scope=plan==='all'?'All subjects':subject;
-  const label=teacher?'₹999 for one year · Teacher':'₹'+amount+' for one '+(plan==='year'?'year':'month')+' · '+scope;
+  const label=teacher?'₹999 for one year · Teacher':'₹'+amount+' for one month · '+scope;
   if(!paymentId || !payeeName || typeof window.qrcode!=='function')return;
   const uri='upi://pay?pa='+encodeURIComponent(paymentId)+'&pn='+encodeURIComponent(payeeName)+'&am='+amount+'.00&cu=INR&tn='+
-    encodeURIComponent(teacher?'CompChemie Teacher annual':'CompChemie '+({wb:'WB',cb:'CBSE',ic:'ICSE-ISC'})[board]+' Class '+track+' '+scope+' '+(plan==='year'?'annual':'monthly'));
+    encodeURIComponent(teacher?'CompChemie Teacher annual':'CompChemie '+({wb:'WB',cb:'CBSE',ic:'ICSE-ISC'})[board]+' Class '+track+' '+scope+' monthly');
   try{
     const qr=window.qrcode(0,'M');
     qr.addData(uri);
@@ -676,7 +676,7 @@ if(track==='teacher'){
  $('share-paid').hidden=false;
  openWeekly();
 }else if(/^([6-9]|1[012])$/.test(track)){
- $('show-plans').textContent='Renew Class '+track+' · Monthly or annual';
+ $('show-plans').textContent='Renew Class '+track+' · Monthly';
  $('show-plans').hidden=!$('payment').hidden;
  $('share-preview').textContent='Email · '+user.email+'\nClass · '+track;
  $('share-paid').hidden=false;

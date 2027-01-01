@@ -275,3 +275,6 @@ alter table auth.users add column raw_user_meta_data jsonb;
 
 \ir ../supabase/shared-exams.sql
 \ir ../supabase/shared-exams-test.sql
+
+\ir ../supabase/monthly-pricing.sql
+\ir ../supabase/monthly-pricing-test.sql
