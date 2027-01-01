@@ -1,0 +1,46 @@
+name: Publish approved CompChemie PR 81
+on:
+  push:
+    branches: ['release/pages-47c3f2f']
+    paths: ['.github/workflows/publish-approved-81.yml']
+permissions: {}
+jobs:
+  publish:
+    if: github.repository == 'Subhasischem/CompChemie' && github.actor == 'Subhasischem' && github.event.before == '47c3f2fe6fb853dcd6f2b24a83fba595f18b2265' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Dispatch the existing Pages workflow for the approved release only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/Subhasischem/CompChemie/commits/main --jq '.sha')" = "47c3f2fe6fb853dcd6f2b24a83fba595f18b2265"
+          # The previously verified private question bank is unchanged by this interface release.
+          gh workflow run public-shell-pages.yml --repo Subhasischem/CompChemie --ref main -f confirm=true
+  verify:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions: {}
+    steps:
+      - name: Compare the public website to the approved release
+        run: |
+          set -euo pipefail
+          cat > checksums <<'SUMS'
+          031c867adb34e8daa889731fe1707cc4aa5ed7f1ca3c0613aac3f75ecc3121ea  membership.html
+          e5dc907c5b29a64b22ef9c813f07cce9889ab21a8b3d972789ac4b56525cfb4a  membership.css
+          87aa2f7073b3035cade858fa2288a552078da6d58257754c643227d55c13a74d  membership.js
+          SUMS
+          for i in {1..20}; do
+            sleep 12
+            ok=true
+            while read -r hash file; do
+              curl -fsS --retry 1 --max-time 10 "https://subhasischem.github.io/CompChemie/$file?release=47c3f2f-$i" -o "$file" || ok=false
+            done < checksums
+            if "$ok" && sha256sum -c checksums; then exit 0; fi
+          done
+          exit 1
