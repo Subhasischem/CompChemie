@@ -67,3 +67,11 @@ Release order matters. Run the disposable membership fixture, install supabase/a
 ## Twice-weekly timetable
 
 Apply supabase/twice-weekly.sql after batch-limit.sql and publish the matching site. The migration stops if there are active or upcoming weekly sessions. Refresh open tabs. Each grade and subject still has one shared roster of up to 30 students. Each student receives two 60-minute classes on different weekdays. Staff the current and following week to maintain the rolling seven-day window. Publish, cancel, assign cover and record attendance separately by start time. Prices, payment verification and private lessons remain unchanged.
+
+## Separate weekly classes by school board
+
+Apply `supabase/boards.sql` after `twice-weekly.sql` on an empty weekly roster. The migration aborts if existing batches or enrolments would need manual classification. Refresh all open tabs after the website is published.
+
+Choose West Bengal, CBSE or ICSE / ISC in Admissions and the batch planner. Each board has 70 class and subject combinations with 30 seats each and 140 one-hour slots per week. Confirm both upcoming sessions for each subject before taking payment. Assign teachers whose reviewed boards match, or select the boards taught when adding a managed teacher. Use a separate Meet room for each board, class and subject. A teacher can cover several boards at different times. Simultaneous slots require separate teachers.
+
+Match the board in the payment note (WB, CBSE or ICSE-ISC) with the paid board and verify the transaction. A student's study profile cannot change their paid batch. Managed students have one board and no personal login. Learning materials and individual lessons remain separate from weekly batch scheduling.

@@ -1,11 +1,11 @@
 'use strict';
 // Private view state. No roster or room is written to browser storage.
 window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
- const ui=name=>$('plan-'+name),week=ui('week'),grade=ui('class'),filter=ui('state');
+ const ui=name=>$('plan-'+name),board=ui('board'),week=ui('week'),grade=ui('class'),filter=ui('state');
  const dialog=ui('dialog'),summary=ui('summary'),list=ui('list'),roll=ui('roll');
  const message=text=>{ui('message').textContent=text};
  const day=date=>date.toISOString().slice(0,10);
- const title=s=>'Class '+s.grade+' · '+s.subject;
+ const title=s=>CCAdmission.boardName(s.board)+' · Class '+s.grade+' · '+s.subject;
  const teacher=s=>s.cover||s.teacher;
  const name=s=>s.cover_label||s.lead_label||'';
  const future=s=>Date.parse(s.starts)>Date.now();
@@ -14,7 +14,7 @@ window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
   (s.attendance==='present'&&Date.parse(s.starts)+60000*s.minutes<=Date.now()));
  const draftLabel=s=>s.choices.find(t=>t.id===s.draft?.teacher)?.label||'';
  const validRoom=url=>/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(url);
- let monday='',rows=[],epoch=0,busy=false;
+ let currentBoard=board.value,monday='',rows=[],epoch=0,busy=false;
  for(let g=6;g<=12;g++)grade.add(new Option('Class '+g,g));
  function button(label,action,cls){
   const b=el('button',label,cls);b.type='button';b.onclick=action;return b;
@@ -26,7 +26,7 @@ window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
  }
  function lock(flag){
   busy=flag;
-  for(const id of ['week','back','next','tools','list'])ui(id).inert=flag;
+  for(const id of ['board','week','back','next','tools','list'])ui(id).inert=flag;
  }
  function clear(){
   epoch++;lock(false);close();rows=[];monday='';week.value=filter.value=grade.value='';
@@ -34,14 +34,14 @@ window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
   ui('tools').hidden=true;
  }
  async function load(date,notice=''){
-  const token=++epoch;
+  const token=++epoch;currentBoard=board.value;
   close();lock(false);rows=[];week.value=monday=day(batchMonday(date));
   list.replaceChildren();roll.replaceChildren();summary.replaceChildren();ui('tools').hidden=true;
   message('Checking teacher availability…');
   try{
-   const {data,error}=await c.rpc('cc_batch_week',{p_monday:monday});
+   const {data,error}=await c.rpc('cc_batch_week',{p_board:currentBoard,p_monday:monday});
    if(token!==epoch)return;
-   if(error||!Array.isArray(data)||data.length!==140)throw Error();
+   if(error||!Array.isArray(data)||data.length!==140||data.some(s=>s.board!==currentBoard))throw Error();
    rows=data;render();ui('tools').hidden=false;message(notice);
   }catch{if(token===epoch)message('Could not load the full timetable. Refresh to retry.')}
  }
@@ -52,6 +52,10 @@ window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
  week.onchange=()=>change(week.value);
  for(const [id,days] of [['back',-7],['next',7]])ui(id).onclick=()=>{
   const date=batchMonday(monday);date.setUTCDate(date.getUTCDate()+days);change(day(date));
+ };
+ board.onchange=()=>{
+  if(busy||rows.some(s=>s.draft)&&!confirm('Discard this board’s drafts?')){board.value=currentBoard;return}
+  load(week.value||today());
  };
  grade.onchange=filter.onchange=render;
  function render(){
@@ -102,7 +106,7 @@ window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
   async function read(){
    more.disabled=true;
    try{
-    const {data,error}=await c.rpc('cc_managed_directory',{p_kind:'student',p_search:'',p_archived:false,
+    const {data,error}=await c.rpc('cc_managed_directory',{p_board:s.board,p_kind:'student',p_search:'',p_archived:false,
      p_grade:Number(s.grade),p_subject:s.subject,p_offset:names.childElementCount});
     if(token!==epoch||!names.isConnected||!dialog.open)return;
     if(error||!Array.isArray(data?.people))throw Error();
@@ -160,13 +164,13 @@ window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
   }
   const room=el('input','');room.type='url';room.placeholder='https://meet.google.com/abc-defg-hij';
   room.value=s.draft?.meet??(s.meet||s.prior_meet||'');room.readOnly=!!s.id;
-  const field=el('label','Private Meet room for this grade and subject');field.append(room);dialog.append(field);
+  const field=el('label','Private Meet room for this board, grade and subject');field.append(room);dialog.append(field);
   const error=el('p','');error.setAttribute('role','alert');dialog.append(error);
   const bar=el('div','','plan-bar');
   bar.append(button('Save draft',()=>{
    const url=room.value.trim();
    if(!select.value||!validRoom(url)){error.textContent='Choose a teacher and a valid Google Meet link.';return}
-   if(rows.some(o=>o!==s&&(o.grade!==s.grade||o.subject!==s.subject)&&(o.meet===url||o.draft?.meet===url))){error.textContent='Choose a different room for each grade and subject.';return}
+   if(rows.some(o=>o!==s&&(o.grade!==s.grade||o.subject!==s.subject)&&(o.meet===url||o.draft?.meet===url))){error.textContent='Choose a different room for each board, grade and subject.';return}
    s.draft={teacher:select.value,meet:url,substitute:!!s.teacher&&sub.checked&&select.value!==s.teacher};
    close();render();message('Draft saved. Review drafts to publish.');
   }),button('Close',close,'secondary'));
@@ -177,14 +181,14 @@ window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
   const drafts=rows.filter(s=>s.draft);
   const ready=drafts.filter(s=>future(s)&&validRoom(s.draft.meet));
   modal('Review all drafts');
-  dialog.append(el('p',ready.length+' ready across all classes. '+(drafts.length-ready.length)+' incomplete or past. No invitations will be sent.'));
+  dialog.append(el('p',ready.length+' ready across all classes for '+CCAdmission.boardName(currentBoard)+'. '+(drafts.length-ready.length)+' incomplete or past. No invitations will be sent.'));
   const ul=el('ul','');
   for(const s of drafts)ul.append(el('li',title(s)+' · '+timeLabel(s.starts)+' · '+draftLabel(s)+
    (s.draft.substitute?' (substitute)':'')+' · '+(s.draft.meet||'Needs room')+(future(s)?'':' · Started')));
   const count=ready.length+(ready.length===1?' class':' classes');
   const publish=button('Publish '+count,()=>{
    const p_rows=ready.map(s=>({grade:s.grade,subject:s.subject,starts:s.starts,version:s.version,...s.draft}));
-   write('cc_staff_week',{p_monday:monday,p_rows},count+' saved.',ready);
+   write('cc_staff_week',{p_board:currentBoard,p_monday:monday,p_rows},count+' saved.',ready);
   });
   publish.disabled=!ready.length;
   const bar=el('div','','plan-bar');bar.append(button('Back',close,'secondary'),publish);
@@ -208,9 +212,9 @@ window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
    const {error}=await c.rpc(fn,args);
    if(token!==epoch)return;
    if(error)throw error;
-   const {data,error:readError}=await c.rpc('cc_batch_week',{p_monday:monday});
+   const {data,error:readError}=await c.rpc('cc_batch_week',{p_board:currentBoard,p_monday:monday});
    if(token!==epoch)return;
-   if(readError||data?.length!==140){await load(monday,notice);return}
+   if(readError||data?.length!==140||data.some(s=>s.board!==currentBoard)){await load(monday,notice);return}
    for(const s of rows)if(s.draft&&!saved.includes(s)){
     const next=data.find(o=>o.grade===s.grade&&o.subject===s.subject&&o.starts===s.starts);
     if(next&&next.version===s.version&&next.choices.some(t=>t.id===s.draft.teacher))next.draft=s.draft;
@@ -218,7 +222,7 @@ window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
    rows=data;if(filter.value==='draft'&&!rows.some(s=>s.draft))filter.value='';
    render();message(notice);
   }catch(e){
-   if(token===epoch)message(e.code==='22023'?'Check that each grade and subject has a separate room.':
+   if(token===epoch)message(e.code==='22023'?'Check that each board, grade and subject has a separate room.':
     'Could not confirm changes. Refresh and check staffing, times and existing bookings before retrying.');
   }finally{if(token===epoch)lock(false)}
  }

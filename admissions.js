@@ -1,14 +1,16 @@
 'use strict';
 window.CCAdmission=(()=>{
+ const boards={wb:'West Bengal',cb:'CBSE',ic:'ICSE / ISC'};
+ const boardName=code=>Object.hasOwn(boards,code)?boards[code]:'';
  const labels={available:'Available',soon:'Starting soon',full:'Full',unavailable:'Unavailable'};
  const names=['English','Bengali','Mathematics','Physics','Chemistry','Biology','Hindi','History','Geography','Computer'];
  const stamp=value=>new Date(value).toLocaleString('en-IN',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'})+' IST';
  function part(tag,text,css){
   const n=document.createElement(tag);n.textContent=text;if(css)n.className=css;return n;
  }
- async function read(c,grade,person=null){
-  const {data,error}=await c.rpc('cc_admissions',{p_grade:grade,p_person:person});
-  if(error||data?.grade!==grade||!Array.isArray(data.rows)||data.rows.length!==10||
+ async function read(c,grade,board,person=null){
+  const {data,error}=await c.rpc('cc_admissions',{p_board:board,p_grade:grade,p_person:person});
+  if(error||!boardName(board)||data?.board!==board||data?.grade!==grade||!Array.isArray(data.rows)||data.rows.length!==10||
    !names.every(n=>data.rows.some(r=>r.subject===n))||
    data.rows.some(r=>!Object.hasOwn(labels,r.state)||r.state==='available'&&!(Date.parse(r.starts)>Date.now())))throw Error();
   return data;
@@ -28,20 +30,20 @@ window.CCAdmission=(()=>{
   }
  }
  function landing(c,$){
-  const grade=$('availability-grade'),items=$('availability-items'),note=$('availability-note');
+  const board=$('availability-board'),grade=$('availability-grade'),items=$('availability-items'),note=$('availability-note');
   let epoch=0;
   async function refresh(){
    const token=++epoch;
    items.replaceChildren();note.textContent='Checking the next seven days…';
    try{
-    const {rows}=await read(c,grade.value);
+    const {rows}=await read(c,grade.value,board.value);
     if(token!==epoch)return;
     const count=rows.filter(x=>x.state==='available').length;
-    note.textContent='Class '+grade.value+' · '+count+' of 10 available · '+(count===10?'Bundle available':'Bundle closed');
+    note.textContent=boardName(board.value)+' · Class '+grade.value+' · '+count+' of 10 available · '+(count===10?'Bundle available':'Bundle closed');
     showRows(items,rows);
    }catch{if(token===epoch)note.textContent='Availability unavailable. Retry before paying.'}
   }
-  grade.onchange=refresh;$('availability-check').onclick=refresh;
+  board.onchange=grade.onchange=refresh;$('availability-check').onclick=refresh;
   refresh();
  }
  function checkout(c,$,signedIn,render,clearQR){
@@ -59,12 +61,12 @@ window.CCAdmission=(()=>{
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ending&&Date.now()>=ending)expire()});
   window.addEventListener('pageshow',()=>{if(ending&&Date.now()>=ending)expire()});
   $('upi-link').addEventListener('click',e=>{if(ending&&Date.now()>=ending){e.preventDefault();expire()}});
-  async function check(grade,plan,subject,notice=''){
+  async function check(grade,plan,subject,board,notice=''){
    clear();const id=token;
    box.hidden=false;help.textContent='Checking live classes and seats…';
-   const args={p_grade:grade,p_plan:plan,p_subject:subject};
+   const args={p_board:board,p_grade:grade,p_plan:plan,p_subject:subject};
    try{
-    const data=await read(c,grade);
+    const data=await read(c,grade,board);
     if(id!==token)return;
     const state=summary(data.rows,subject),waiting=data.waiting?.includes(subject||'*');
     const target=data.rows.filter(r=>!subject||r.subject===subject);
@@ -91,17 +93,17 @@ window.CCAdmission=(()=>{
       const {data:reply,error}=await c.rpc('cc_admission_action',{...args,p_action:type});
       if(id!==token)return;
       if(error||reply?.result!==({reserve:'reserved',join:'joined',leave:'left'})[type])throw Error();
-      if(type!=='reserve'){check(grade,plan,subject,type==='leave'?'Request removed. ':'');return}
+      if(type!=='reserve'){check(grade,plan,subject,board,type==='leave'?'Request removed. ':'');return}
       ending=Date.parse(reply.expires);
       if(!(ending>Date.now())){expire();return}
       action.hidden=leave.hidden=true;
       details.textContent='Seats held until '+stamp(ending)+'. Share your payment reference promptly. Never pay twice.';
-      render(grade,plan,subject);
+      render(grade,plan,subject,board);
       timer=setTimeout(expire,ending-Date.now());
       // Remove a stale QR after a seat switch in another tab or a schedule change.
       recheck=async()=>{
        try{
-        const latest=await read(c,grade);
+        const latest=await read(c,grade,board);
         if(id!==token)return;
         if(summary(latest.rows,subject)!=='available'||latest.hold?.subject!==(subject||'*')||
          Date.parse(latest.hold.expires)!==ending)throw Error();
@@ -118,5 +120,5 @@ window.CCAdmission=(()=>{
   }
   return {clear,check};
  }
- return {read,labels,summary,badge,stamp,landing,checkout};
+ return {boards,boardName,read,labels,summary,badge,stamp,landing,checkout};
 })();

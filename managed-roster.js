@@ -13,6 +13,7 @@ window.createManagedRoster=function({c,$,el,subjects}){
   box.type='checkbox';box.value=value;box.dataset.choice='yes';
   label.append(box,document.createTextNode(text));ui(container).append(label);
  }
+ for(const [code,text] of Object.entries(CCAdmission.boards))choice('boards',code,text);
  ui('grade').add(new Option('Choose class',''));
  for(let i=6;i<=12;i++){
   ui('grade').add(new Option('Class '+i,i));
@@ -43,6 +44,10 @@ window.createManagedRoster=function({c,$,el,subjects}){
   form.reset();error.textContent='';
   ui('title').textContent=(row?'Edit ':'Add ')+kind;
   ui('name').value=row?.label||'';
+  ui('school').parentElement.hidden=teacher;ui('school').disabled=teacher;
+  ui('school').value=teacher?'':row?.boards[0]||'';
+  ui('boards').hidden=ui('boards').disabled=!teacher;
+  for(const box of checks('boards'))box.checked=!!row?.boards.includes(box.value);
   ui('grade-label').hidden=teacher;ui('grade').required=!teacher;ui('grade').disabled=teacher;
   ui('grade').value=teacher?'':row?.grades[0]||'';
   ui('grades').hidden=!teacher;
@@ -59,7 +64,7 @@ window.createManagedRoster=function({c,$,el,subjects}){
  function card(row){
   const node=el('article','','card'),bar=el('div','','plan-bar');
   node.append(el('span',(row.kind==='teacher'?'Teacher':'Student')+' · '+row.id.slice(0,6),'plan-tag'),
-   el('strong',row.label),el('div',(row.grades.length===1?'Class ':'Classes ')+row.grades.join(', ')),
+   el('strong',row.label),el('div',row.boards.map(CCAdmission.boardName).join(', ')),el('div',(row.grades.length===1?'Class ':'Classes ')+row.grades.join(', ')),
    el('div',row.subjects.length===10?'All 10 subjects':row.subjects.join(', ')));
   if(!row.archived&&subjects().length===10)bar.append(action('Edit',()=>edit(row.kind,row)));
   const verb=row.archived?'Restore':'Archive';
@@ -73,7 +78,7 @@ window.createManagedRoster=function({c,$,el,subjects}){
   list.replaceChildren();ui('pages').hidden=true;status.textContent='Loading roster…';
   try{
    const {data,error:problem}=await c.rpc('cc_managed_directory',{
-    p_kind:ui('kind').value,p_search:ui('search').value.trim(),p_archived:ui('state').value==='archived',
+    p_board:ui('filter-board').value||null,p_kind:ui('kind').value,p_search:ui('search').value.trim(),p_archived:ui('state').value==='archived',
     p_grade:null,p_subject:null,p_offset:offset
    });
    if(token!==epoch)return;
@@ -92,7 +97,7 @@ window.createManagedRoster=function({c,$,el,subjects}){
   try{
    const {data,error:problem}=await c.rpc('cc_save_managed',{
     p_id:row.id||null,p_revision:row.revision||null,p_kind:row.kind,p_label:row.label,
-    p_grades:row.grades,p_subjects:row.subjects,p_archived:row.archived
+    p_boards:row.boards,p_grades:row.grades,p_subjects:row.subjects,p_archived:row.archived
    });
    if(token!==epoch)return;
    if(problem||!data)throw problem||Error();
@@ -113,14 +118,15 @@ window.createManagedRoster=function({c,$,el,subjects}){
  form.onsubmit=e=>{
   e.preventDefault();if(!current||saving)return;
   const label=ui('name').value.trim(),grades=current.kind==='teacher'?selected('grades').map(Number):[Number(ui('grade').value)];
+  const boards=current.kind==='teacher'?selected('boards'):[ui('school').value];
   const choices=selected('subjects');
-  if(!label||!grades.length||!choices.length||!grades[0]){
-   error.textContent='Enter a name and choose at least one class and subject.';error.scrollIntoView({block:'center'});return;
+  if(!label||!boards[0]||!grades.length||!choices.length||!grades[0]){
+   error.textContent='Enter a name and choose at least one board, class and subject.';error.scrollIntoView({block:'center'});return;
   }
-  save({...current,label,grades,subjects:choices,archived:false},true);
+  save({...current,boards,label,grades,subjects:choices,archived:false},true);
  };
  filters.onsubmit=e=>{e.preventDefault();offset=0;refresh()};
- ui('kind').onchange=ui('state').onchange=()=>{offset=0;refresh()};
+ ui('filter-board').onchange=ui('kind').onchange=ui('state').onchange=()=>{offset=0;refresh()};
  ui('back').onclick=()=>{offset=Math.max(0,offset-20);refresh()};
  ui('next').onclick=()=>{offset+=20;refresh()};
  function open(){

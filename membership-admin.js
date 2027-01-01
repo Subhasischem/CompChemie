@@ -12,7 +12,7 @@ function populate(select,grade){
  for(const row of catalog)if(row.grade===grade)select.add(new Option(row.subject,row.subject));
  select.disabled=select.options.length<2;
 }
-const batchDate=$('batch-date'),batchGrade=$('grade'),batchGrid=$('slot-grid'),saveWeekly=$('save-weekly');
+const batchBoard=$('batch-board'),batchDate=$('batch-date'),batchGrade=$('grade'),batchGrid=$('slot-grid'),saveWeekly=$('save-weekly');
 const weekdaySlots=[['Mathematics','Biology','English','History'],['Physics','Geography','Bengali','Computer'],['Chemistry','Mathematics','Hindi','English'],['Biology','Physics','History','Bengali'],['Geography','Chemistry','Computer','Hindi']];
 let upcoming=null,savingBatch=false;
 // Date inputs represent calendar days in India. Use UTC for calendar arithmetic
@@ -33,10 +33,10 @@ async function loadQuick(grade,subject,first,start){
  resetQuick('Checking availability…');
  const ticket=quickTicket;
  try{
-  const {data,error}=await c.rpc('cc_batch_week',{p_monday:first});
+  const {data,error}=await c.rpc('cc_batch_week',{p_board:batchBoard.value,p_monday:first});
   if(ticket!==quickTicket)return;
   if(error)throw error;
-  const slot=data.find(s=>s.grade===grade&&s.subject===subject&&Date.parse(s.starts)===start.getTime()&&!s.id);
+  const slot=data.find(s=>s.board===batchBoard.value&&s.grade===grade&&s.subject===subject&&Date.parse(s.starts)===start.getTime()&&!s.id);
   if(!slot?.choices.length)return resetQuick('No available teacher');
   resetQuick('Choose teacher');
   for(const t of slot.choices)quickTeacher.add(new Option(t.label,t.id));
@@ -51,7 +51,7 @@ function drawBatches(){
  if(!grade||!day||!batchDate.validity.valid||!upcoming)return;
  const monday=batchMonday(day),first=monday.toISOString().slice(0,10);
  const offered=new Set(catalog.filter(row=>row.grade===grade).map(row=>row.subject));
- $('batch-week').textContent='Class '+grade+' · Week of '+formatDay(first,{day:'numeric',month:'short',year:'numeric'})+' · IST';
+ $('batch-week').textContent=CCAdmission.boardName(batchBoard.value)+' · Class '+grade+' · Week of '+formatDay(first,{day:'numeric',month:'short',year:'numeric'})+' · IST';
  $('batch-slots').hidden=false;
  for(const row of weekdaySlots){
   const iso=monday.toISOString().slice(0,10);
@@ -71,14 +71,15 @@ function drawBatches(){
    label.append(radio,caption);batchGrid.append(label);
    radio.onchange=()=>{
     invalidate();$('meet').value='';
-    $('batch-preview').textContent='Class '+grade+' · '+name+' · '+date+' · '+hours+' IST';
+    $('batch-preview').textContent=CCAdmission.boardName(batchBoard.value)+' · Class '+grade+' · '+name+' · '+date+' · '+hours+' IST';
     loadQuick(grade,name,first,start);
    };
   });
   monday.setUTCDate(monday.getUTCDate()+1);
  }
 }
-batchGrade.onchange=()=>{invalidate();listWeekly()};
+batchBoard.onchange=()=>{$('meet').value='';batchGrade.onchange()};
+batchGrade.onchange=()=>{invalidate();resetQuick('Choose a class time');listWeekly()};
 batchDate.onchange=()=>{invalidate();drawBatches()};
 $('meeting').oninput=invalidate;
 $('invites').ontoggle=()=>{
@@ -103,7 +104,7 @@ async function eligible(slot){
 async function recipients(item){
  invalidate();
  const ticket=version,label=timeLabel(item.starts);
- const message='CompChemie | Class '+item.grade+' • Weekly '+item.topic+' class\n'+label+'\nJoin on Google Meet\n'+item.meet+'\nPlease keep the link private. You can stop invitations in Account → Weekly class.';
+ const message='CompChemie | '+CCAdmission.boardName(item.board)+' · Class '+item.grade+' • Weekly '+item.topic+' class\n'+label+'\nJoin on Google Meet\n'+item.meet+'\nPlease keep the link private. You can stop invitations in Account → Weekly class.';
  notice.textContent='Checking memberships…';
  try{
   const people=await eligible(item.id);
@@ -130,17 +131,17 @@ async function recipients(item){
 async function listWeekly(){
  const ticket=++weeklyTicket,grade=batchGrade.value;
  upcoming=null;drawBatches();
- $('weekly-heading').textContent='Upcoming weekly classes · '+(grade?'Class '+grade:'All batches');
+ $('weekly-heading').textContent='Upcoming weekly classes · '+CCAdmission.boardName(batchBoard.value)+' · '+(grade?'Class '+grade:'All batches');
  weeklyList.textContent='Checking schedule…';
  try{
   const {data,error}=await c.rpc('cc_weekly_schedule');
   if(ticket!==weeklyTicket)return;
   if(error||!Array.isArray(data))throw Error();
-  upcoming=data.filter(row=>!grade||String(row.grade)===grade);
+  upcoming=data.filter(row=>row.board===batchBoard.value&&(!grade||String(row.grade)===grade));
   drawBatches();
   weeklyList.textContent=upcoming.length?'':'No upcoming weekly classes.';
   for(const item of upcoming){
-   const row=el('div','','member-row'),title='Class '+item.grade+' · '+item.topic+' · '+timeLabel(item.starts);
+   const row=el('div','','member-row'),title=CCAdmission.boardName(item.board)+' · Class '+item.grade+' · '+item.topic+' · '+timeLabel(item.starts);
    const invite=el('button','Show recipients'),cancel=el('button','Cancel weekly class','danger');
    row.append(el('strong',title),el('p',item.meet));
    if(Date.parse(item.starts)>Date.now())row.append(invite,cancel);
@@ -167,14 +168,14 @@ $('meeting').onsubmit=async e=>{
  if(!quickTeacher.value||!subject||!/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(link)||!(time>Date.now())){
   notice.textContent='Choose a future batch and enter a standard Google Meet link.';return;
  }
- if(!confirm('Schedule Class '+grade+' · '+subject+' on '+timeLabel(time)+' (60 minutes) with '+quickTeacher.selectedOptions[0].text+'?'))return;
+ if(!confirm('Schedule '+CCAdmission.boardName(batchBoard.value)+' · Class '+grade+' · '+subject+' on '+timeLabel(time)+' (60 minutes) with '+quickTeacher.selectedOptions[0].text+'?'))return;
  const ticket=rev;
  savingBatch=true;saveWeekly.disabled=true;
  try{
-  const r=await c.rpc('cc_staff_week',{p_monday:batchMonday(batchDate.value).toISOString().slice(0,10),p_rows:[{grade,subject,starts:time.toISOString(),teacher:quickTeacher.value,meet:link}]});
+  const r=await c.rpc('cc_staff_week',{p_board:batchBoard.value,p_monday:batchMonday(batchDate.value).toISOString().slice(0,10),p_rows:[{grade,subject,starts:time.toISOString(),teacher:quickTeacher.value,meet:link}]});
   if(ticket!==rev)return;
   if(r.error){notice.textContent=r.error.code==='22023'?'Use a separate Meet link for each grade and subject.':r.error.code==='23P01'?'Teacher or time unavailable. Refresh the schedule.':r.error.code==='23505'?'Already scheduled at this time. Cancel the existing future session to move it.':'Unable to schedule. Refresh and check the list.';return}
-  invalidate();notice.textContent='Class '+grade+' · '+subject+' scheduled. Select Show recipients to prepare invitations.';
+  invalidate();notice.textContent=CCAdmission.boardName(batchBoard.value)+' · Class '+grade+' · '+subject+' scheduled. Select Show recipients to prepare invitations.';
   if(view==='calendar'){listWeekly();loadAgenda()}
  }catch{if(ticket===rev)notice.textContent='Refresh the schedule before retrying.'}
  finally{if(ticket===rev){savingBatch=false;saveWeekly.disabled=!quickTeacher.value||!batchGrid.querySelector('input:checked:enabled')}}
@@ -374,13 +375,13 @@ noticeForm.onsubmit=async e=>{
 // Studio sections use the existing public links, including #invites and #lessons.
 // Only loaded after the server has confirmed Admin Studio access.
 function createAdmissions(){
- const ui=id=>$('admission-'+id),grade=ui('grade'),form=ui('form'),subject=ui('subject'),mode=ui('mode');
+ const ui=id=>$('admission-'+id),board=ui('board'),grade=ui('grade'),form=ui('form'),subject=ui('subject'),mode=ui('mode');
  const limit=ui('limit'),status=ui('status'),grid=ui('grid'),queue=ui('queue');
  let version=0,offset=0,slots=[],writing=false;
  for(let g=6;g<=12;g++)grade.add(new Option('Class '+g,g));
  function clear(){
   version++;offset=0;slots=[];writing=false;form.reset();form.hidden=true;grade.value='6';
-  grade.disabled=ui('reload').disabled=form.inert=false;
+  board.disabled=grade.disabled=ui('reload').disabled=form.inert=false;
   for(const id of ['grid','queue','summary','status','total'])ui(id).replaceChildren();
   ui('nav').hidden=true;subject.replaceChildren();
  }
@@ -409,7 +410,7 @@ function createAdmissions(){
   const ticket=version,page=offset;
   queue.replaceChildren();ui('total').textContent='Checking requests…';ui('nav').hidden=true;
   try{
-   const {data,error}=await c.rpc('cc_admission_queue',{p_grade:grade.value,p_offset:page});
+   const {data,error}=await c.rpc('cc_admission_queue',{p_board:board.value,p_grade:grade.value,p_offset:page});
    if(ticket!==version||page!==offset)return;
    if(error||!Array.isArray(data?.people))throw Error();
    if(!data.people.length&&page){offset=0;return requests()}
@@ -438,7 +439,7 @@ function createAdmissions(){
   form.hidden=true;offset=0;grid.replaceChildren();ui('summary').textContent='';
   status.textContent='Checking availability…';requests();
   try{
-   const data=await CCAdmission.read(c,grade.value);
+   const data=await CCAdmission.read(c,grade.value,board.value);
    if(ticket!==version)return;
    if(!data.rows.every(r=>['soon','closed','open'].includes(r.mode)))throw Error();
    slots=data.rows;render();status.textContent=note;
@@ -451,18 +452,18 @@ function createAdmissions(){
   const changes=slots.filter(r=>all||r.subject===subject.value).map(r=>({
    subject:r.subject,mode:mode.value,capacity:limit.valueAsNumber,revision:r.revision
   }));
-  if(!changes.length||all&&!confirm('Replace admission settings for all 10 subjects in Class '+grade.value+'?'))return;
+  if(!changes.length||all&&!confirm('Replace admission settings for all 10 subjects in '+CCAdmission.boardName(board.value)+' Class '+grade.value+'?'))return;
   const ticket=version;
-  writing=grade.disabled=ui('reload').disabled=form.inert=true;status.textContent='Saving…';
+  writing=board.disabled=grade.disabled=ui('reload').disabled=form.inert=true;status.textContent='Saving…';
   try{
-   const {error}=await c.rpc('cc_set_admissions',{p_grade:grade.value,p_changes:changes});
+   const {error}=await c.rpc('cc_set_admissions',{p_board:board.value,p_grade:grade.value,p_changes:changes});
    if(ticket!==version)return;
    if(error)throw error;
    writing=false;open('Settings saved. Availability reflects current bookings.');
   }catch{if(ticket===version)status.textContent='Could not save. Refresh and check limits before retrying.'}
-  finally{if(ticket===version||!writing)writing=grade.disabled=ui('reload').disabled=form.inert=false}
+  finally{if(ticket===version||!writing)writing=board.disabled=grade.disabled=ui('reload').disabled=form.inert=false}
  };
- grade.onchange=ui('reload').onclick=()=>open();
+ board.onchange=grade.onchange=ui('reload').onclick=()=>open();
  ui('prev').onclick=()=>{offset=Math.max(0,offset-20);requests()};
  ui('next').onclick=()=>{offset+=20;requests()};
  return {open,clear};
@@ -633,8 +634,8 @@ async function loadAgenda(){
   if(token!==agendaTicket)return;
   if(both.some(x=>accessLost(x.error)))return;
   if(both.some(x=>x.error||!Array.isArray(x.data)))throw Error();
-  events=both.flatMap(({data},i)=>data.map(({grade,topic,starts,minutes,meet,eligible})=>({
-   kind:i?'Private':'Weekly',day:indiaDate(starts),grade,topic,starts,minutes,meet,eligible:eligible!==false
+  events=both.flatMap(({data},i)=>data.map(({board,grade,topic,starts,minutes,meet,eligible})=>({
+   kind:i?'Private':'Weekly · '+CCAdmission.boardName(board),day:indiaDate(starts),grade,topic,starts,minutes,meet,eligible:eligible!==false
   }))).sort((a,b)=>Date.parse(a.starts)-Date.parse(b.starts));
   renderEvents($('next-events'),events.slice(0,3));
   if(view==='calendar')renderDays();
@@ -673,7 +674,7 @@ async function loadReport(){
    const plan={teacher:'Teacher · annual',month:'One subject · monthly',year:'One subject · annual',all:'All subjects · monthly'}[r.plan];
    const row=el('article','','member-row');
    row.append(el('strong',money(r.amount)+' · '+(r.member_email||'Deleted account')),
-    el('p',[plan,r.track==='teacher'?'':'Class '+r.track,r.subject,r.renewal?'Renewal':''].filter(Boolean).join(' · ')),
+    el('p',[plan,CCAdmission.boardName(r.board),r.track==='teacher'?'':'Class '+r.track,r.subject,r.renewal?'Renewal':''].filter(Boolean).join(' · ')),
     el('small','#'+r.id+' · '+timeLabel(r.verified_at)+' · Verified by '+(r.admin_email||'Former administrator')));
    $('receipts').append(row);
   }
@@ -780,7 +781,7 @@ function renderPeople(n){
  const d=el('article','','member-row');
  const labels={pending:'Not approved',active:'Active',expired:'Expired',revoked:'Revoked',unverified:'Unverified or blocked',unassigned:'Class needed'};
  d.append(el('strong',u.email||'No email'),el('p',u.needs_review?'Review application':labels[u.state],'badge '+(u.needs_review?'review':u.state)));
- d.append(el('p',[{teacher:'Teacher',student:'Student',unassigned:'No role yet'}[u.kind],u.paid_track&&u.paid_track!=='teacher'?'Class '+u.paid_track:'',u.expires_at?'Expiry · '+timeLabel(u.expires_at):''].filter(Boolean).join(' · ')));
+ d.append(el('p',[{teacher:'Teacher',student:'Student',unassigned:'No role yet'}[u.kind],CCAdmission.boardName(u.board),u.paid_track&&u.paid_track!=='teacher'?'Class '+u.paid_track:'',u.expires_at?'Expiry · '+timeLabel(u.expires_at):''].filter(Boolean).join(' · ')));
  const manage=el('details','');manage.append(el('summary',u.kind==='teacher'?'Review and manage teacher':'Manage membership'));
  const actions=el('div','','member-actions');
 const grade=el('select','');
@@ -800,6 +801,11 @@ subject.setAttribute('aria-label','Paid weekly subject');
 const coverage=u.kind!=='teacher'&&current&&u.paid_track?{
  grade:u.paid_track,plan:u.weekly_plan||'legacy',subject:u.weekly_plan==='all'?'':u.weekly_subject||'Chemistry'
 }:null;
+const school=el('select','');
+school.setAttribute('aria-label','Paid board');
+school.add(new Option('Select board',''));
+for(const [code,text] of Object.entries(CCAdmission.boards))school.add(new Option(text,code));
+school.value=u.board||'';school.disabled=!!coverage;
 if(coverage)d.append(el('p',coverage.plan==='all'?'All 10 subjects · monthly · 20 one-hour classes per week':coverage.subject+' · '+({legacy:'Existing plan',year:'Annual',month:'Monthly'}[coverage.plan])));
 if(!plansReady&&!(u.kind==='teacher'))d.append(el('p','Subject plans unavailable. Student payment confirmation is paused.'));
 let reviewed=false;
@@ -862,7 +868,7 @@ function check(){
  admitResult.textContent='';
  const teacher=grade.value==='teacher';
  const switching=current&&(u.paid_track==='teacher')!==teacher;
- const valid=plansReady&&classes.includes(grade.value)&&u.verified&&!switching&&!teacher&&!!grade.value;
+ const valid=plansReady&&classes.includes(grade.value)&&u.verified&&!switching&&!teacher&&!!school.value&&!!grade.value;
  const locked=current&&(!coverage||coverage.grade!==grade.value||!u.expires_at);
  pay.textContent='One subject · ₹99 for one month';
  annual.textContent=teacher?'Confirm teacher payment · ₹999 for one year':'One subject · ₹999 for one year';
@@ -878,10 +884,10 @@ grade.onchange=()=>{
  if(coverage){subject.value=coverage.subject||'';subject.disabled=true}
  check();
 };
-subject.onchange=check;grade.onchange();
+school.onchange=subject.onchange=check;grade.onchange();
 async function set(mode){
  if(busy||n!==rev||ticket!==peopleTicket)return;
- const track=grade.value;
+ const track=grade.value,selectedBoard=track==='teacher'?null:school.value;
  if(track==='teacher'&&mode!=='revoke'&&!reviewed)return;
  const plan=mode==='annual'?'year':mode==='pay'?'month':mode;
  const chosen=plan==='all'||plan==='keep'?null:subject.value;
@@ -889,20 +895,20 @@ async function set(mode){
   const scope=mode==='keep'?coverage?.subject||null:chosen;
   const selected=subject.value;
   try{
-   const data=await CCAdmission.read(c,track,u.user_id);
-   if(n!==rev||ticket!==peopleTicket||busy||grade.value!==track||subject.value!==selected||request)return;
+   const data=await CCAdmission.read(c,track,selectedBoard,u.user_id);
+   if(n!==rev||ticket!==peopleTicket||busy||grade.value!==track||school.value!==selectedBoard||subject.value!==selected||request)return;
    const state=CCAdmission.summary(data.rows,scope);
    if(state!=='available'){admitResult.textContent=CCAdmission.labels[state]+' · Check Admissions before approval.';return}
    admitResult.textContent='';
   }catch{if(n===rev&&ticket===peopleTicket)admitResult.textContent='Seat check failed. Refresh before approval.';return}
  }
  const action=mode==='revoke'?'Revoke access':track==='teacher'?'I verified eligibility and a new ₹999 teacher payment for one year':
-  'Class '+track+' · '+(mode==='keep'?'Change class only and keep the current expiry and coverage':
+  CCAdmission.boardName(selectedBoard)+' · Class '+track+' · '+(mode==='keep'?'Change class only and keep the current expiry and coverage':
   plan==='all'?'I verified ₹999 for ALL 10 subjects for ONE MONTH':
   'I verified '+(plan==='year'?'₹999 for ONE YEAR':'₹99 for ONE MONTH')+' for '+chosen+' only');
  if(mode!=='keep'&&mode!=='revoke'){
   resetPayment();
-  request={n,ticket,args:{p_user:u.user_id,p_track:track,p_plan:track==='teacher'?'teacher':plan,p_subject:chosen,p_expected_expiry:u.expires_at||null}};
+  request={n,ticket,args:{p_board:selectedBoard,p_user:u.user_id,p_track:track,p_plan:track==='teacher'?'teacher':plan,p_subject:chosen,p_expected_expiry:u.expires_at||null}};
   $('confirm-info').textContent=u.email+' · '+action;
   $('confirm-pay').disabled=false;$('verify').showModal();$('reference').focus();return;
  }
@@ -910,7 +916,7 @@ async function set(mode){
  busy=true;
  try{
   const {error}=mode==='revoke'?await c.rpc('cc_revoke_paid',{p_user:u.user_id}):
-    await c.rpc('cc_confirm_student_plan',{p_user:u.user_id,p_track:track,p_plan:plan,p_subject:chosen,p_expected_expiry:u.expires_at||null});
+    await c.rpc('cc_confirm_student_plan',{p_board:selectedBoard,p_user:u.user_id,p_track:track,p_plan:plan,p_subject:chosen,p_expected_expiry:u.expires_at||null});
   if(error)throw error;
   if(n===rev)await load(true);
  }catch{if(n===rev)status.textContent='Could not confirm the change. Refresh and check the expiry before retrying.'}
@@ -919,7 +925,7 @@ async function set(mode){
 keep.onclick=()=>set('keep');pay.onclick=()=>set('pay');annual.onclick=()=>set('annual');revoke.onclick=()=>set('revoke');
 bundle.onclick=()=>set('all');
 if((u.kind==='teacher'))actions.append(grade,annual,revoke);
-else actions.append(grade,el('p','Choose a subject for single-subject access. Leave it blank for all 10 subjects.'),subject,pay,annual,bundle,keep,revoke);
+else actions.append(school,grade,el('p','Choose a subject for single-subject access. Leave it blank for all 10 subjects.'),subject,pay,annual,bundle,keep,revoke);
 
  manage.append(actions);d.append(manage);rows.append(d);
  }
