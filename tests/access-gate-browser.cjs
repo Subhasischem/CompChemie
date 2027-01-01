@@ -484,6 +484,18 @@ async function weekly(){
  await p.addInitScript(()=>{
  let session={user:{id:'test',email:'test@example.invalid'}};
  window.supabase={createClient:()=>({auth:{onAuthStateChange:f=>{window.eventFn=f;f('INITIAL_SESSION',session)},getSession:async()=>({data:{session}})},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:null})})})}),rpc:async(fn,args)=>{
+ const recent=new Date(Date.now()-300000).toISOString();
+ if(fn==='cc_my_operations')return {data:{
+   events:[{board:'cb',grade:'10',topic:'Atoms',starts:recent,minutes:60,substitute:true}],
+   terms:[{board:'cb',track:'10',expires_at:new Date(Date.now()+86400000).toISOString()}],
+   receipts:[{id:'123',verified_at:recent,plan:'all',board:'cb',track:'10',amount:999}]}};
+ if(fn==='cc_class_checkin'){window.checkin=args;return {data:recent}}
+ if(fn==='cc_availability')return {data:{teacher:'t',people:[{id:'t',label:'Teacher X'}],monday:'2030-01-28',
+   slots:Array.from({length:20},(_,i)=>({starts:new Date(Date.now()+(i+1)*3600000).toISOString(),blocked:i===0&&window.blocked,busy:i===1?'Private lesson':null}))}};
+ if(fn==='cc_set_availability'){window.blocked=args.p_block;return {data:null}}
+ if(fn==='cc_register_dates')return {data:[{slot:'slot',board:'cb',grade:'10',topic:'Atoms',starts:recent,minutes:60,total:1,checked:1,marked:0}]};
+ if(fn==='cc_register')return {data:[{person:'student',label:'Student <b>X',revision:'v1',checkin:recent}]};
+ if(fn==='cc_mark_student'){window.marked=args;return {data:'v2'}}
  if(fn==='cc_subject_catalog')return {data:['6','7','8','9','10','11','12'].flatMap(grade=>['English','Bengali','Mathematics','Physics','Chemistry','Biology','Hindi','History','Geography','Computer'].map(subject=>({grade,subject})))};
  if(fn==='cc_subject_plans')return {data:[]};
  if(fn==='cc_save_managed'){
@@ -560,7 +572,7 @@ async function weekly(){
  if(fn==='cc_lesson_choices')return {data:[{kind:'teacher',person:'t',mail:'t@example.invalid',description:'Mathematics, English'},{kind:'teacher',person:'b',mail:'b@example.invalid',description:'Bengali'},{kind:'student',person:'s',mail:'s@example.invalid'}]};
  if(fn==='cc_assign_lesson'){window.booking=args;return {data:null}}
  if(fn==='cc_cancel_lesson'){window.cancelled=args.p_id;return {data:null}}
- if(fn==='cc_lesson_schedule')return {data:window.cancelled?[]:[{id:'slot',topic:'Atoms',grade:10,starts:'2030-02-01T12:00:00Z',minutes:60,eligible:true,teacher_label:'Chemistry',student_label:'Learner',meet:'https://meet.google.com/abc-defg-hij'}]};
+ if(fn==='cc_lesson_schedule')return {data:window.cancelled?[]:[{id:'slot',topic:'Atoms',grade:10,starts:recent,minutes:60,eligible:true,teacher_label:'Chemistry',student_label:'Learner',meet:'https://meet.google.com/abc-defg-hij'}]};
  if(fn==='cc_set_whatsapp')window.saved=args;
  if(fn==='cc_account_portal')return {data:window.studioRole||(location.hash==='#teacher'?'teacher':'student')};
  if(fn==='cc_teacher_apply_cv')window.form=args;
@@ -572,6 +584,14 @@ async function weekly(){
  });
  await p.goto('http://localhost:8765/account.html#weekly');
  await p.locator('#my-schedule a').waitFor();
+ await p.locator('#account-ops').getByText(/Substitute teacher/).waitFor();
+ await p.locator('#account-ops').getByText('Review renewal').waitFor();
+ await p.locator('#account-ops summary').filter({hasText:'Payment receipts'}).click();
+ assert.match(await p.innerText('#account-ops'),/Receipt #123 · ₹999/);
+ await p.locator('#my-schedule a').evaluate(a=>{a.addEventListener('click',e=>e.preventDefault());a.click()});
+ await p.locator('#my-schedule .ops-checkin').filter({hasText:'Checked in'}).waitFor();
+ assert.deepEqual(await p.evaluate(()=>window.checkin),{p_slot:'slot'});
+ assert.match(await p.innerText('#my-schedule'),/Attendance requires confirmation/);
  assert.match(await p.innerText('#my-schedule'),/Atoms/);
  assert.equal(await p.getAttribute('#my-schedule a','href'),'https://meet.google.com/abc-defg-hij');
  await p.click('#class-history summary');
@@ -800,6 +820,22 @@ async function weekly(){
  assert.deepEqual(await p.evaluate(()=>window.examConfirmed),{p_user:'test',p_grade:'12',p_group:'jee-ic',p_expected:'v3',p_reference:'EXAM12345'});
  await p.getByText('Payment recorded and membership updated.').waitFor();
  await p.click('nav a[href="#calendar"]');await p.click('#invites summary');
+ const ops=p.locator('#admin-ops');
+ await ops.locator('summary').filter({hasText:'Teacher availability'}).click();
+ await ops.locator('.ops-busy').waitFor();
+ assert.equal(await ops.locator('.ops-busy').isDisabled(),true);
+ p.once('dialog',d=>d.accept());await ops.locator('.ops-free').first().click();
+ await ops.locator('.ops-blocked').waitFor();
+ await ops.locator('summary').filter({hasText:'Student attendance'}).click();
+ await ops.locator('.ops-session').click();
+ await ops.locator('.ops-entry').waitFor();
+ assert.equal(await ops.locator('.ops-entry b').count(),0);
+ assert.equal(await ops.getByRole('button',{name:'Absent'}).isDisabled(),true);
+ p.once('dialog',d=>d.accept());await ops.getByRole('button',{name:'Present'}).click();
+ await ops.getByText('Present · Saved').waitFor();
+ assert.deepEqual(await p.evaluate(()=>window.marked),{p_slot:'slot',p_person:'student',p_revision:'v1',p_verdict:'present'});
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ console.log('PASS mobile availability, check-in, in-app alerts, receipts and staff confirmation');
  await p.fill('#batch-date','2030-02-01');
  const pick=async (subject,n=0)=>p.locator('#slot-grid label').filter({hasText:subject}).nth(n).locator('span').click();
  for(const grade of ['6','7','8','9','11','12','10']){
@@ -892,6 +928,7 @@ async function weekly(){
  await p.waitForFunction(()=>document.querySelector('#plan-summary').textContent.includes('100% staffed'));
  assert.equal(await p.evaluate(()=>window.qaStaffRows.p_rows.length),140);
  assert.equal(await p.evaluate(()=>new Set(window.qaStaffRows.p_rows.map(x=>x.grade+' '+x.starts)).size),140);
+ assert.equal(await p.locator('#plan-readiness .ops-ready').count(),70);
  assert.equal(await p.locator('#plan-list .vacant').count(),0);
  console.log('PASS mobile batch planner, draft validation, 140-slot preview and publish');
  await p.evaluate(()=>window.eventFn('SIGNED_OUT',null));

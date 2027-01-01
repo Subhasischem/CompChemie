@@ -32,13 +32,13 @@ window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
  }
  function clear(){
   epoch++;lock(false);close();rows=[];monday='';week.value=filter.value=grade.value='';
-  summary.replaceChildren();list.replaceChildren();roll.replaceChildren();message('');
+  summary.replaceChildren();ui('readiness').replaceChildren();list.replaceChildren();roll.replaceChildren();message('');
   ui('tools').hidden=true;
  }
  async function load(date,notice=''){
   const token=++epoch;currentBoard=board.value;CCAdmission.limitGrades(grade,currentBoard);
   close();lock(false);rows=[];week.value=monday=day(batchMonday(date));
-  list.replaceChildren();roll.replaceChildren();summary.replaceChildren();ui('tools').hidden=true;
+  list.replaceChildren();roll.replaceChildren();summary.replaceChildren();ui('readiness').replaceChildren();ui('tools').hidden=true;
   message('Checking teacher availability…');
   try{
    const {data,error}=await c.rpc('cc_batch_week',{p_board:currentBoard,p_monday:monday});
@@ -61,6 +61,21 @@ window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
  };
  grade.onchange=filter.onchange=render;
  function render(){
+  const groups=new Map();
+  for(const s of rows){
+   if(grade.value&&s.grade!==grade.value)continue;
+   const key='Class '+s.grade+' · '+(CCAdmission.exam(currentBoard)?CCAdmission.boardName(currentBoard):s.subject);
+   const group=groups.get(key)||{total:0,ready:0,cancelled:0};
+   group.total++;if(s.cancelled)group.cancelled++;
+   if(s.id&&!s.cancelled&&qualified(s)&&validRoom(s.meet))group.ready++;
+   groups.set(key,group);
+  }
+  const panel=ui('readiness');panel.replaceChildren();
+  for(const [key,g] of groups){
+   const complete=g.ready===g.total;
+   const p=el('p',key+' · '+g.ready+'/'+g.total+' · '+(complete?'Ready':'Needs attention')+(g.cancelled?' · '+g.cancelled+' cancelled':''),complete?'ops-ready':'ops-incomplete');
+   panel.append(p);
+  }
   const staffed=rows.filter(qualified).length,done=rows.filter(s=>s.attendance==='completed').length;
   const drafts=rows.filter(s=>s.draft);
   const progress=el('progress','');progress.max=rows.length;progress.value=staffed;progress.setAttribute('aria-label','Staffed slots');
@@ -91,6 +106,7 @@ window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
    if(teacher(s))card.append(el('div',name(s)+(s.cover?' covering '+s.lead_label:'')));
    if(s.draft)card.append(el('div','Proposed · '+draftLabel(s)));
    if(future(s)){
+    if(s.id&&s.teacher&&s.choices.some(t=>t.id!==s.teacher))card.append(button('Find substitute',()=>edit(s,true),'secondary'));
     if(s.choices.length||s.draft)card.append(button(s.draft?'Edit draft':s.id?'Manage teacher':'Assign teacher',()=>edit(s),'secondary'));
     else card.append(el('small','No available teacher for this subject and grade.'));
    }else if(teacher(s))card.append(button('Record attendance',()=>attendance(s),'secondary'));
@@ -152,14 +168,14 @@ window.createBatchPlanner=function({c,$,el,today,batchMonday,timeLabel}){
   if(count)filter.value='draft';
   render();message(count?count+' suggestions. Check each teacher and room before publishing.':'No additional matches. Check teachers, grades and availability.');
  };
- function edit(s){
+ function edit(s,covering=false){
   modal(title(s));dialog.append(el('p',timeLabel(s.starts)));
   const select=el('select',''),label=el('label','Available teacher');
   select.add(new Option('Choose teacher',''));
   for(const t of choices(s))select.add(new Option(t.label,t.id));
   select.value=s.draft?.teacher||teacher(s)||'';
   label.append(select);dialog.append(label);
-  const sub=el('input','');sub.type='checkbox';sub.checked=s.draft?.substitute??!!s.cover;
+  const sub=el('input','');sub.type='checkbox';sub.checked=covering||(s.draft?.substitute??!!s.cover);if(covering)select.value='';
   if(s.teacher){
    const cover=el('label','Substitute for '+s.lead_label+' on this date only');
    cover.prepend(sub);dialog.append(cover,el('p','Select the original teacher to restore them. Clear the box to replace the lead.'));

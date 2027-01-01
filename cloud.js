@@ -410,6 +410,7 @@ window.addEventListener('hashchange',openWeekly);
 let interactive=false;
 let scheduleVersion=0;
 const mySchedule=$('my-schedule');
+const accountOps=CCOperations.centre(client,$('account-ops'));
 async function refreshClasses(){
  if(!user||recovery||$('my-lessons').hidden)return;
  const version=++scheduleVersion;
@@ -436,13 +437,13 @@ async function refreshClasses(){
    card.append(heading,details);
    if(/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(item.meet)){
     const link=document.createElement('a');
-    link.href=item.meet;link.rel='noopener noreferrer';link.target='_blank';link.textContent='Join on Google Meet';card.append(link);
+    link.href=item.meet;link.rel='noopener noreferrer';link.target='_blank';link.textContent='Join on Google Meet';card.append(link);if(!teacherPage)CCOperations.bindJoin(client,link,item);
    }else card.append('Meeting link pending.');
    mySchedule.append(card);
   }
  }catch{if(version===scheduleVersion)mySchedule.textContent='Unable to load your schedule. Tap Refresh classes to retry.'}
 }
-$('refresh-lessons').onclick=refreshClasses;
+$('refresh-lessons').onclick=()=>{accountOps.refresh();refreshClasses()};
 const historyList=$('history-list'),historyStatus=$('history-status'),pastClasses=$('class-history');
 let pastVersion=0;
 function clearPast(){
@@ -532,7 +533,7 @@ async function examCheck(action){
    lastExam=action==='leave'?null:x;
    if(!x.expires_at)$('exam-current').textContent=action==='leave'?'':name+(x.waiting?' · Waiting list':' · Seat reserved');
   }
-  if(x.state==='conflict'){examMessage.textContent='Your current exam batch runs at the same time. Contact support before changing.';return}
+  if(x.state==='conflict'){examMessage.textContent='Timetable conflict with an existing class or reservation. Contact support before paying.';return}
   if(action==='reserve'){
    const until=Date.parse(x.held_until);
    if(x.state!=='available'||!(until>Date.now())||!paymentId||!payeeName)throw Error();
@@ -582,7 +583,7 @@ examType.onchange=examBoard.onchange=examGrade.onchange=()=>examCheck();
 examLeave.onclick=()=>examCheck('leave');
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('exam-payment').hidden)examCheck()});
 window.addEventListener('pagehide',()=>{resetExam();mySchedule.replaceChildren();scheduleVersion++});
-window.addEventListener('pageshow',e=>{if(e.persisted&&user&&!recovery){refreshClasses();examCheck()}});
+window.addEventListener('pageshow',e=>{if(e.persisted&&user&&!recovery){view();load().catch(()=>say('Please reload your account.'))}});
 async function openExams(id){
  const token=examVersion;
  let own;
@@ -601,6 +602,7 @@ async function openExams(id){
  return active;
 }
 function view(){
+ accountOps.clear();
  resetExam();lastExam=null;examBox.hidden=true;$('exam-current').textContent='';$('exam-subjects').textContent='';
  document.body.classList.toggle('account-entry',!user&&!recovery);
  $('admin-links').hidden=true;
@@ -641,6 +643,7 @@ if(track&&afterLogin===true&&!location.hash){location.replace('./membership.html
 resetShare();
 const examActive=role==='student'&&await openExams(id);
 if(user?.id!==id||recovery)return;
+if(role==='student'||role==='teacher')accountOps.open(role);
 $('my-lessons').hidden=(!track&&!examActive)||role==='admin';
 if(!$('my-lessons').hidden){
  refreshClasses();

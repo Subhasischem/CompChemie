@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self'; connect-src https://xocwzadyaiqqoavdfwtr.supabase.co; base-uri 'none'; form-action 'none'"><title>Admin Studio · CompChemie</title><link rel="stylesheet" href="./admin-studio.css?v=batch30"><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="./batch-planner.js?v=entrance1"></script><script defer src="./managed-roster.js?v=entrance1"></script><link rel="stylesheet" href="./admissions.css?v=entrance1"><script defer src="./admissions.js?v=entrance1"></script><script defer src="./membership-admin.js?v=entrance1"></script></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self'; connect-src https://xocwzadyaiqqoavdfwtr.supabase.co; base-uri 'none'; form-action 'none'"><title>Admin Studio · CompChemie</title><link rel="stylesheet" href="./admin-studio.css?v=batch30"><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="./batch-planner.js?v=ops33"></script><script defer src="./managed-roster.js?v=ops33"></script><link rel="stylesheet" href="./admissions.css?v=ops33"><link rel="stylesheet" href="./operations.css?v=ops33"><script defer src="./operations.js?v=ops33"></script><script defer src="./admissions.js?v=ops33"></script><script defer src="./membership-admin.js?v=ops33"></script></head>
 <body>
 <header><a href="./membership.html"><svg class="studio-atom" width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
 <ellipse cx="20" cy="20" rx="19" ry="7.4" transform="rotate(-35 20 20)"/>
@@ -107,6 +107,7 @@
 <div id="rows"></div><div class="pager"><button id="prev" class="secondary">Previous</button><button id="next" class="secondary">Next</button></div>
 </section>
 <section data-view="calendar" hidden>
+<div id="admin-ops" hidden></div>
 <div class="actions"><a href="#batches">Teacher &amp; batch planner</a><a href="#invites">Weekly classes</a><a href="#lessons">Private lessons</a></div>
 <div class="split">
 <section class="card"><div class="month"><button class="secondary" aria-label="Previous month" id="earlier">‹</button><h2 id="month"></h2><button class="secondary" aria-label="Next month" id="later">›</button></div>
@@ -187,10 +188,11 @@
 <button id="plan-back" class="secondary">← Previous</button><button id="plan-next" class="secondary">Next →</button>
 </div>
 <div id="plan-summary"></div>
+<details><summary>Weekly batch readiness</summary><p>Staffing and Meet links for the selected week. Check Admissions for current seat availability.</p><div id="plan-readiness"></div></details>
 <p id="plan-message" role="status"></p>
 <div id="plan-tools" hidden>
 <div class="plan-bar"><button id="plan-fill" class="secondary">Suggest teachers</button><button id="plan-review">Review drafts</button>
-<a href="#invites">Manage invitations →</a></div>
+<a href="#calendar">Teacher availability &amp; student attendance →</a><a href="#invites">Manage invitations →</a></div>
 <p>School subjects meet twice a week. NEET and JEE each meet Monday to Friday, 5–8 PM IST, with three one-hour sessions daily. Select an exam and board above to schedule Classes 11 and 12. Suggestions use available teachers and previous rooms. Drafts last until you leave this planner. Only publishing adds classes.</p>
 <details><summary>Teacher attendance</summary><div id="plan-roll"></div></details>
 <div class="plan-bar"><label>Class<select id="plan-class"><option value="">All classes</option></select></label>

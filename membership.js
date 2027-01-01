@@ -141,7 +141,7 @@ function examLinksState(){
     const {data,error}=await previewClient.rpc('cc_exam_info',{p_group:cohort,p_grade:grade});
     if(token!==previewVersion)return;
     if(error||data?.cohort!==cohort||data.grade!==grade||data.fee!==1499)throw Error();
-    const label={soon:'Starting soon · Waiting list open',full:'Full · Waiting list open',available:'Seats available',conflict:'Overlaps your exam batch'}[data.state];
+    const label={soon:'Starting soon · Waiting list open',full:'Full · Waiting list open',available:'Seats available',conflict:'Timetable conflict'}[data.state];
     if(!label)throw Error();
     tag.textContent=Date.parse(data.expires_at)>Date.now()?'Your active batch':label;
    }catch{if(token===previewVersion)tag.textContent='Check availability in your account.'}
@@ -307,6 +307,7 @@ window.addEventListener('pageshow',e=>{if(e.persisted)refreshNotices()});
 const hero=document.querySelector('.hero');
 let termTimer,refreshTimer,dashVersion=0;
 const indiaDay=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'short'});
+const dashboardOps=CCOperations.centre(c,$('dash-ops'));
 function sessionInfo(node,lesson,teaching,now){
  const start=Date.parse(lesson.starts);
  const when=start<=now?'In progress':indiaDay.format(start)===indiaDay.format(now)?'Today':'Upcoming';
@@ -317,7 +318,7 @@ function sessionInfo(node,lesson,teaching,now){
   const join=part('a','Join Google Meet ↗');
   join.href=lesson.meet;join.target='_blank';join.rel='noopener noreferrer';join.className='meet-now';
   join.setAttribute('aria-label','Join Google Meet for '+lesson.topic+' at '+stamp(lesson.starts));
-  node.append(join);
+  node.append(join);if(!teaching)CCOperations.bindJoin(c,join,lesson);
  }
 }
 function clearToday(){
@@ -327,6 +328,7 @@ function clearToday(){
  today.querySelector('div').replaceChildren();
 }
 function resetDashboard(){
+ dashboardOps.clear();
  clearToday();
  $('enter').after($('study-open'));
  $('study-open').textContent='Notes & question bank';
@@ -344,7 +346,7 @@ async function showDashboard(n,track,schoolBoard){
  const ticket=++dashVersion;
  clearTimeout(refreshTimer);
  const isTeacher=track==='teacher',account=accountFor(track);
- hero.classList.add('has-dashboard');$('dashboard').hidden=false;
+ dashboardOps.open('dashboard');hero.classList.add('has-dashboard');$('dashboard').hidden=false;
  $('dash-track').textContent=isTeacher?'Classes 6–12 · Assigned boards':'Class '+track+(schoolBoard?' · '+schoolBoard:'');
  const help=$('dash-support');
  help.href='https://wa.me/919635614109?text='+encodeURIComponent('Hello CompChemie, I need help with '+(isTeacher?'teaching or assigned lessons':'classes or study materials')+'.');

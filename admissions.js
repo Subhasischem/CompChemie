@@ -17,7 +17,7 @@ window.CCAdmission=(()=>{
   for(const opt of select.options)opt.disabled=exam(code)&&!!opt.value&&Number(opt.value)<11;
   if(select.selectedOptions[0]?.disabled)select.value='';
  }
- const labels={available:'Available',soon:'Starting soon',full:'Full',unavailable:'Unavailable'};
+ const labels={conflict:'Timetable conflict',available:'Available',soon:'Starting soon',full:'Full',unavailable:'Unavailable'};
  const names=['English','Bengali','Mathematics','Physics','Chemistry','Biology','Hindi','History','Geography','Computer'];
  const stamp=value=>new Date(value).toLocaleString('en-IN',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'})+' IST';
  function part(tag,text,css){
@@ -32,7 +32,7 @@ window.CCAdmission=(()=>{
  }
  function summary(rows,subject){
   if(subject)return rows.find(r=>r.subject===subject)?.state||'unavailable';
-  return ['unavailable','full','soon','available'].find(s=>rows.some(r=>r.state===s));
+  return ['conflict','unavailable','full','soon','available'].find(s=>rows.some(r=>r.state===s));
  }
  const badge=s=>part('span',labels[s],'admit-tag '+s);
  function showRows(node,rows){
@@ -91,7 +91,7 @@ window.CCAdmission=(()=>{
     if(!signedIn()){
      help.textContent='Verify your email and sign in to reserve a seat or join a waiting list. Please do not pay yet.';return;
     }
-    help.textContent=notice+(state==='available'?'Reserve for 15 minutes before paying. A new reservation replaces your previous one.':
+    help.textContent=notice+(state==='conflict'?'This overlaps another class or reservation. Do not pay. Contact support to change your timetable.':state==='available'?'Reserve for 15 minutes before paying. A new reservation replaces your previous one.':
      waiting?'You are on the waiting list. No payment is needed.':'Payment is closed for this selection.');
     const reserve=state==='available';
     if(reserve||!waiting&&(state==='soon'||state==='full')){
