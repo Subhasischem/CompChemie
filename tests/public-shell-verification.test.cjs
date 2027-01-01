@@ -57,3 +57,14 @@ test('NEET and JEE display separate three-subject plans at the same monthly fee'
   assert(card.includes('5 PM · Physics<br>6 PM · Chemistry<br>7 PM · '+last));
  }
 });
+test('operations on member and staff screens only uses approved public assets',()=>{
+ const root=path.resolve(__dirname,'..'),allowed=require('../scripts/public-shell-allowlist.json');
+ for(const asset of ['operations.js','operations.css']){
+  assert.ok(allowed.includes(asset));
+  for(const page of ['account.html','membership.html','membership-admin.html']){
+   const body=fs.readFileSync(path.join(root,page),'utf8');
+   assert.ok(body.includes('./'+asset+'?v=ops33'));
+  }
+ }
+ assert.ok(!allowed.some(x=>x.endsWith('.sql')));
+});

@@ -271,7 +271,7 @@ booking.onsubmit=async e=>{
  try{
   const {error}=await c.rpc('cc_assign_lesson',args);
   if(ticket!==rev)return;
-  if(error){feedback.textContent=/^(Teacher or student|Both memberships|Choose a future)/.test(error.message)?error.message:'Unable to assign. Refresh the schedule before retrying.';return}
+  if(error){feedback.textContent=error.code==='23P01'?'Timetable conflict. Check student bookings and teacher availability.':/^(Teacher or student|Both memberships|Choose a future)/.test(error.message)?error.message:'Unable to assign. Refresh the schedule before retrying.';return}
   booking.reset();clearChoices();feedback.textContent='Session assigned. Both participants can see it in My account.';await listLessons();loadAgenda();
  }catch{if(ticket===rev)feedback.textContent='Check the schedule before retrying.'}
  finally{saving=false;$('book').disabled=teacher.disabled||student.disabled}
@@ -479,6 +479,7 @@ const money=n=>'₹'+Number(n).toLocaleString('en-IN');
 const indiaDate=value=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(value))
  .filter(x=>['year','month','day'].includes(x.type)).sort((a,b)=>['year','month','day'].indexOf(a.type)-['year','month','day'].indexOf(b.type)).map(x=>x.value).join('-');
 const today=()=>indiaDate(Date.now());
+const adminOps=CCOperations.centre(c,$('admin-ops'));
 const planner=window.createBatchPlanner({c,$,el,today,batchMonday,timeLabel});
 const formatDay=(day,style)=>new Date(day+'T12:00:00+05:30').toLocaleDateString('en-IN',{...style,timeZone:'Asia/Kolkata'});
 const monthName=day=>formatDay(day,{month:'long',year:'numeric'});
@@ -494,7 +495,7 @@ function resetPayment(){
  if($('verify').open)$('verify').close();
 }
 function clearStudio(){
- planner.clear();managed.clear();admissions.clear();
+ adminOps.clear();planner.clear();managed.clear();admissions.clear();
  ready=false;view='';peopleTicket++;reportTicket++;agendaTicket++;attendanceTicket++;
  directory=null;events=[];offset=payOffset=0;selectedDay=today();
  $('studio').hidden=true;document.body.classList.remove('ready');
@@ -520,6 +521,7 @@ function navigate(initial=false){
  if(previous==='managed')managed.clear();
  if(previous==='admissions')admissions.clear();
  view=next;
+ if(view==='calendar')adminOps.open('admin');else adminOps.clear();
  $('verified-note').hidden=true;
  $('verified-note').textContent='';
  resetPayment();reportTicket++;agendaTicket++;attendanceTicket++;

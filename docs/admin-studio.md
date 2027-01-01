@@ -83,3 +83,15 @@ Apply `supabase/entrance.sql` after boards.sql. In Batches choose one exam and b
 The ₹1,499 fee covers one month of one exam batch, independent of school plans. Students can request one exam batch at a time because the schedules overlap. Only offer payment when all 15 upcoming classes have eligible teachers and valid rooms. Each cohort allows 30 students including managed students and unexpired reservations. From Members, match the student's exam request, board and class to the payment note and verify the actual UPI transaction before confirming. An expired hold requires a fresh capacity and schedule check, performed automatically on confirmation. A cancelled or under-staffed week pauses new confirmations. Use the exam-specific revoke action to end exam access. This does not refund payments.
 
 Free exam enrolment remains available under Managed. Select the exam and board for a student, then the class. The three subjects are fixed. A managed record has no personal dashboard.
+
+## Phase 3.3 academic operations
+
+Open Calendar for teacher availability and the student register. A teacher can block their own free hours in Account. An administrator can also manage hours for teachers without accounts. Choose the week and select an hour to block or reopen it. Times follow IST. Reassign a booking first if the teacher cannot attend.
+
+In Batches, check Weekly batch readiness by board and class. A ready row has a teacher and a valid room for each session. Review Admissions separately for materials, seat limits and reservations. Use Find substitute when another eligible teacher is available. Review and save drafts to publish cover. Check for timetable conflicts before accepting payment. Existing school and exam commitments, pending reservations and private lessons can block an overlapping choice.
+
+Opening Meet from a student account records the first check-in from ten minutes before the scheduled start until the end. It does not verify attendance or duration. The assigned teacher (including an active substitute) or an administrator confirms each student as present, absent or excused. Mark absences after the lesson ends. Choose the IST date and refresh the register before correcting a record. Staff can correct the last 90 days. Managed students have no login and require staff marking.
+
+In Account, students can review the last 30 days of attendance. Class alerts cover the next 24 hours, recent cancellations, absences and upcoming expiry within seven days. Receipts show the last 50 verified payments for that account. Alerts refresh while the page is visible. No external reminders are sent.
+
+Install supabase/academic-operations.sql once after entrance.sql, before publishing the matching frontend. Only run academic-operations-test.sql in the disposable database fixture.
